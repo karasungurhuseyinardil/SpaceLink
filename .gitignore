@@ -1,0 +1,13 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# OS / editors
+Thumbs.db
+.DS_Store
+.idea/
+
+# Flutter ignores live in client/.gitignore

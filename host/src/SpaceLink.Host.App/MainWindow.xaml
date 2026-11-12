@@ -1,0 +1,11 @@
+﻿<Window x:Class="SpaceLink.Host.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SpaceLink Host" Height="320" Width="520"
+        WindowStartupLocation="CenterScreen">
+    <!-- Placeholder shell. Real UI comes from the approved Stitch designs (milestone 5). -->
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="SpaceLink Host" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock x:Name="VersionText" Margin="0,12,0,0" FontSize="14" Opacity="0.7" HorizontalAlignment="Center" />
+    </StackPanel>
+</Window>

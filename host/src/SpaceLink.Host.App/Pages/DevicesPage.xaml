@@ -1,0 +1,171 @@
+<UserControl x:Class="SpaceLink.Host.App.Pages.DevicesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Design: host-02-device-manager. Connected clients and their details are live.
+         Permissions, display assignment, trust and forgetting need pairing and input,
+         which are not built; they are shown disabled. -->
+    <StackPanel>
+        <TextBlock Style="{StaticResource HeadlineLg}" Text="{DynamicResource S.Dev.Heading}" />
+        <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Dev.Sub}" Margin="0,6,0,16" />
+        <Border Style="{StaticResource Divider}" Margin="0,0,0,20" />
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Device cards -->
+            <StackPanel>
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding HasClients, Converter={StaticResource Visible}, ConverterParameter=invert}">
+                    <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Dash.NoDevices}" />
+                </Border>
+                <ItemsControl ItemsSource="{Binding Clients}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <ContentControl DockPanel.Dock="Right" Style="{StaticResource Badge}" Foreground="{StaticResource Tertiary}"
+                                                        Content="{DynamicResource S.Dev.Active}" VerticalAlignment="Top" />
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource IconBox}" Margin="0,0,14,0">
+                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Foreground="{StaticResource Secondary}" FontSize="18" HorizontalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource HeadlineMd}" Text="{Binding Name}" />
+                                            <TextBlock Style="{StaticResource Muted}" Text="{Binding Platform}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <UniformGrid Columns="4" Margin="-4,16,-4,16">
+                                        <Border Style="{StaticResource Well}" Margin="4,0">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource LabelSm}" Text="{DynamicResource S.Col.Latency}" />
+                                                <TextBlock Style="{StaticResource MonoValue}" Foreground="{StaticResource Tertiary}" Text="{Binding Latency}" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource Well}" Margin="4,0">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource LabelSm}" Text="{DynamicResource S.Col.Resolution}" />
+                                                <TextBlock Style="{StaticResource MonoValue}" Text="{Binding Screen}" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <!-- No stream yet: nothing to measure. -->
+                                        <Border Style="{StaticResource Well}" Margin="4,0" Opacity="0.45">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource LabelSm}" Text="{DynamicResource S.Dev.FrameRate}" />
+                                                <TextBlock Style="{StaticResource MonoValue}" Text="—" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource Well}" Margin="4,0" Opacity="0.45">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource LabelSm}" Text="{DynamicResource S.Dev.Bitrate}" />
+                                                <TextBlock Style="{StaticResource MonoValue}" Text="—" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                    <Border Style="{StaticResource Divider}" Margin="0,0,0,12" />
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock Style="{StaticResource Label}" Text="{Binding Address}" VerticalAlignment="Center" />
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}"
+                                                Command="{Binding DataContext.DisconnectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Id}">
+                                            <TextBlock Text="{DynamicResource S.Disconnect}" Foreground="{StaticResource Error}" FontWeight="Medium" />
+                                        </Button>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                                Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Id}">
+                                            <TextBlock Text="{DynamicResource S.Dev.Details}" FontWeight="Medium" />
+                                        </Button>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Detail and security panel -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE83D;" Foreground="{StaticResource Primary}" FontSize="18" Margin="0,0,10,0" />
+                        <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Dev.Panel}" />
+                    </StackPanel>
+                    <Border Style="{StaticResource Divider}" Margin="0,0,0,16" />
+
+                    <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Dev.SelectHint}" Margin="0,0,0,16"
+                               Visibility="{Binding HasSelection, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+
+                    <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource Visible}}">
+                        <Border Style="{StaticResource Well}" Padding="12" Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource IconBox}" Margin="0,0,12,0">
+                                    <TextBlock Style="{StaticResource Icon}" Text="{Binding SelectedClient.Icon}" Foreground="{StaticResource Secondary}" FontSize="18" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock Style="{StaticResource HeadlineMd}" Text="{Binding SelectedClient.Name}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Identity}" Margin="0,0,0,8" />
+                        <Border Style="{StaticResource Well}" Padding="12" Margin="0,0,0,16">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource MonoValue}" Text="{Binding SelectedClient.Address}" />
+                                    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dev.Address}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource MonoValue}" Text="{Binding SelectedClient.Platform}" />
+                                    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dev.Platform}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource MonoValue}" Text="{Binding SelectedClient.Screen}" />
+                                    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dev.Screen}" />
+                                </DockPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource MonoValue}" Text="{Binding SelectedClient.ConnectedAt}" />
+                                    <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dev.Since}" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Everything below needs input forwarding, virtual displays or pairing. -->
+                    <DockPanel Margin="0,0,0,8">
+                        <ContentControl DockPanel.Dock="Right" Style="{StaticResource SoonBadge}" />
+                        <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Permissions}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <StackPanel Style="{StaticResource Unavailable}">
+                        <Border Style="{StaticResource Well}" Padding="12" Margin="0,0,0,16">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="3" BorderBrush="{StaticResource Outline}" BorderThickness="1" />
+                                    <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Touch}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="3" BorderBrush="{StaticResource Outline}" BorderThickness="1" />
+                                    <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Pen}" />
+                                </DockPanel>
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="3" BorderBrush="{StaticResource Outline}" BorderThickness="1" />
+                                    <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Keyboard}" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Assignment}" Margin="0,0,0,8" />
+                        <Border Style="{StaticResource FieldBox}" Margin="0,0,0,16">
+                            <TextBlock Style="{StaticResource MonoValue}" Text="—" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Security}" Margin="0,0,0,8" />
+                        <Border Style="{StaticResource FieldBox}" Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Trust}" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Background="{StaticResource ErrorSurface}" BorderBrush="#66FFB4AB" BorderThickness="1" CornerRadius="4" Padding="12">
+                            <TextBlock Text="{DynamicResource S.Dev.Forget}" Foreground="{StaticResource Error}" FontWeight="Medium" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

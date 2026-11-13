@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- WebSocket connection to the host and mDNS host discovery. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="spacelink_client"
+        android:label="SpaceLink"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

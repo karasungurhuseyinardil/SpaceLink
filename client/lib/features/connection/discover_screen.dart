@@ -1,0 +1,734 @@
+import 'package:flutter/material.dart';
+
+import '../../core/app_info.dart';
+import '../../core/discovery/host_discovery.dart';
+import '../../core/protocol_info.dart';
+import '../../l10n/app_localizations.dart';
+import '../../ui/sl_theme.dart';
+import '../../ui/sl_widgets.dart';
+import '../pairing/pairing_screen.dart';
+import 'connection_controller.dart';
+
+/// Width from which the two-column layout of the web design is used.
+const double wideLayoutBreakpoint = 900;
+
+/// Home: hosts found on the network and ways to connect.
+/// Designs: mobile-01-discovery-home (narrow), web-01-connect-discovery (wide).
+class DiscoverScreen extends StatelessWidget {
+  const DiscoverScreen({super.key, required this.controller});
+
+  final ConnectionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= wideLayoutBreakpoint
+          ? _WideLayout(controller: controller)
+          : _NarrowLayout(controller: controller),
+    );
+  }
+}
+
+void _connect(BuildContext context, ConnectionController controller, Uri uri, {String? name}) {
+  final size = View.of(context).physicalSize;
+  controller.connect(uri, name: name, screenWidth: size.width.round(), screenHeight: size.height.round());
+}
+
+/// Opens the manual address sheet (narrow layout).
+Future<void> showManualAddressSheet(BuildContext context, ConnectionController controller) {
+  final l = AppLocalizations.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        SlSpace.margin,
+        SlSpace.margin,
+        SlSpace.margin,
+        SlSpace.margin + MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SlSectionHeader(icon: Icons.lan_outlined, title: l.manualTitle),
+          const SizedBox(height: SlSpace.sm),
+          Text(l.manualHelp, style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant)),
+          const SizedBox(height: SlSpace.lg),
+          ManualAddressForm(
+            onConnect: (uri) {
+              Navigator.of(sheetContext).pop();
+              _connect(context, controller, uri);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Host and port fields with a connect button. Used inline on wide layouts
+/// and in the bottom sheet on narrow ones.
+class ManualAddressForm extends StatefulWidget {
+  const ManualAddressForm({super.key, required this.onConnect, this.wide = false});
+
+  final ValueChanged<Uri> onConnect;
+  final bool wide;
+
+  @override
+  State<ManualAddressForm> createState() => _ManualAddressFormState();
+}
+
+class _ManualAddressFormState extends State<ManualAddressForm> {
+  final _host = TextEditingController();
+  final _port = TextEditingController(text: '${ProtocolInfo.defaultPort}');
+  String? _error;
+
+  @override
+  void dispose() {
+    _host.dispose();
+    _port.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final l = AppLocalizations.of(context);
+    final host = _host.text.trim();
+    final port = int.tryParse(_port.text.trim());
+    // A full "host:port" or "ws://" address typed into the host field wins
+    // over the port field.
+    final explicit = host.contains('://') || RegExp(r':\d+$').hasMatch(host);
+    final uri = port == null || port < 1 || port > 65535
+        ? null
+        : parseHostAddress(explicit || host.isEmpty ? host : (host.contains(':') ? '[$host]:$port' : '$host:$port'));
+    setState(() => _error = uri == null ? l.manualInvalid : null);
+    if (uri != null) {
+      widget.onConnect(uri);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final mono = SlText.mono(14, weight: FontWeight.w400, color: SlColors.onSurface);
+    final hostField = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.manualHostLabel, style: SlText.labelMd.copyWith(color: SlColors.onSurfaceVariant)),
+        const SizedBox(height: SlSpace.sm),
+        TextField(
+          key: const Key('manual-host'),
+          controller: _host,
+          style: mono,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          decoration: InputDecoration(
+            hintText: '192.168.1.20',
+            prefixIcon: const Icon(Icons.dns_outlined, size: 18, color: SlColors.onSurfaceVariant),
+            errorText: _error,
+          ),
+          onSubmitted: (_) => _submit(),
+        ),
+      ],
+    );
+    final portField = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.manualPortLabel, style: SlText.labelMd.copyWith(color: SlColors.onSurfaceVariant)),
+        const SizedBox(height: SlSpace.sm),
+        TextField(
+          key: const Key('manual-port'),
+          controller: _port,
+          style: mono,
+          keyboardType: TextInputType.number,
+          onSubmitted: (_) => _submit(),
+        ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 2, child: hostField),
+            const SizedBox(width: SlSpace.md),
+            Expanded(child: portField),
+          ],
+        ),
+        if (widget.wide) ...[const SizedBox(height: SlSpace.lg), const _PinRow()],
+        const SizedBox(height: SlSpace.lg),
+        FilledButton.icon(
+          key: const Key('manual-connect'),
+          onPressed: _submit,
+          icon: const Icon(Icons.link, size: 18),
+          label: Text(l.connect),
+          style: widget.wide ? FilledButton.styleFrom(minimumSize: const Size(0, 52)) : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Six PIN boxes from the web design. Pairing is not built.
+class _PinRow extends StatelessWidget {
+  const _PinRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(l.pinLabel, style: SlText.labelMd.copyWith(color: SlColors.onSurfaceVariant)),
+            ),
+            const SoonBadge(),
+          ],
+        ),
+        const SizedBox(height: SlSpace.sm),
+        const Unavailable(child: PinBoxes()),
+      ],
+    );
+  }
+}
+
+/// Six empty PIN digit boxes.
+class PinBoxes extends StatelessWidget {
+  const PinBoxes({super.key, this.height = 52});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < 6; i++) ...[
+        if (i > 0) const SizedBox(width: SlSpace.sm),
+        Expanded(
+          child: Container(
+            height: height,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: SlColors.high,
+              borderRadius: SlRadius.control,
+              border: Border.all(color: SlColors.outlineVariant),
+            ),
+            child: Text('–', style: SlText.mono(20, color: SlColors.outline)),
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+class _ScanStatus extends StatelessWidget {
+  const _ScanStatus({required this.controller});
+
+  final ConnectionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    if (!controller.discoverySupported) {
+      return SlBadge(l.scanUnsupported, color: SlColors.outline);
+    }
+    if (controller.discoveryError != null) {
+      return SlBadge(l.scanFailed, color: SlColors.error, dot: true);
+    }
+    return SlBadge(l.scanning, color: SlColors.secondary, dot: true);
+  }
+}
+
+/// List of discovered hosts, or the reason it is empty.
+class _HostList extends StatelessWidget {
+  const _HostList({required this.controller});
+
+  final ConnectionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final hint = SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant);
+
+    if (!controller.discoverySupported) {
+      return SlCard(color: SlColors.lowest, child: Text(l.hostsUnsupported, style: hint));
+    }
+    if (controller.discoveryError case final error?) {
+      return SlCard(
+        color: SlColors.lowest,
+        borderColor: SlColors.error.withValues(alpha: 0.4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.hostsSearchFailed, style: SlText.bodyMd.copyWith(color: SlColors.error)),
+            const SizedBox(height: SlSpace.xs),
+            Text(error, style: SlText.labelSm.copyWith(color: SlColors.outline)),
+          ],
+        ),
+      );
+    }
+    if (controller.hosts.isEmpty) {
+      return SlCard(
+        color: SlColors.lowest,
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: SlColors.secondary),
+            ),
+            const SizedBox(width: SlSpace.md),
+            Expanded(child: Text(l.hostsSearching, style: hint)),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (final host in controller.hosts) ...[
+          _HostCard(host: host, onConnect: () => _connect(context, controller, host.uri, name: host.name)),
+          const SizedBox(height: SlSpace.md),
+        ],
+      ],
+    );
+  }
+}
+
+class _HostCard extends StatelessWidget {
+  const _HostCard({required this.host, required this.onConnect});
+
+  final DiscoveredHost host;
+  final VoidCallback onConnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return SlCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const SlIconBox(Icons.desktop_windows_outlined),
+              const SizedBox(width: SlSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(host.name, style: SlText.headlineMd, overflow: TextOverflow.ellipsis),
+                    Text(l.hostSubtitle, style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: SlSpace.sm),
+              SlBadge(l.hostReady, color: SlColors.tertiary, dot: true),
+            ],
+          ),
+          const SizedBox(height: SlSpace.md),
+          const Divider(),
+          const SizedBox(height: SlSpace.md),
+          Row(
+            children: [
+              const Icon(Icons.router_outlined, size: 16, color: SlColors.onSurfaceVariant),
+              const SizedBox(width: SlSpace.sm),
+              Expanded(
+                child: Text(
+                  '${host.address}:${host.port}',
+                  style: SlText.mono(13, color: SlColors.onSurfaceVariant),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: SlSpace.sm),
+              FilledButton.icon(
+                onPressed: onConnect,
+                icon: const Icon(Icons.link, size: 18),
+                label: Text(l.connect),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.controller});
+
+  final ConnectionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Row(
+      children: [
+        const SlLogo(size: 44),
+        const SizedBox(width: SlSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(AppInfo.name, style: SlText.headlineLg.copyWith(color: SlColors.primary)),
+              Text(
+                l.clientVersionLine(AppInfo.version),
+                style: SlText.labelMd.copyWith(color: SlColors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: SlSpace.sm),
+        _ScanStatus(controller: controller),
+      ],
+    );
+  }
+}
+
+class _NarrowLayout extends StatelessWidget {
+  const _NarrowLayout({required this.controller});
+
+  final ConnectionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final muted = SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant);
+
+    return ListView(
+      padding: const EdgeInsets.all(SlSpace.gutter),
+      children: [
+        _Header(controller: controller),
+        const SizedBox(height: SlSpace.gutter),
+        const Divider(),
+        const SizedBox(height: SlSpace.gutter),
+
+        // Direct cable link: not built.
+        SlCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Unavailable(child: SlIconBox(Icons.usb, color: SlColors.secondary)),
+              const SizedBox(width: SlSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l.usbTitle.toUpperCase(),
+                            style: SlText.labelMd.copyWith(color: SlColors.secondary),
+                          ),
+                        ),
+                        const SoonBadge(),
+                      ],
+                    ),
+                    const SizedBox(height: SlSpace.xs),
+                    Text(l.usbBody, style: muted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: SlSpace.md),
+
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _ActionCard(
+                  key: const Key('qr-card'),
+                  icon: Icons.qr_code_scanner,
+                  filledIcon: true,
+                  title: l.qrTitle,
+                  subtitle: l.qrSubtitle,
+                  action: l.qrAction,
+                  soon: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PairingScreen(
+                        onManualAddress: (pairingContext) {
+                          Navigator.of(pairingContext).pop();
+                          showManualAddressSheet(context, controller);
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: SlSpace.md),
+              Expanded(
+                child: _ActionCard(
+                  key: const Key('manual-card'),
+                  icon: Icons.lan_outlined,
+                  iconColor: SlColors.secondary,
+                  title: l.manualCardTitle,
+                  subtitle: l.manualCardSubtitle,
+                  action: l.manualCardAction,
+                  actionColor: SlColors.secondary,
+                  onTap: () => showManualAddressSheet(context, controller),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: SlSpace.margin),
+
+        SlSectionHeader(
+          icon: Icons.track_changes,
+          title: l.hostsTitle,
+          style: SlText.headlineLg,
+          trailing: controller.hosts.isEmpty ? null : SlBadge(l.hostsReadyCount(controller.hosts.length)),
+        ),
+        const SizedBox(height: SlSpace.md),
+        _HostList(controller: controller),
+        const SizedBox(height: SlSpace.md),
+
+        SlCard(
+          color: SlColors.lowest,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SlSectionHeader(
+                icon: Icons.info_outline,
+                title: l.tipsTitle,
+                style: SlText.bodyLg.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: SlSpace.sm),
+              Text(l.tipsBody, style: muted),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.action,
+    required this.onTap,
+    this.iconColor = SlColors.primary,
+    this.actionColor = SlColors.primary,
+    this.filledIcon = false,
+    this.soon = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String action;
+  final VoidCallback onTap;
+  final Color iconColor;
+  final Color actionColor;
+  final bool filledIcon;
+  final bool soon;
+
+  @override
+  Widget build(BuildContext context) => SlCard(
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SlIconBox(icon, color: iconColor, filled: filledIcon),
+            const SizedBox(width: SlSpace.sm),
+            // Expanded so a long translation wraps inside the card instead of overflowing.
+            Expanded(
+              child: soon ? const Align(alignment: Alignment.topRight, child: SoonBadge()) : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+        const SizedBox(height: SlSpace.md),
+        Text(title, style: SlText.headlineMd),
+        Text(subtitle, style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant)),
+        const SizedBox(height: SlSpace.md),
+        Row(
+          children: [
+            Flexible(
+              child: Text(action, style: SlText.labelMd.copyWith(color: actionColor)),
+            ),
+            const SizedBox(width: SlSpace.xs),
+            Icon(Icons.arrow_forward, size: 14, color: actionColor),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _WideLayout extends StatelessWidget {
+  const _WideLayout({required this.controller});
+
+  final ConnectionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final muted = SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant);
+
+    final left = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SlCard(
+          padding: const EdgeInsets.all(SlSpace.margin),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SlSectionHeader(
+                icon: Icons.lan_outlined,
+                title: l.manualTitle,
+                trailing: const SlBadge('TCP / WebSocket'),
+              ),
+              const SizedBox(height: SlSpace.lg),
+              ManualAddressForm(wide: true, onConnect: (uri) => _connect(context, controller, uri)),
+            ],
+          ),
+        ),
+        const SizedBox(height: SlSpace.margin),
+        SlCard(
+          padding: const EdgeInsets.all(SlSpace.margin),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SlSectionHeader(
+                icon: Icons.track_changes,
+                title: l.hostsTitle,
+                trailing: _ScanStatus(controller: controller),
+              ),
+              const SizedBox(height: SlSpace.lg),
+              _HostList(controller: controller),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final right = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Decoder and input capability checks: nothing to report until video exists.
+        SlCard(
+          padding: const EdgeInsets.all(SlSpace.margin),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SlSectionHeader(icon: Icons.verified_user_outlined, title: l.capabilitiesTitle, trailing: const SoonBadge()),
+              const SizedBox(height: SlSpace.md),
+              Unavailable(
+                child: Column(
+                  children: [
+                    _CapabilityRow(icon: Icons.memory, title: l.capabilityDecoder),
+                    const SizedBox(height: SlSpace.sm),
+                    _CapabilityRow(icon: Icons.mouse_outlined, title: l.capabilityInput),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: SlSpace.margin),
+        SlCard(
+          padding: const EdgeInsets.all(SlSpace.margin),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SlSectionHeader(icon: Icons.history, title: l.recentTitle, trailing: const SoonBadge()),
+              const SizedBox(height: SlSpace.sm),
+              Text(l.recentBody, style: muted),
+            ],
+          ),
+        ),
+        const SizedBox(height: SlSpace.margin),
+        SlCard(
+          color: SlColors.lowest,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SlIconBox(Icons.info_outline, color: SlColors.error),
+              const SizedBox(width: SlSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.notVisibleTitle, style: SlText.bodyLg.copyWith(fontWeight: FontWeight.w500)),
+                    const SizedBox(height: SlSpace.xs),
+                    Text(l.notVisibleBody(ProtocolInfo.defaultPort), style: muted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(SlSpace.xl),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1280),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Header(controller: controller),
+              const SizedBox(height: SlSpace.xl),
+              Text(l.wideEyebrow.toUpperCase(), style: SlText.labelMd.copyWith(color: SlColors.secondary)),
+              const SizedBox(height: SlSpace.sm),
+              Text(l.wideHeadline, style: SlText.headlineXl),
+              const SizedBox(height: SlSpace.sm),
+              Text(l.tipsBody, style: muted),
+              const SizedBox(height: SlSpace.lg),
+              const Divider(),
+              const SizedBox(height: SlSpace.margin),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 7, child: left),
+                  const SizedBox(width: SlSpace.margin),
+                  Expanded(flex: 5, child: right),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CapabilityRow extends StatelessWidget {
+  const _CapabilityRow({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(SlSpace.md),
+    decoration: BoxDecoration(
+      color: SlColors.container,
+      borderRadius: SlRadius.control,
+      border: Border.all(color: SlColors.outlineVariant),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: SlColors.tertiary),
+        const SizedBox(width: SlSpace.md),
+        Expanded(child: Text(title, style: SlText.bodyLg)),
+      ],
+    ),
+  );
+}

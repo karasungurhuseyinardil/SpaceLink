@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="tr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>SpaceLink Remote Viewport - Ekran 1</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Script -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#00354a",
+            "inverse-surface": "#e0e2ed",
+            "background": "#10131b",
+            "on-surface": "#e0e2ed",
+            "error-container": "#93000a",
+            "primary-container": "#8083ff",
+            "secondary-fixed": "#c4e7ff",
+            "secondary": "#7bd0ff",
+            "on-tertiary": "#003915",
+            "surface-bright": "#363942",
+            "on-secondary-container": "#00374d",
+            "tertiary-fixed-dim": "#4ae176",
+            "primary": "#c0c1ff",
+            "on-tertiary-fixed": "#002109",
+            "tertiary": "#4ae176",
+            "on-tertiary-fixed-variant": "#005321",
+            "surface-container-high": "#272a32",
+            "outline": "#908fa0",
+            "surface-container-low": "#181b24",
+            "outline-variant": "#464554",
+            "on-background": "#e0e2ed",
+            "on-error": "#690005",
+            "tertiary-fixed": "#6bff8f",
+            "on-primary": "#1000a9",
+            "inverse-primary": "#494bd6",
+            "on-tertiary-container": "#003111",
+            "on-primary-fixed": "#07006c",
+            "surface-container": "#1c1f28",
+            "on-error-container": "#ffdad6",
+            "surface-dim": "#10131b",
+            "surface-tint": "#c0c1ff",
+            "on-surface-variant": "#c7c4d7",
+            "inverse-on-surface": "#2d3039",
+            "secondary-fixed-dim": "#7bd0ff",
+            "surface": "#10131b",
+            "secondary-container": "#00a6e0",
+            "error": "#ffb4ab",
+            "primary-fixed": "#e1e0ff",
+            "surface-container-highest": "#32353d",
+            "primary-fixed-dim": "#c0c1ff",
+            "on-secondary-fixed-variant": "#004c69",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "surface-variant": "#32353d",
+            "surface-container-lowest": "#0b0e16",
+            "on-primary-container": "#0d0096",
+            "tertiary-container": "#00a74b",
+            "on-secondary-fixed": "#001e2c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "0.75rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "label-md": ["JetBrains Mono"],
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-xl": ["Inter"],
+            "label-sm": ["JetBrains Mono"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "telemetry-num": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "telemetry-num": ["11px", { "lineHeight": "14px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-feature-settings: 'liga';
+    }
+    
+    /* Hardware virtual surface scrollbar & styling */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #464554;
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    
+    .hud-backdrop {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-lowest text-on-surface select-none overflow-hidden h-screen w-screen m-0 p-0 font-body-md relative">
+<!-- ============================================================== -->
+<!-- 1. FULLSCREEN VIRTUAL WINDOWS 11 WORKSPACE STREAM CANVAS       -->
+<!-- ============================================================== -->
+<main class="absolute inset-0 w-full h-full flex flex-col bg-surface-dim overflow-hidden z-0" id="desktopViewport">
+<!-- Emulated Windows 11 Workspace Top Navigation & Active Application Chrome -->
+<div class="flex-1 w-full grid grid-cols-12 gap-0 overflow-hidden relative">
+<!-- Split-Pane Left: Visual Studio Code Remote Host Workspace (7 Cols) -->
+<section class="col-span-12 lg:col-span-7 bg-[#12151D] flex flex-col border-r border-outline-variant/40 h-full overflow-hidden">
+<!-- VS Code Title Bar -->
+<header class="h-8 bg-surface-container-lowest px-space-md flex items-center justify-between border-b border-outline-variant/30 select-none">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-body-sm" data-icon="terminal">terminal</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant font-medium">pipeline_stream.rs — SpaceLink_Host (WSL: Ubuntu-22.04)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="h-2 w-2 rounded-full bg-outline-variant"></span>
+<span class="h-2 w-2 rounded-full bg-outline-variant"></span>
+<span class="h-2 w-2 rounded-full bg-outline-variant"></span>
+</div>
+</header>
+<!-- VS Code Editor Layout -->
+<div class="flex-1 flex overflow-hidden">
+<!-- Activity Bar -->
+<div class="w-10 bg-surface-container-lowest/80 flex flex-col items-center py-space-sm gap-space-md border-r border-outline-variant/30 text-outline">
+<span class="material-symbols-outlined text-primary" data-icon="file_copy">file_copy</span>
+<span class="material-symbols-outlined hover:text-on-surface" data-icon="search">search</span>
+<span class="material-symbols-outlined hover:text-on-surface" data-icon="alt_route">alt_route</span>
+<span class="material-symbols-outlined hover:text-on-surface" data-icon="bug_report">bug_report</span>
+<span class="material-symbols-outlined hover:text-on-surface" data-icon="extension">extension</span>
+<div class="mt-auto">
+<span class="material-symbols-outlined hover:text-on-surface" data-icon="account_circle">account_circle</span>
+</div>
+</div>
+<!-- Code Canvas -->
+<div class="flex-1 p-space-md font-label-md text-label-md overflow-hidden bg-[#0D1017] flex flex-col">
+<div class="flex items-center gap-2 border-b border-outline-variant/20 pb-space-xs mb-space-sm text-outline font-label-sm text-label-sm">
+<span class="text-secondary">crates</span> &gt; <span class="text-secondary">spacelink-encoder</span> &gt; <span class="text-on-surface">src/nvenc_hevc.rs</span>
+</div>
+<div class="space-y-1 overflow-hidden opacity-90">
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">41</span>
+<span class="text-primary font-medium">pub struct <span class="text-tertiary">NvencStreamBuffer</span> {</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">42</span>
+<span class="pl-4 text-on-surface-variant">pub frame_idx: <span class="text-secondary">u64</span>,</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">43</span>
+<span class="pl-4 text-on-surface-variant">pub bitrate_kbps: <span class="text-secondary">u32</span>,</span>
+</div>
+<div class="flex gap-4 bg-surface-container-high/40 rounded px-1 -mx-1">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">44</span>
+<span class="pl-4 text-tertiary font-medium">pub target_fps: <span class="text-secondary">120_u32</span>, <span class="text-outline-variant">// Zero-Copy DMA-BUF</span></span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">45</span>
+<span class="pl-4 text-on-surface-variant">pub color_space: <span class="text-primary">ColorProfile::Rec2020_10Bit</span>,</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">46</span>
+<span class="text-primary font-medium">}</span>
+</div>
+<div class="flex gap-4 pt-2">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">47</span>
+<span class="text-primary font-medium">impl <span class="text-tertiary">HardwareEncoder</span> for <span class="text-tertiary">NvencStreamBuffer</span> {</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">48</span>
+<span class="pl-4 text-primary">fn <span class="text-secondary">dispatch_frame</span>(&amp;mut self, dma_ptr: *const <span class="text-secondary">c_void</span>) -&gt; <span class="text-secondary">Result</span>&lt;()&gt; {</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">49</span>
+<span class="pl-8 text-on-surface">hw_pipeline::encode_nv_p010(dma_ptr, 0.0039)?;</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">50</span>
+<span class="pl-8 text-tertiary">Ok(())</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">51</span>
+<span class="pl-4 text-primary">}</span>
+</div>
+<div class="flex gap-4">
+<span class="text-outline/60 select-none w-6 text-right font-label-sm">52</span>
+<span class="text-primary">}</span>
+</div>
+</div>
+<!-- Integrated Terminal Output -->
+<div class="mt-auto bg-surface-container-lowest/90 border border-outline-variant/30 rounded p-space-sm font-label-sm text-label-sm">
+<div class="flex items-center justify-between text-outline-variant pb-1 border-b border-outline-variant/20 mb-1">
+<span>TERMINAL • cargo run --release --bin spacelink-bridge</span>
+<span class="text-tertiary text-telemetry-num font-telemetry-num">[CANLI • 4.1ms]</span>
+</div>
+<p class="text-tertiary font-label-sm">[INFO] HEVC 10-bit hardware stream session initialized on target client 192.168.1.104:7083</p>
+<p class="text-secondary font-label-sm">[NVENC] Zero-frame buffer latency pipeline active: 60.0 FPS locked</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Split-Pane Right: Figma / Design Hardware Inspector Workspace (5 Cols) -->
+<section class="hidden lg:flex lg:col-span-5 bg-surface-container flex-col h-full overflow-hidden">
+<!-- Window Bar -->
+<header class="h-8 bg-surface-container-low px-space-md flex items-center justify-between border-b border-outline-variant/40">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-body-sm" data-icon="polyline">polyline</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">HUD_Control_Deck_v2.fig — Figma Desktop</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-label-sm font-label-sm text-outline bg-surface-container-lowest px-1.5 py-0.5 rounded border border-outline-variant/30">100%</span>
+</div>
+</header>
+<!-- Canvas Area -->
+<div class="flex-1 bg-surface-container-lowest relative p-space-lg flex flex-col justify-between overflow-hidden">
+<div class="absolute inset-0 opacity-10 bg-[radial-gradient(#464554_1px,transparent_1px)] [background-size:16px_16px]"></div>
+<!-- Virtual Artboard Widget -->
+<div class="relative z-10 border border-outline-variant/50 bg-surface-container-low/90 rounded-lg p-space-md shadow-2xl space-y-space-md">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-space-sm">
+<span class="font-headline-md text-headline-md text-on-surface">İkincil Ekran Düzenleyici</span>
+<span class="px-2 py-0.5 text-label-sm font-label-sm rounded bg-primary/10 text-primary border border-primary/20">Aktif Tuval</span>
+</div>
+<!-- Staging Mock Monitor Layout -->
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="bg-surface-container-high p-space-sm rounded border border-outline-variant/60 flex flex-col justify-between h-24">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold">Ana Ekran (3840×2160)</span>
+<span class="h-2 w-2 rounded-full bg-tertiary"></span>
+</div>
+<div class="text-center font-telemetry-num text-telemetry-num text-outline">144 Hz • HDR10</div>
+</div>
+<div class="bg-surface-container-highest p-space-sm rounded border border-primary/40 shadow-[0_0_12px_rgba(99,102,241,0.2)] flex flex-col justify-between h-24 relative overflow-hidden">
+<div class="absolute top-0 right-0 bg-primary px-1.5 py-0.5 text-[9px] font-label-sm font-bold text-on-primary rounded-bl">BU CİHAZ</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary font-semibold">Ekran 1 (2560×1600)</span>
+</div>
+<div class="text-center font-telemetry-num text-telemetry-num text-secondary">60 FPS • Dokunmatik Hazır</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant pt-space-xs">
+<span class="flex items-center gap-1 font-body-sm"><span class="material-symbols-outlined text-body-sm text-secondary" data-icon="mouse">mouse</span> Stylus Basınç Algılama</span>
+<span class="text-tertiary font-label-sm font-semibold">Aktif (4096 Seviye)</span>
+</div>
+</div>
+<!-- Bottom Status Pill in Desktop Stream -->
+<div class="relative z-10 flex items-center justify-between text-label-sm font-label-sm text-outline px-2 py-1 bg-surface-container/60 rounded border border-outline-variant/30">
+<span>DPI Ölçekleme: %150 (Önerilen)</span>
+<span class="text-secondary font-telemetry-num">HEVC NVENC Profile Main10</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Windows 11 Taskbar Clone at Bottom -->
+<footer class="h-11 bg-[#0A0C10]/95 backdrop-blur border-t border-outline-variant/40 flex items-center justify-between px-space-md select-none shrink-0 z-10">
+<!-- Start & Pinned App Icons -->
+<div class="flex items-center gap-space-md mx-auto">
+<!-- Windows Start -->
+<button class="h-8 w-8 rounded flex items-center justify-center hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-secondary" data-icon="grid_view">grid_view</span>
+</button>
+<!-- Search -->
+<button class="h-8 w-8 rounded flex items-center justify-center hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-outline" data-icon="search">search</span>
+</button>
+<!-- Task View -->
+<button class="h-8 w-8 rounded flex items-center justify-center hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-outline" data-icon="splitscreen">splitscreen</span>
+</button>
+<!-- VS Code Active -->
+<button class="h-8 w-8 rounded bg-surface-container-high flex items-center justify-center border-b-2 border-primary">
+<span class="material-symbols-outlined text-primary text-body-sm" data-icon="terminal">terminal</span>
+</button>
+<!-- Figma Active -->
+<button class="h-8 w-8 rounded bg-surface-container-high flex items-center justify-center border-b-2 border-secondary">
+<span class="material-symbols-outlined text-secondary text-body-sm" data-icon="polyline">polyline</span>
+</button>
+<!-- Discord -->
+<button class="h-8 w-8 rounded flex items-center justify-center hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-outline" data-icon="forum">forum</span>
+</button>
+</div>
+<!-- Windows System Tray (Bottom Right) -->
+<div class="flex items-center gap-space-sm text-outline font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-body-sm hover:text-on-surface" data-icon="wifi">wifi</span>
+<span class="material-symbols-outlined text-body-sm hover:text-on-surface" data-icon="volume_up">volume_up</span>
+<span class="material-symbols-outlined text-body-sm hover:text-on-surface" data-icon="battery_charging_full">battery_charging_full</span>
+<div class="flex flex-col text-right pl-2 leading-none border-l border-outline-variant/40">
+<span class="text-on-surface font-medium text-[11px]">18:42</span>
+<span class="text-[9px] text-outline">14.10.2024</span>
+</div>
+</div>
+</footer>
+</main>
+<!-- ============================================================== -->
+<!-- 2. FLOATING MINIMALIST OSD (ON-SCREEN DISPLAY) OVERLAY         -->
+<!-- ============================================================== -->
+<aside class="fixed inset-0 pointer-events-none z-50 flex flex-col justify-between p-space-sm md:p-space-md transition-opacity duration-300" id="osdContainer">
+<!-- Top Floating HUD: Real-time Live Telemetry Deck -->
+<header class="flex flex-wrap items-center justify-between gap-space-sm w-full">
+<!-- Telemetry Strip Badge -->
+<div class="pointer-events-auto hud-backdrop bg-[#0B0E16]/90 border border-outline-variant/60 rounded-full px-space-md py-1.5 flex items-center gap-space-md shadow-2xl">
+<!-- Live Dot & Connection Status -->
+<div class="flex items-center gap-1.5 border-r border-outline-variant/40 pr-space-md">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary"></span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Bağlı</span>
+<span class="font-label-sm text-label-sm text-outline hidden sm:inline">(Wi-Fi 5GHz)</span>
+</div>
+<!-- Metric 1: Latency -->
+<div class="flex items-center gap-1 font-telemetry-num text-telemetry-num text-tertiary">
+<span class="material-symbols-outlined text-[14px]" data-icon="speed">speed</span>
+<span>4.1 ms Gecikme</span>
+</div>
+<!-- Metric 2: Framerate -->
+<div class="flex items-center gap-1 font-telemetry-num text-telemetry-num text-secondary border-l border-outline-variant/30 pl-space-sm">
+<span>60 FPS</span>
+</div>
+<!-- Metric 3: Codec -->
+<div class="hidden md:flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant border-l border-outline-variant/30 pl-space-sm">
+<span>H.265 10-bit</span>
+</div>
+<!-- Metric 4: Bitrate -->
+<div class="hidden sm:flex items-center gap-1 font-telemetry-num text-telemetry-num text-outline border-l border-outline-variant/30 pl-space-sm">
+<span>Bitrate: 34 Mbps</span>
+</div>
+</div>
+<!-- Quick Session Action Badge -->
+<div class="pointer-events-auto flex items-center gap-space-xs">
+<button class="hud-backdrop bg-[#0B0E16]/90 text-on-surface-variant hover:text-on-surface border border-outline-variant/60 h-8 px-space-md rounded-full flex items-center gap-1.5 font-label-sm text-label-sm shadow-xl active:scale-95 transition-all" id="toggleHudManualBtn" title="HUD Görünürlüğü">
+<span class="material-symbols-outlined text-[16px]" data-icon="visibility_off">visibility_off</span>
+<span class="hidden sm:inline">HUD Gizle</span>
+</button>
+</div>
+</header>
+<!-- Central Hint: Double-Tap Gesture Prompt (Fades Out Contextually) -->
+<section class="self-center pointer-events-auto" id="gestureHintBox">
+<div class="hud-backdrop bg-[#0B0E16]/75 border border-outline-variant/40 rounded-full px-space-lg py-1.5 flex items-center gap-2 text-outline shadow-lg">
+<span class="material-symbols-outlined text-secondary text-body-sm" data-icon="touch_app">touch_app</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">HUD'ı gizlemek için ekrana dokunun</span>
+</div>
+</section>
+<!-- Bottom Floating HUD: Floating Controls Action Deck -->
+<nav aria-label="Ekran Kontrolleri" class="pointer-events-auto self-center mb-space-sm w-full max-w-2xl">
+<div class="hud-backdrop bg-[#0B0E16]/95 border border-outline-variant/70 rounded-full p-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.8)] flex items-center justify-between gap-1 overflow-x-auto">
+<!-- Toggle: Dokunmatik Mod (Fare / Kalem Stylus) -->
+<div class="bg-surface-container-low p-0.5 rounded-full flex items-center border border-outline-variant/40 shrink-0">
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded-full bg-primary/20 text-primary border border-primary/30 font-label-sm text-label-sm transition-all" id="mouseModeBtn" onclick="selectInputMode('mouse')">
+<span class="material-symbols-outlined text-[16px]" data-icon="mouse">mouse</span>
+<span class="font-medium">Fare</span>
+</button>
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-all" id="stylusModeBtn" onclick="selectInputMode('stylus')">
+<span class="material-symbols-outlined text-[16px]" data-icon="edit">edit</span>
+<span class="font-medium">Kalem</span>
+</button>
+</div>
+<div class="h-5 w-px bg-outline-variant/40 shrink-0 mx-0.5"></div>
+<!-- Action: Klavye Aç -->
+<button class="h-9 px-space-md rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-transparent hover:border-outline-variant/40 flex items-center gap-1.5 font-label-sm text-label-sm transition-all shrink-0 active:scale-95" id="btnKeyboard">
+<span class="material-symbols-outlined text-[18px] text-secondary" data-icon="keyboard">keyboard</span>
+<span class="hidden sm:inline">Klavye Aç</span>
+</button>
+<!-- Action: Ekran Kilidi (Döndürme Kilidi) -->
+<button class="h-9 px-space-md rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-transparent hover:border-outline-variant/40 flex items-center gap-1.5 font-label-sm text-label-sm transition-all shrink-0 active:scale-95" id="btnOrientationLock" onclick="toggleOrientationLock()">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="screen_lock_rotation" id="orientationIcon">screen_lock_rotation</span>
+<span class="hidden sm:inline" id="orientationLabel">Kilit: Yatay</span>
+</button>
+<!-- Action: Kalite Ayarı Modal Trigger -->
+<button class="h-9 px-space-md rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-transparent hover:border-outline-variant/40 flex items-center gap-1.5 font-label-sm text-label-sm transition-all shrink-0 active:scale-95" id="btnQualityModal" onclick="toggleQualityModal()">
+<span class="material-symbols-outlined text-[18px] text-outline" data-icon="tune">tune</span>
+<span class="hidden sm:inline">Kalite</span>
+</button>
+<div class="h-5 w-px bg-outline-variant/40 shrink-0 mx-0.5"></div>
+<!-- Action: Bağlantıyı Sonlandır (Destructive Ghost Highlight) -->
+<button class="h-9 px-space-md rounded-full bg-error-container/20 hover:bg-error-container/30 border border-error/30 text-error hover:text-on-error-container flex items-center gap-1.5 font-label-sm text-label-sm font-semibold transition-all shrink-0 active:scale-95 shadow-sm" id="btnDisconnect" onclick="disconnectSession()">
+<span class="material-symbols-outlined text-[18px]" data-icon="power_settings_new">power_settings_new</span>
+<span>Bağlantıyı Sonlandır</span>
+</button>
+</div>
+</nav>
+</aside>
+<!-- ============================================================== -->
+<!-- 3. CONFIGURATION MODAL (STREAM QUALITY & ENCODER SETTINGS)     -->
+<!-- ============================================================== -->
+<dialog class="fixed inset-0 m-auto bg-transparent p-0 backdrop:bg-black/60 z-50" id="qualityModal">
+<div class="w-80 md:w-96 bg-surface-container-low border border-outline-variant rounded-xl p-space-lg shadow-2xl text-on-surface font-body-md hud-backdrop">
+<div class="flex items-center justify-between border-b border-outline-variant pb-space-sm mb-space-md">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="tune">tune</span>
+<h3 class="font-headline-md text-headline-md">Akış &amp; Kalite Ayarları</h3>
+</div>
+<button class="text-outline hover:text-on-surface rounded p-1" onclick="toggleQualityModal()">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<div class="space-y-space-md">
+<!-- Target Bitrate Slider -->
+<div class="space-y-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Hedef Bitrate Sınırı</span>
+<span class="text-secondary font-telemetry-num" id="bitrateDisplay">35 Mbps</span>
+</div>
+<input class="w-full accent-primary h-1.5 bg-surface-container-highest rounded" max="80" min="10" oninput="document.getElementById('bitrateDisplay').innerText = this.value + ' Mbps'" type="range" value="35"/>
+</div>
+<!-- Frame Rate Selection -->
+<div class="space-y-1">
+<label class="block font-label-sm text-label-sm text-on-surface-variant">Kare Hızı (FPS)</label>
+<div class="grid grid-cols-3 gap-2">
+<button class="py-1 rounded border border-outline-variant font-label-sm text-label-sm hover:border-secondary text-outline">30 FPS</button>
+<button class="py-1 rounded border border-primary bg-primary/20 text-primary font-label-sm text-label-sm font-semibold">60 FPS</button>
+<button class="py-1 rounded border border-outline-variant font-label-sm text-label-sm hover:border-secondary text-outline">120 FPS</button>
+</div>
+</div>
+<!-- Color Depth / HDR Profile -->
+<div class="space-y-1">
+<label class="block font-label-sm text-label-sm text-on-surface-variant">Renk Profili &amp; Derinlik</label>
+<div class="p-space-sm rounded bg-surface-container-lowest border border-outline-variant flex items-center justify-between text-label-sm font-label-sm">
+<div>
+<p class="font-medium text-on-surface">HEVC 10-bit HDR (4:2:0)</p>
+<p class="text-outline text-[10px]">Düşük Gecikmeli Donanım Ayrıştırıcı</p>
+</div>
+<span class="material-symbols-outlined text-tertiary" data-icon="check_circle">check_circle</span>
+</div>
+</div>
+<!-- Audio Passthrough Toggle -->
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/30">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Host Sesini Bu Cihaza Aktar</span>
+<input checked="" class="rounded border-outline-variant bg-surface-container text-primary focus:ring-0" type="checkbox"/>
+</div>
+</div>
+<div class="mt-space-lg flex justify-end gap-space-sm">
+<button class="px-space-md py-1.5 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label-sm font-label-sm" onclick="toggleQualityModal()">Tamam</button>
+</div>
+</div>
+</dialog>
+<!-- ============================================================== -->
+<!-- 4. ON-SCREEN FLOATING RESURFACE BUTTON (WHEN HUD IS HIDDEN)    -->
+<!-- ============================================================== -->
+<button class="fixed top-3 right-3 z-40 bg-[#0B0E16]/80 hover:bg-[#0B0E16] text-outline hover:text-on-surface border border-outline-variant/40 rounded-full h-8 w-8 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-200" id="resurfaceHudBtn" onclick="toggleHudVisibility(true)" title="HUD Göster">
+<span class="material-symbols-outlined text-[16px]" data-icon="expand_more">expand_more</span>
+</button>
+<!-- Micro-Interactions Script -->
+<script>
+    let hudVisible = true;
+    let isOrientationLocked = true;
+    let autoDismissTimer = null;
+
+    const osdContainer = document.getElementById('osdContainer');
+    const gestureHintBox = document.getElementById('gestureHintBox');
+    const resurfaceHudBtn = document.getElementById('resurfaceHudBtn');
+    const desktopViewport = document.getElementById('desktopViewport');
+    const qualityModal = document.getElementById('qualityModal');
+
+    // 1. Gesture Listener to Toggle HUD on Tap
+    desktopViewport.addEventListener('click', (e) => {
+      // Toggle visibility on clicking canvas
+      toggleHudVisibility(!hudVisible);
+    });
+
+    document.getElementById('toggleHudManualBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleHudVisibility(false);
+    });
+
+    function toggleHudVisibility(show) {
+      hudVisible = show;
+      if (hudVisible) {
+        osdContainer.classList.remove('opacity-0', 'pointer-events-none');
+        resurfaceHudBtn.classList.add('opacity-0', 'pointer-events-none');
+        resurfaceHudBtn.classList.remove('pointer-events-auto');
+        
+        // Auto-hide hint message after 4s
+        resetHintFade();
+      } else {
+        osdContainer.classList.add('opacity-0', 'pointer-events-none');
+        resurfaceHudBtn.classList.remove('opacity-0', 'pointer-events-none');
+        resurfaceHudBtn.classList.add('pointer-events-auto');
+      }
+    }
+
+    function resetHintFade() {
+      gestureHintBox.classList.remove('opacity-0');
+      clearTimeout(autoDismissTimer);
+      autoDismissTimer = setTimeout(() => {
+        gestureHintBox.classList.add('opacity-0');
+      }, 3500);
+    }
+
+    // 2. Touch Mode Switcher (Fare vs Kalem Stylus)
+    function selectInputMode(mode) {
+      const mouseBtn = document.getElementById('mouseModeBtn');
+      const stylusBtn = document.getElementById('stylusModeBtn');
+
+      if (mode === 'mouse') {
+        mouseBtn.className = "flex items-center gap-1 px-space-md py-1.5 rounded-full bg-primary/20 text-primary border border-primary/30 font-label-sm text-label-sm transition-all";
+        stylusBtn.className = "flex items-center gap-1 px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-all";
+      } else {
+        stylusBtn.className = "flex items-center gap-1 px-space-md py-1.5 rounded-full bg-primary/20 text-primary border border-primary/30 font-label-sm text-label-sm transition-all";
+        mouseBtn.className = "flex items-center gap-1 px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-all";
+      }
+    }
+
+    // 3. Screen Rotation Lock Toggle
+    function toggleOrientationLock() {
+      isOrientationLocked = !isOrientationLocked;
+      const label = document.getElementById('orientationLabel');
+      const icon = document.getElementById('orientationIcon');
+
+      if (isOrientationLocked) {
+        label.innerText = "Kilit: Yatay";
+        icon.innerText = "screen_lock_rotation";
+        icon.className = "material-symbols-outlined text-[18px] text-primary";
+      } else {
+        label.innerText = "Döndürme Serbest";
+        icon.innerText = "screen_rotation";
+        icon.className = "material-symbols-outlined text-[18px] text-outline";
+      }
+    }
+
+    // 4. Quality Settings Dialog
+    function toggleQualityModal() {
+      if (qualityModal.open) {
+        qualityModal.close();
+      } else {
+        qualityModal.showModal();
+      }
+    }
+
+    // 5. Disconnect Session Simulation
+    function disconnectSession() {
+      if (confirm("SpaceLink oturumunu sonlandırmak ve ana bilgisayar bağlantısını kesmek istiyor musunuz?")) {
+        document.body.innerHTML = `
+          <div class="h-screen w-screen bg-surface-container-lowest flex flex-col items-center justify-center text-center p-space-lg">
+            <span class="material-symbols-outlined text-outline text-headline-xl mb-space-md" data-icon="cloud_off">cloud_off</span>
+            <h1 class="font-headline-lg text-headline-lg text-on-surface mb-space-xs">Bağlantı Sonlandırıldı</h1>
+            <p class="font-body-md text-body-md text-outline mb-space-lg">İkincil ekran oturumu başarıyla kapatıldı. Host sanal monitörü serbest bıraktı.</p>
+            <button onclick="location.reload()" class="px-space-lg py-space-sm bg-primary text-on-primary rounded font-label-md text-label-md font-semibold">Yeniden Bağlan</button>
+          </div>
+        `;
+      }
+    }
+
+    // Initial timeout trigger for gesture hint
+    resetHintFade();
+  </script>
+</body></html>

@@ -1,7 +1,9 @@
 # platform/
 
-Only place in the client where platform-specific code (method channels,
-conditional imports for web vs native, video decoder bindings) may live.
-Everything else in `lib/` must stay platform-neutral.
+Only place in the client where platform-specific code (`dart:io`, plugins,
+method channels, web/native conditional imports, video decoder bindings) may
+live. Everything else in `lib/` must stay platform-neutral.
 
-Empty until milestone 2.
+- `platform_services.dart`: import this. Picks the implementation at compile time.
+- `platform_services_native.dart`: mDNS discovery through the `nsd` plugin, device name.
+- `platform_services_web.dart`: browsers cannot do mDNS; reports discovery as unsupported.

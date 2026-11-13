@@ -1,0 +1,288 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- "Obsidian Telemetry" design system (designs/stitch/DESIGN.md).
+         Depth is shown by surface tone and 1px hairlines, never by shadows. -->
+
+    <!-- Colors -->
+    <SolidColorBrush x:Key="Bg" Color="#10131B" />
+    <SolidColorBrush x:Key="Lowest" Color="#0B0E16" />
+    <SolidColorBrush x:Key="Low" Color="#181B24" />
+    <SolidColorBrush x:Key="Container" Color="#1C1F28" />
+    <SolidColorBrush x:Key="High" Color="#272A32" />
+    <SolidColorBrush x:Key="Highest" Color="#32353D" />
+    <SolidColorBrush x:Key="OnSurface" Color="#E0E2ED" />
+    <SolidColorBrush x:Key="OnSurfaceVariant" Color="#C7C4D7" />
+    <SolidColorBrush x:Key="Outline" Color="#908FA0" />
+    <SolidColorBrush x:Key="Hairline" Color="#464554" />
+    <SolidColorBrush x:Key="Primary" Color="#C0C1FF" />
+    <SolidColorBrush x:Key="OnPrimary" Color="#1000A9" />
+    <SolidColorBrush x:Key="PrimaryHover" Color="#D5D6FF" />
+    <SolidColorBrush x:Key="Secondary" Color="#7BD0FF" />
+    <SolidColorBrush x:Key="Tertiary" Color="#4AE176" />
+    <SolidColorBrush x:Key="Warning" Color="#F59E0B" />
+    <SolidColorBrush x:Key="Error" Color="#FFB4AB" />
+    <SolidColorBrush x:Key="ErrorSurface" Color="#3A1518" />
+
+    <!-- Fonts: Inter for structure and copy; JetBrains Mono only for numbers,
+         addresses, labels and status tags. Icons use the Windows icon font. -->
+    <FontFamily x:Key="Sans">pack://application:,,,/Assets/Fonts/#Inter</FontFamily>
+    <FontFamily x:Key="Mono">pack://application:,,,/Assets/Fonts/#JetBrains Mono</FontFamily>
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- Text -->
+    <Style x:Key="TextBase" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Sans}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurface}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+    <Style TargetType="TextBlock" BasedOn="{StaticResource TextBase}" />
+    <Style x:Key="HeadlineXl" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="HeadlineLg" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="HeadlineMd" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="BodyLg" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariant}" />
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+        <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariant}" />
+    </Style>
+    <Style x:Key="LabelSm" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="Foreground" Value="{StaticResource Outline}" />
+    </Style>
+    <Style x:Key="MonoValue" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+        <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style x:Key="Icon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariant}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Surfaces -->
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Low}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style x:Key="Well" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Lowest}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style x:Key="IconBox" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource High}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+    </Style>
+    <Style x:Key="Divider" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{StaticResource Hairline}" />
+    </Style>
+
+    <!-- A part of the design whose feature is not built: dimmed, inert. -->
+    <Style x:Key="Unavailable" TargetType="FrameworkElement">
+        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+    </Style>
+
+    <!-- Monospaced status tag, tinted by Foreground. -->
+    <Style x:Key="Badge" TargetType="ContentControl">
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariant}" />
+        <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid MinHeight="22">
+                        <Border Background="{TemplateBinding Foreground}" Opacity="0.10" CornerRadius="4" />
+                        <Border BorderBrush="{TemplateBinding Foreground}" BorderThickness="1" Opacity="0.35" CornerRadius="4" />
+                        <!-- An explicit TextBlock: a ContentPresenter would pick up the
+                             app-wide TextBlock style and lose the mono font and tint. -->
+                        <TextBlock Margin="6,3" VerticalAlignment="Center" TextWrapping="NoWrap"
+                                   Text="{TemplateBinding Content}"
+                                   FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
+                                   FontWeight="{TemplateBinding FontWeight}" Foreground="{TemplateBinding Foreground}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SoonBadge" TargetType="ContentControl" BasedOn="{StaticResource Badge}">
+        <Setter Property="Foreground" Value="{StaticResource Outline}" />
+        <Setter Property="Content" Value="{DynamicResource S.Soon}" />
+    </Style>
+
+    <!-- Buttons: 4px radius, no shadows. -->
+    <Style x:Key="ButtonBase" TargetType="Button">
+        <Setter Property="FontFamily" Value="{StaticResource Sans}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Secondary}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{StaticResource Primary}" />
+        <Setter Property="Foreground" Value="{StaticResource OnPrimary}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Primary}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource PrimaryHover}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{StaticResource Container}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource High}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Error}" />
+        <Setter Property="BorderBrush" Value="#66FFB4AB" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource ErrorSurface}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Sidebar navigation item and settings tab. -->
+    <Style x:Key="NavItem" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariant}" />
+        <Setter Property="FontFamily" Value="{StaticResource Sans}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Root" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="14,10">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Low}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource High}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Hairline}" />
+                            <Setter Property="Foreground" Value="{StaticResource OnSurface}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Secondary}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="TabItem" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+
+    <!-- Disabled-looking checkbox and input placeholders used in skeleton sections. -->
+    <Style x:Key="FieldBox" TargetType="Border" BasedOn="{StaticResource Well}">
+        <Setter Property="MinHeight" Value="38" />
+    </Style>
+
+    <Style TargetType="ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+    <!-- Thin, dark scrollbar: a hairline thumb on the canvas. -->
+    <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="10" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="Bar" Background="{StaticResource Hairline}" CornerRadius="3" Margin="2" />
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bar" Property="Background" Value="{StaticResource Outline}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource High}" />
+        <Setter Property="Foreground" Value="{StaticResource OnSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+        <Setter Property="FontFamily" Value="{StaticResource Sans}" />
+    </Style>
+</ResourceDictionary>

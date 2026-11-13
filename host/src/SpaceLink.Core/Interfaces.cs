@@ -38,6 +38,10 @@ public interface ITransportConnection : IAsyncDisposable
 /// <summary>Accepts client connections.</summary>
 public interface ITransport : IAsyncDisposable
 {
+    /// <summary>Port actually bound. Valid after <see cref="StartAsync"/>.</summary>
+    int Port { get; }
+
+    /// <param name="port">Port to listen on; 0 lets the system pick one.</param>
     Task StartAsync(int port, CancellationToken cancellationToken);
 
     IAsyncEnumerable<ITransportConnection> AcceptAsync(CancellationToken cancellationToken);

@@ -1,11 +1,11 @@
 {
-    "name": "spacelink_client",
-    "short_name": "spacelink_client",
+    "name": "SpaceLink",
+    "short_name": "SpaceLink",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#10131B",
+    "theme_color": "#10131B",
+    "description": "Use this device as a second screen for a Windows PC.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

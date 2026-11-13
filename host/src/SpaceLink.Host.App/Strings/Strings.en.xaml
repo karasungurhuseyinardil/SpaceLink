@@ -1,0 +1,156 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:s="clr-namespace:System;assembly=System.Runtime">
+    <!-- English. Must carry the same keys as Strings.tr.xaml. -->
+
+    <!-- Shell -->
+    <s:String x:Key="S.Soon">Soon</s:String>
+    <s:String x:Key="S.Online">Online</s:String>
+    <s:String x:Key="S.Offline">Offline</s:String>
+    <s:String x:Key="S.Connect">Connect a Device</s:String>
+    <s:String x:Key="S.Nav.Overview">Overview</s:String>
+    <s:String x:Key="S.Nav.Displays">My Displays</s:String>
+    <s:String x:Key="S.Nav.Devices">Devices</s:String>
+    <s:String x:Key="S.Nav.Connections">Connections</s:String>
+    <s:String x:Key="S.Nav.Settings">Settings</s:String>
+    <s:String x:Key="S.Help">Help &amp; Documentation</s:String>
+    <s:String x:Key="S.Latency">Latency</s:String>
+    <s:String x:Key="S.NewDisplay">Add Display</s:String>
+    <s:String x:Key="S.Title.Overview">Overview</s:String>
+    <s:String x:Key="S.Title.Displays">Display Manager</s:String>
+    <s:String x:Key="S.Title.Devices">Device Manager</s:String>
+    <s:String x:Key="S.Title.Connections">Device Pairing &amp; Security</s:String>
+    <s:String x:Key="S.Title.Settings">Settings</s:String>
+
+    <!-- Status (formatted) -->
+    <s:String x:Key="S.Status.Starting">Starting…</s:String>
+    <s:String x:Key="S.Status.Active">SpaceLink Server Active &amp; Listening</s:String>
+    <s:String x:Key="S.Status.Failed">SpaceLink Server Could Not Start</s:String>
+    <s:String x:Key="S.Status.PortBusy">Cannot listen on port {0}: {1}</s:String>
+    <s:String x:Key="S.Status.Visible">Visible on the network as "{0}"</s:String>
+    <s:String x:Key="S.Status.NotVisible">Not visible on the network; clients must enter the address</s:String>
+    <s:String x:Key="S.Status.NoNetwork">No network connection</s:String>
+    <s:String x:Key="S.Status.DiscoveryOn">Advertising</s:String>
+    <s:String x:Key="S.Status.DiscoveryOff">Off</s:String>
+    <s:String x:Key="S.Sessions">{0} Client Sessions</s:String>
+    <s:String x:Key="S.ActiveCount">{0} Active</s:String>
+
+    <!-- Overview -->
+    <s:String x:Key="S.Dash.VirtualDisplays">Active Virtual Displays</s:String>
+    <s:String x:Key="S.Dash.ConnectedDevices">Connected Devices</s:String>
+    <s:String x:Key="S.Dash.DevicesUnit">Devices Connected</s:String>
+    <s:String x:Key="S.Dash.AvgLatency">Average Latency</s:String>
+    <s:String x:Key="S.Dash.AvgLatencyNote">Ping round-trip time</s:String>
+    <s:String x:Key="S.Dash.Encoder">Hardware Encoder</s:String>
+    <s:String x:Key="S.Dash.NotAvailable">Not available yet</s:String>
+    <s:String x:Key="S.Dash.Layout">Virtual Monitors &amp; Layout</s:String>
+    <s:String x:Key="S.Dash.AddVirtual">Add Virtual Display</s:String>
+    <s:String x:Key="S.Dash.DeviceList">Connected Devices</s:String>
+    <s:String x:Key="S.Dash.NoDevices">No devices connected. Connect to this computer from the client app.</s:String>
+    <s:String x:Key="S.Dash.Activity">Recent Activity</s:String>
+    <s:String x:Key="S.Col.Device">DEVICE</s:String>
+    <s:String x:Key="S.Col.Address">ADDRESS</s:String>
+    <s:String x:Key="S.Col.Resolution">RESOLUTION</s:String>
+    <s:String x:Key="S.Col.Latency">LATENCY</s:String>
+    <s:String x:Key="S.Col.Actions">ACTIONS</s:String>
+    <s:String x:Key="S.Cut">Disconnect</s:String>
+    <s:String x:Key="S.Disconnect">Disconnect</s:String>
+
+    <!-- Activity (formatted) -->
+    <s:String x:Key="S.Act.Listening">Host Started</s:String>
+    <s:String x:Key="S.Act.ListeningDetail">Listening on port {0}.</s:String>
+    <s:String x:Key="S.Act.Advertising">Network Discovery On</s:String>
+    <s:String x:Key="S.Act.AdvertisingDetail">Announced on the local network as "{0}".</s:String>
+    <s:String x:Key="S.Act.DiscoveryUnavailable">Network Discovery Unavailable</s:String>
+    <s:String x:Key="S.Act.Connected">{0} Connected</s:String>
+    <s:String x:Key="S.Act.Disconnected">{0} Disconnected</s:String>
+    <s:String x:Key="S.Act.Rejected">{0} Rejected</s:String>
+    <s:String x:Key="S.Act.RejectedDetail">Client protocol v{0}, host v{1}. Update both to the same version.</s:String>
+    <s:String x:Key="S.Act.HandshakeTimeout">Connection Closed</s:String>
+    <s:String x:Key="S.Act.HandshakeTimeoutDetail">{0} did not identify itself in time.</s:String>
+    <s:String x:Key="S.Act.ProtocolError">Protocol Error</s:String>
+    <s:String x:Key="S.Act.ConnectionError">Connection Error</s:String>
+
+    <!-- Devices -->
+    <s:String x:Key="S.Dev.Heading">Connected and Registered Devices</s:String>
+    <s:String x:Key="S.Dev.Sub">Manage the client devices currently connected to this computer.</s:String>
+    <s:String x:Key="S.Dev.Active">Active</s:String>
+    <s:String x:Key="S.Dev.FrameRate">FRAME RATE</s:String>
+    <s:String x:Key="S.Dev.Bitrate">BITRATE</s:String>
+    <s:String x:Key="S.Dev.Details">Details</s:String>
+    <s:String x:Key="S.Dev.Panel">Device Details &amp; Security</s:String>
+    <s:String x:Key="S.Dev.SelectHint">Select a device to see its details.</s:String>
+    <s:String x:Key="S.Dev.Identity">NETWORK AND IDENTITY</s:String>
+    <s:String x:Key="S.Dev.Address">Address:</s:String>
+    <s:String x:Key="S.Dev.Platform">Platform:</s:String>
+    <s:String x:Key="S.Dev.Screen">Screen:</s:String>
+    <s:String x:Key="S.Dev.Since">Connected at:</s:String>
+    <s:String x:Key="S.Dev.Permissions">INPUT PERMISSIONS &amp; PERIPHERALS</s:String>
+    <s:String x:Key="S.Dev.Touch">Touch Input</s:String>
+    <s:String x:Key="S.Dev.Pen">Pen / Pressure Sensitivity</s:String>
+    <s:String x:Key="S.Dev.Keyboard">Keyboard &amp; Shortcuts</s:String>
+    <s:String x:Key="S.Dev.Assignment">VIRTUAL DISPLAY ASSIGNMENT</s:String>
+    <s:String x:Key="S.Dev.Security">SECURITY AND PERMISSIONS</s:String>
+    <s:String x:Key="S.Dev.Trust">Mark Device as Trusted</s:String>
+    <s:String x:Key="S.Dev.Forget">Forget This Device</s:String>
+
+    <!-- Displays -->
+    <s:String x:Key="S.Disp.Heading">Display &amp; Monitor Layout</s:String>
+    <s:String x:Key="S.Disp.Body">Creating virtual displays and arranging them arrives with extended desktop support.</s:String>
+    <s:String x:Key="S.Disp.Extended">Extended Mode</s:String>
+    <s:String x:Key="S.Disp.Mirror">Mirror Mode</s:String>
+    <s:String x:Key="S.Disp.Identify">Identify</s:String>
+    <s:String x:Key="S.Disp.Primary">Primary Display (Host)</s:String>
+    <s:String x:Key="S.Disp.Config">Connected &amp; Virtual Display Configuration</s:String>
+    <s:String x:Key="S.Disp.Resolution">Resolution (W:H)</s:String>
+    <s:String x:Key="S.Disp.Refresh">Refresh Rate &amp; FPS</s:String>
+    <s:String x:Key="S.Disp.Orientation">Orientation</s:String>
+
+    <!-- Connections -->
+    <s:String x:Key="S.Pair.Heading">Pair a New Client Device</s:String>
+    <s:String x:Key="S.Pair.Sub">In the client app, pick this computer from the list or enter the address below.</s:String>
+    <s:String x:Key="S.Pair.Qr">Quick QR Scan</s:String>
+    <s:String x:Key="S.Pair.QrBody">Pairing by QR code is not available yet.</s:String>
+    <s:String x:Key="S.Pair.Manual">Manual PIN and Network Details</s:String>
+    <s:String x:Key="S.Pair.Pin">6-DIGIT ONE-TIME PIN</s:String>
+    <s:String x:Key="S.Pair.Params">Local Host Connection Parameters</s:String>
+    <s:String x:Key="S.Pair.HostName">Host Name</s:String>
+    <s:String x:Key="S.Pair.LocalIp">Local IP</s:String>
+    <s:String x:Key="S.Pair.Port">Listening Port</s:String>
+    <s:String x:Key="S.Pair.Discovery">Network Discovery</s:String>
+    <s:String x:Key="S.Pair.Copy">Copy Address</s:String>
+    <s:String x:Key="S.Pair.Copied">Copied</s:String>
+    <s:String x:Key="S.Pair.Pending">Connection Requests Awaiting Approval</s:String>
+    <s:String x:Key="S.Pair.PendingBody">Right now any client on the network can connect without being asked. Approval and PIN pairing arrive in a later version.</s:String>
+
+    <!-- Settings -->
+    <s:String x:Key="S.Set.TabStream">Streaming &amp; Performance</s:String>
+    <s:String x:Key="S.Set.TabGeneral">General</s:String>
+    <s:String x:Key="S.Set.StreamHeading">Stream and Encoder Configuration</s:String>
+    <s:String x:Key="S.Set.StreamBody">Stream quality, latency profiles and hardware acceleration settings arrive with screen streaming.</s:String>
+    <s:String x:Key="S.Set.Presets">Performance and Latency Presets</s:String>
+    <s:String x:Key="S.Set.PresetLow">Ultra Low Latency</s:String>
+    <s:String x:Key="S.Set.PresetBalanced">Balanced</s:String>
+    <s:String x:Key="S.Set.PresetFidelity">High Fidelity</s:String>
+    <s:String x:Key="S.Set.Encoder">Encoder &amp; Hardware Acceleration</s:String>
+    <s:String x:Key="S.Set.Codec">Video Codec</s:String>
+    <s:String x:Key="S.Set.Bitrate">Bitrate, Resolution and Frame Rate</s:String>
+    <s:String x:Key="S.Set.GeneralHeading">System and Security Preferences</s:String>
+    <s:String x:Key="S.Set.Startup">Startup &amp; Behavior</s:String>
+    <s:String x:Key="S.Set.AutoStart">Start automatically with Windows</s:String>
+    <s:String x:Key="S.Set.Tray">Minimize to system tray</s:String>
+    <s:String x:Key="S.Set.Theme">Visual Theme</s:String>
+    <s:String x:Key="S.Set.ThemeDark">Dark (Obsidian)</s:String>
+    <s:String x:Key="S.Set.Language">Interface Language</s:String>
+    <s:String x:Key="S.Set.LanguageHelp">Applies until the app is closed; the Windows language is used at start.</s:String>
+    <s:String x:Key="S.Set.Driver">Driver Diagnostics</s:String>
+    <s:String x:Key="S.Set.DriverBody">There is no virtual display driver yet; it arrives with extended desktop support.</s:String>
+    <s:String x:Key="S.Set.Network">Network &amp; Port Configuration</s:String>
+    <s:String x:Key="S.Set.ListenPort">Listening port</s:String>
+    <s:String x:Key="S.Set.Protocol">Protocol version</s:String>
+    <s:String x:Key="S.Set.FirewallHint">Allow this TCP port in Windows Firewall so other devices can connect.</s:String>
+    <s:String x:Key="S.Set.FirewallDiag">Run Firewall Diagnosis</s:String>
+    <s:String x:Key="S.Set.Version">Version &amp; Updates</s:String>
+    <s:String x:Key="S.Set.AppVersion">Application version</s:String>
+    <s:String x:Key="S.Set.AutoUpdate">Check for Updates Automatically</s:String>
+</ResourceDictionary>

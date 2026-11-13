@@ -1,0 +1,66 @@
+// Connects to a running SpaceLink host with the client's real connection
+// code and prints the handshake result and a few latency samples.
+//
+//   dart run tool/probe.dart [ws://host:port] [--version N] [--samples N]
+//
+// Exit code: 0 connected, 2 rejected by host, 1 could not connect.
+// ignore_for_file: avoid_print
+import 'dart:io';
+
+import 'package:spacelink_client/core/discovery/host_discovery.dart';
+import 'package:spacelink_client/core/protocol/messages.dart';
+import 'package:spacelink_client/core/protocol_info.dart';
+import 'package:spacelink_client/core/session/host_connection.dart';
+
+Future<void> main(List<String> args) async {
+  var address = '127.0.0.1';
+  var version = ProtocolInfo.version;
+  var samples = 3;
+  for (var i = 0; i < args.length; i++) {
+    switch (args[i]) {
+      case '--version':
+        version = int.parse(args[++i]);
+      case '--samples':
+        samples = int.parse(args[++i]);
+      default:
+        address = args[i];
+    }
+  }
+
+  final uri = parseHostAddress(address);
+  if (uri == null) {
+    print('Not a usable address: $address');
+    exit(1);
+  }
+
+  final hello = HelloMessage(
+    protocolVersion: version,
+    clientName: 'probe (${Platform.localHostname})',
+    platform: Platform.operatingSystem,
+    screenWidth: 1920,
+    screenHeight: 1080,
+    codecs: const ['h264'],
+  );
+
+  try {
+    final connection = await HostConnection.connect(
+      uri,
+      hello,
+      pingInterval: const Duration(milliseconds: 500),
+    );
+    print('CONNECTED host="${connection.hostName}" uri=$uri');
+    await for (final latency in connection.latency.take(samples)) {
+      print('LATENCY ${(latency.inMicroseconds / 1000).toStringAsFixed(2)} ms');
+    }
+    await connection.close();
+    print('CLOSED ${(await connection.closed).name}');
+    exit(0);
+  } on ConnectionRejectedException catch (e) {
+    print('REJECTED reason=${e.reason} hostVersion=${e.hostProtocolVersion}');
+    print('MESSAGE ${e.message}');
+    exit(2);
+  } on ConnectionFailedException catch (e) {
+    print('FAILED ${e.kind.name}: ${e.message}');
+    exit(1);
+  }
+}

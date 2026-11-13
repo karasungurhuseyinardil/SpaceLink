@@ -1,0 +1,89 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:nsd/nsd.dart' as nsd;
+
+import '../core/discovery/host_discovery.dart';
+import '../core/protocol_info.dart';
+
+HostDiscovery createHostDiscovery() => _NsdHostDiscovery();
+
+/// Network name of this device, or null when the OS gives nothing useful
+/// (Android and iOS report "localhost").
+String? deviceName() {
+  final name = Platform.localHostname;
+  return name.isEmpty || name == 'localhost' ? null : name;
+}
+
+/// mDNS / DNS-SD browsing through the operating system's own service
+/// (Android NsdManager, Apple Bonjour, Windows DNS-SD).
+class _NsdHostDiscovery implements HostDiscovery {
+  final _hosts = StreamController<List<DiscoveredHost>>.broadcast();
+  nsd.Discovery? _discovery;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Stream<List<DiscoveredHost>> get hosts => _hosts.stream;
+
+  @override
+  Future<void> start() async {
+    if (_discovery != null) {
+      return;
+    }
+    final discovery = await nsd.startDiscovery(
+      ProtocolInfo.mdnsServiceType,
+      ipLookupType: nsd.IpLookupType.any,
+    );
+    _discovery = discovery;
+    discovery.addListener(_publish);
+    _publish();
+  }
+
+  @override
+  Future<void> stop() async {
+    final discovery = _discovery;
+    if (discovery == null) {
+      return;
+    }
+    _discovery = null;
+    discovery.removeListener(_publish);
+    await nsd.stopDiscovery(discovery);
+  }
+
+  void _publish() {
+    final services = _discovery?.services ?? const <nsd.Service>[];
+    _hosts.add([for (final service in services) ?_toHost(service)]);
+  }
+
+  static DiscoveredHost? _toHost(nsd.Service service) {
+    final port = service.port;
+    final address = _bestAddress(service);
+    if (port == null || address == null) {
+      return null; // Not resolved yet.
+    }
+    return DiscoveredHost(
+      name: service.name ?? address,
+      address: address,
+      port: port,
+    );
+  }
+
+  /// Prefers IPv4: link-local IPv6 needs a scope id that a URI cannot carry,
+  /// and ".local" names do not resolve on older Android.
+  static String? _bestAddress(nsd.Service service) {
+    final addresses = service.addresses ?? const <InternetAddress>[];
+    for (final address in addresses) {
+      if (address.type == InternetAddressType.IPv4) {
+        return address.address;
+      }
+    }
+    for (final address in addresses) {
+      if (!address.isLinkLocal) {
+        return address.address;
+      }
+    }
+    return service.host;
+  }
+}

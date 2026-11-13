@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="tr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SpaceLink Host — Masaüstü Kontrol Paneli</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#00354a",
+            "inverse-surface": "#e0e2ed",
+            "background": "#10131b",
+            "on-surface": "#e0e2ed",
+            "error-container": "#93000a",
+            "primary-container": "#8083ff",
+            "secondary-fixed": "#c4e7ff",
+            "secondary": "#7bd0ff",
+            "on-tertiary": "#003915",
+            "surface-bright": "#363942",
+            "on-secondary-container": "#00374d",
+            "tertiary-fixed-dim": "#4ae176",
+            "primary": "#c0c1ff",
+            "on-tertiary-fixed": "#002109",
+            "tertiary": "#4ae176",
+            "on-tertiary-fixed-variant": "#005321",
+            "surface-container-high": "#272a32",
+            "outline": "#908fa0",
+            "surface-container-low": "#181b24",
+            "outline-variant": "#464554",
+            "on-background": "#e0e2ed",
+            "on-error": "#690005",
+            "tertiary-fixed": "#6bff8f",
+            "on-primary": "#1000a9",
+            "inverse-primary": "#494bd6",
+            "on-tertiary-container": "#003111",
+            "on-primary-fixed": "#07006c",
+            "surface-container": "#1c1f28",
+            "on-error-container": "#ffdad6",
+            "surface-dim": "#10131b",
+            "surface-tint": "#c0c1ff",
+            "on-surface-variant": "#c7c4d7",
+            "inverse-on-surface": "#2d3039",
+            "secondary-fixed-dim": "#7bd0ff",
+            "surface": "#10131b",
+            "secondary-container": "#00a6e0",
+            "error": "#ffb4ab",
+            "primary-fixed": "#e1e0ff",
+            "surface-container-highest": "#32353d",
+            "primary-fixed-dim": "#c0c1ff",
+            "on-secondary-fixed-variant": "#004c69",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "surface-variant": "#32353d",
+            "surface-container-lowest": "#0b0e16",
+            "on-primary-container": "#0d0096",
+            "tertiary-container": "#00a74b",
+            "on-secondary-fixed": "#001e2c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "0.75rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "label-md": ["JetBrains Mono"],
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-xl": ["Inter"],
+            "label-sm": ["JetBrains Mono"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "telemetry-num": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "telemetry-num": ["11px", { "lineHeight": "14px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0b0e16;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #272a32;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #464554;
+    }
+    .virtual-grid-bg {
+      background-size: 24px 24px;
+      background-image: 
+        linear-gradient(to right, rgba(70, 69, 84, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(70, 69, 84, 0.15) 1px, transparent 1px);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface select-none antialiased overflow-hidden font-body-md flex h-screen w-screen">
+<!-- ==================== SIDEBAR ==================== -->
+<aside class="flex flex-col justify-between h-screen w-[280px] p-space-md bg-surface-container-lowest border-r border-outline-variant fixed left-0 top-0 z-40 shrink-0">
+<!-- Top Brand & Nav -->
+<div class="flex flex-col gap-space-md">
+<!-- Tauri Native Window Header / Brand Section -->
+<div class="flex items-center gap-space-sm px-space-xs pb-space-sm pt-1 border-b border-outline-variant/40">
+<img alt="SpaceLink Logo" class="w-8 h-8 rounded-lg object-contain bg-surface-container-low p-1 border border-outline-variant/60 shadow-[0_0_12px_rgba(99,102,241,0.25)]" src="https://lh3.googleusercontent.com/aida/ALJJyrD-PS6tV6wFZAMgmP4fuWDbzmgPfTE1zwLWH2Qo2p1yxOBOnsLs1jrCPfLn7uROqpYJPOERrPjsbqJxlNMItlZsmWp_CnSaE5lrr0TCeeK1L93MKYfsd_CSDIn-QlWXoTodbs7PXIFpoH5Y7uss-PeAv3HkZqZm__Uxn4skdaf7nodODhV6pdAV-XVoKQkwbJNSQnshNM4_3Xk_CjcZX4glsR2LQlaXFrAVh_5SrbhRzg"/>
+<div class="flex flex-col">
+<span class="text-headline-md font-headline-md text-primary tracking-tight font-semibold leading-tight">SpaceLink</span>
+<span class="text-label-sm font-label-sm text-outline tracking-wider uppercase font-semibold">Tauri Virtual Host</span>
+</div>
+<div class="ml-auto flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container border border-outline-variant/50">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+<span class="text-label-sm font-label-sm text-tertiary">v2.4.0</span>
+</div>
+</div>
+<!-- Quick Action: Bağlantı Kur -->
+<button class="w-full h-9 flex items-center justify-center gap-space-sm rounded-lg bg-inverse-primary hover:bg-primary-container text-on-primary-container font-headline-md text-body-sm font-medium transition-all shadow-[0_0_16px_-2px_rgba(99,102,241,0.35)] active:scale-[0.98]">
+<span class="material-symbols-outlined text-[16px]" data-icon="add_link">add_link</span>
+<span>Bağlantı Kur</span>
+</button>
+<!-- Main Navigation Links -->
+<nav class="flex flex-col gap-1 mt-1">
+<div class="text-label-sm font-label-sm text-outline px-space-sm py-1 uppercase tracking-wider font-semibold">Navigasyon</div>
+<!-- Genel Bakış (ACTIVE) -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg bg-surface-container-high text-primary font-medium border border-primary/20 transition-colors" href="#genel-bakis">
+<span class="material-symbols-outlined text-primary" data-icon="dashboard">dashboard</span>
+<span class="text-body-sm font-body-sm">Genel Bakış</span>
+<span class="ml-auto w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_6px_#c0c1ff]"></span>
+</a>
+<!-- Ekranlarım -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" href="#ekranlarim">
+<span class="material-symbols-outlined text-outline" data-icon="display_settings">display_settings</span>
+<span class="text-body-sm font-body-sm">Ekranlarım</span>
+<span class="ml-auto px-1.5 py-0.2 rounded bg-surface-container text-label-sm font-label-sm text-outline">3</span>
+</a>
+<!-- Cihazlar -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" href="#cihazlar">
+<span class="material-symbols-outlined text-outline" data-icon="devices">devices</span>
+<span class="text-body-sm font-body-sm">Cihazlar</span>
+<span class="ml-auto px-1.5 py-0.2 rounded bg-surface-container text-label-sm font-label-sm text-secondary">2 Aktif</span>
+</a>
+<!-- Bağlantılar -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" href="#baglantilar">
+<span class="material-symbols-outlined text-outline" data-icon="hub">hub</span>
+<span class="text-body-sm font-body-sm">Bağlantılar</span>
+</a>
+<!-- Ayarlar -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" href="#ayarlar">
+<span class="material-symbols-outlined text-outline" data-icon="settings">settings</span>
+<span class="text-body-sm font-body-sm">Ayarlar</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Bottom / Host Status Telemetry Card -->
+<div class="flex flex-col gap-space-sm">
+<!-- Documentation and Help -->
+<div class="flex flex-col gap-0.5 border-t border-outline-variant/40 pt-space-xs">
+<a class="flex items-center gap-space-sm px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined text-[16px] text-outline" data-icon="help">help</span>
+<span class="text-body-sm font-body-sm">Yardım &amp; Dokümantasyon</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors" href="#">
+<span class="material-symbols-outlined text-[16px] text-outline" data-icon="logout">logout</span>
+<span class="text-body-sm font-body-sm">Oturumu Kapat</span>
+</a>
+</div>
+<!-- Host Hardware Telemetry Card -->
+<div class="p-space-sm rounded-lg bg-surface-container-low border border-outline-variant/70 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_8px_#4ae176] ring-2 ring-tertiary/20 animate-pulse"></span>
+<span class="text-label-sm font-label-sm text-tertiary font-bold tracking-tight">Çevrimiçi</span>
+</div>
+<span class="text-telemetry-num font-telemetry-num text-tertiary bg-surface-container px-1.5 py-0.5 rounded border border-tertiary/30">3.8 ms</span>
+</div>
+<div>
+<div class="text-body-sm font-headline-md font-semibold text-on-surface truncate">DESKTOP-NEO-HOST</div>
+<div class="text-label-sm font-label-sm text-outline flex items-center justify-between mt-0.5">
+<span>IP: 192.168.1.145:8080</span>
+<span class="material-symbols-outlined text-[14px] text-outline hover:text-primary cursor-pointer" data-icon="content_copy" title="Kopyala">content_copy</span>
+</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- ==================== MAIN CONTENT WRAPPER ==================== -->
+<div class="flex-1 flex flex-col pl-[280px] h-screen overflow-hidden">
+<!-- TOP NAVIGATION BAR (Header HUD) -->
+<header class="h-14 px-space-lg bg-surface-container-low border-b border-outline-variant flex items-center justify-between shrink-0 z-30">
+<!-- Telemetry indicators HUD cluster -->
+<div class="flex items-center gap-space-lg">
+<div class="flex items-center gap-2 pr-space-md border-r border-outline-variant/50">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-body-sm font-headline-md font-semibold text-on-surface">SpaceLink Host Engine</span>
+<span class="text-label-sm font-label-sm text-outline bg-surface-container px-2 py-0.5 rounded border border-outline-variant">Tauri HUD v2.4</span>
+</div>
+<!-- Telemetry Items -->
+<div class="flex items-center gap-space-md">
+<!-- Latency -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant/70 text-tertiary">
+<span class="material-symbols-outlined text-[15px]" data-icon="speed">speed</span>
+<span class="text-telemetry-num font-telemetry-num">3.8 ms Gecikme</span>
+</div>
+<!-- Framerate -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant/70 text-secondary">
+<span class="material-symbols-outlined text-[15px]" data-icon="movie">movie</span>
+<span class="text-telemetry-num font-telemetry-num">60 FPS</span>
+</div>
+<!-- Bitrate & Network -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-lowest border border-outline-variant/70 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-tertiary" data-icon="wifi_tethering">wifi_tethering</span>
+<span class="text-telemetry-num font-telemetry-num">42.6 Mbps <span class="text-primary/80 font-normal">(Ultra Low Latency)</span></span>
+</div>
+</div>
+</div>
+<!-- Action Cluster -->
+<div class="flex items-center gap-space-sm">
+<button class="h-8 px-2.5 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center" title="Yenile">
+<span class="material-symbols-outlined text-[16px]" data-icon="refresh">refresh</span>
+</button>
+<button class="h-8 px-2.5 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center" title="Akort Ayarları">
+<span class="material-symbols-outlined text-[16px]" data-icon="tune">tune</span>
+</button>
+<button class="h-8 px-2.5 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center" title="Tam Ekran">
+<span class="material-symbols-outlined text-[16px]" data-icon="fullscreen">fullscreen</span>
+</button>
+<div class="h-5 w-[1px] bg-outline-variant mx-1"></div>
+<!-- Disconnect / Reconnect Ghost Action -->
+<button class="h-8 px-3 rounded border border-error/30 text-error hover:bg-error-container/20 text-body-sm font-medium transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]" data-icon="link_off">link_off</span>
+<span>Bağlantıyı Kes</span>
+</button>
+<!-- Primary CTA: Yeni Cihaz Bağla -->
+<button class="h-8 px-3.5 rounded bg-inverse-primary hover:bg-primary-container text-on-primary-container border border-primary/40 text-body-sm font-medium flex items-center gap-1.5 transition-all shadow-[0_0_12px_rgba(99,102,241,0.3)] active:scale-[0.98]">
+<span class="material-symbols-outlined text-[16px]" data-icon="add_to_queue">add_to_queue</span>
+<span>Yeni Cihaz Bağla</span>
+</button>
+</div>
+</header>
+<!-- MAIN SCROLLABLE DASHBOARD CANVAS -->
+<main class="flex-1 overflow-y-auto custom-scrollbar p-space-lg flex flex-col gap-space-lg bg-surface">
+<!-- 1. ÜST DURUM BANNER'I -->
+<section class="rounded-lg bg-surface-container-low border border-outline-variant/80 p-space-md relative overflow-hidden shadow-sm">
+<div class="absolute -right-16 -top-16 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md">
+<!-- Sol Bilgi & Radyo Durumu -->
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant shrink-0 relative">
+<span class="material-symbols-outlined text-[28px] text-tertiary" data-icon="sensors">sensors</span>
+<span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-tertiary ring-2 ring-surface-container-low animate-ping"></span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h1 class="text-headline-md font-headline-md text-on-surface">SpaceLink Sunucusu Aktif &amp; Dinlemede</h1>
+<span class="px-2 py-0.5 rounded-full bg-tertiary/10 border border-tertiary/30 text-tertiary text-label-sm font-label-sm font-semibold">Tauri Daemon Online</span>
+</div>
+<p class="text-body-sm font-body-sm text-outline mt-0.5">İkincil tablet ve monitörler için ultra düşük gecikmeli sanal ekran yayın protokolü devrede.</p>
+<!-- Tag Pill Cluster -->
+<div class="flex flex-wrap items-center gap-2 mt-2">
+<span class="inline-flex items-center gap-1 text-label-sm font-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded border border-outline-variant/60">
+<span class="material-symbols-outlined text-[13px]" data-icon="wifi">wifi</span>
+                  Wi-Fi: <strong class="text-on-surface">Office_5GHz</strong>
+</span>
+<span class="inline-flex items-center gap-1 text-label-sm font-label-sm text-tertiary bg-surface-container px-2 py-0.5 rounded border border-outline-variant/60">
+<span class="material-symbols-outlined text-[13px]" data-icon="usb">usb</span>
+                  USB Modülü: <strong class="text-on-surface">USB 3.2 Gen 1 Algılandı</strong>
+</span>
+<span class="inline-flex items-center gap-1 text-label-sm font-label-sm text-primary bg-surface-container px-2 py-0.5 rounded border border-outline-variant/60">
+<span class="material-symbols-outlined text-[13px]" data-icon="security">security</span>
+                  Uçtan Uca Şifreli (DTLS-SRTP)
+                </span>
+</div>
+</div>
+</div>
+<!-- Sağ Eşleşme (QR & PIN Kartı) -->
+<div class="flex items-center gap-space-md bg-surface-container-lowest p-space-sm rounded-lg border border-outline-variant/80 shrink-0">
+<!-- Simulated QR Code SVG -->
+<div class="w-16 h-16 bg-white p-1 rounded border border-outline-variant flex items-center justify-center shrink-0">
+<svg class="w-full h-full text-surface-container-lowest fill-current" viewbox="0 0 24 24">
+<path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm10-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm14-2h4v2h-4v-2zm-4 0h2v4h-2v-4zm2 4h4v4h-4v-4zm-4 2h2v2h-2v-2zm0-4h2v2h-2v-2zm6 2h2v2h-2v-2zM5 5h2v2H5V5zm12 0h2v2h-2V5zM5 17h2v2H5v-2z"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider">Hızlı Eşleşme PIN</span>
+<div class="text-headline-lg font-telemetry-num text-primary tracking-widest font-bold">849-210</div>
+<span class="text-label-sm font-label-sm text-outline-variant">Mobil İstemci ile Taratın</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. HIZLI METRİKLER (4 KART BENTO) -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Kart 1: Aktif Sanal Ekranlar -->
+<div class="bg-surface-container-low border border-outline-variant p-space-md rounded-lg flex flex-col justify-between hover:border-outline transition-colors group">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-outline">Aktif Sanal Ekranlar</span>
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-surface-container-lowest transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="desktop_windows">desktop_windows</span>
+</div>
+</div>
+<div class="mt-space-md flex items-baseline gap-2">
+<span class="text-headline-xl font-headline-xl text-on-surface">3</span>
+<span class="text-body-sm font-body-sm text-outline">Adet Monitör</span>
+</div>
+<div class="mt-2 pt-2 border-t border-outline-variant/40 flex items-center justify-between text-label-sm font-label-sm text-outline">
+<span>1 Fiziksel + 2 Sanal</span>
+<span class="text-tertiary">Topoloji Kararlı</span>
+</div>
+</div>
+<!-- Kart 2: Bağlı Cihazlar -->
+<div class="bg-surface-container-low border border-outline-variant p-space-md rounded-lg flex flex-col justify-between hover:border-outline transition-colors group">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-outline">Bağlı Cihazlar</span>
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-surface-container-lowest transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="tablet_mac">tablet_mac</span>
+</div>
+</div>
+<div class="mt-space-md flex items-baseline gap-2">
+<span class="text-headline-xl font-headline-xl text-on-surface">2</span>
+<span class="text-body-sm font-body-sm text-outline">Cihaz Yayında</span>
+</div>
+<div class="mt-2 pt-2 border-t border-outline-variant/40 flex items-center justify-between text-label-sm font-label-sm text-outline truncate">
+<span class="text-on-surface-variant truncate">iPad Pro M2 &amp; Tab S9</span>
+<span class="text-secondary shrink-0">Aktif</span>
+</div>
+</div>
+<!-- Kart 3: Ortalama Akış Gecikmesi -->
+<div class="bg-surface-container-low border border-outline-variant p-space-md rounded-lg flex flex-col justify-between hover:border-outline transition-colors group">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-outline">Ortalama Akış Gecikmesi</span>
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-tertiary group-hover:bg-tertiary group-hover:text-surface-container-lowest transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="bolt">bolt</span>
+</div>
+</div>
+<div class="mt-space-md flex items-baseline gap-2">
+<span class="text-headline-xl font-telemetry-num text-tertiary">4.1</span>
+<span class="text-body-sm font-body-sm text-outline">ms Gecikme</span>
+</div>
+<div class="mt-2 pt-2 border-t border-outline-variant/40 flex items-center justify-between text-label-sm font-label-sm text-outline">
+<span>Girdi Gecikmesi: ~0.8 ms</span>
+<span class="text-tertiary font-medium">Ultra Düşük</span>
+</div>
+</div>
+<!-- Kart 4: Donanım Kodlayıcı -->
+<div class="bg-surface-container-low border border-outline-variant p-space-md rounded-lg flex flex-col justify-between hover:border-outline transition-colors group">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md text-outline">Donanım Kodlayıcı</span>
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-surface-container-lowest transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="memory">memory</span>
+</div>
+</div>
+<div class="mt-space-md flex items-baseline gap-2">
+<span class="text-headline-md font-headline-md font-bold text-on-surface truncate">NVENC H.265</span>
+</div>
+<div class="mt-2 pt-2 border-t border-outline-variant/40 flex items-center justify-between text-label-sm font-label-sm text-outline">
+<span>GPU: RTX 4080 (%12 Yük)</span>
+<span class="text-tertiary">Aktif (10-bit HDR)</span>
+</div>
+</div>
+</section>
+<!-- 3. SANAL MONİTÖRLER & YERLEŞİM ÖZETİ (VIRTUAL DISPLAY TOPOLOGY CANVAS) -->
+<section class="rounded-lg bg-surface-container-low border border-outline-variant p-space-md flex flex-col gap-space-md">
+<!-- Başlık ve Kontrol Çubuğu -->
+<div class="flex items-center justify-between border-b border-outline-variant/40 pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="space_dashboard">space_dashboard</span>
+<h2 class="text-headline-md font-headline-md text-on-surface">Sanal Monitörler &amp; Yerleşim Özeti</h2>
+<span class="text-label-sm font-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded border border-outline-variant">Genişletilmiş Mod (Extended Mode) Aktif</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-7 px-2.5 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label-sm font-label-sm text-on-surface flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]" data-icon="grid_view">grid_view</span>
+<span>Izgaraya Hizala</span>
+</button>
+<button class="h-7 px-2.5 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-label-sm font-label-sm text-on-surface flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]" data-icon="identity_platform">identity_platform</span>
+<span>Ekranları Tanıla</span>
+</button>
+</div>
+</div>
+<!-- 2D Monitör Yerleşim Alanı (Virtual Canvas) -->
+<div class="w-full h-56 rounded bg-surface-container-lowest border border-outline-variant/80 virtual-grid-bg relative p-6 flex items-center justify-center gap-5 overflow-x-auto">
+<!-- Monitör 1: Host Ana Ekran (Büyük) -->
+<div class="w-72 h-40 rounded-lg bg-surface-container-low border-2 border-primary/50 relative p-3 flex flex-col justify-between shadow-[0_0_16px_rgba(99,102,241,0.2)] hover:border-primary transition-all cursor-grab active:cursor-grabbing group">
+<!-- Üst Etiketler -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded bg-primary text-surface-container-lowest text-label-sm font-label-sm font-bold">Ekran 1</span>
+<span class="text-label-sm font-label-sm text-outline">Ana Ekran</span>
+</div>
+<span class="text-telemetry-num font-telemetry-num text-tertiary flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> 144Hz
+              </span>
+</div>
+<!-- Orta Temsili İkon & Çözünürlük -->
+<div class="text-center my-auto">
+<span class="text-headline-md font-headline-md font-semibold text-on-surface block">3840 x 2160</span>
+<span class="text-label-sm font-label-sm text-outline">4K UHD • Yerel Host DP-1</span>
+</div>
+<!-- Alt Durum Çubuğu -->
+<div class="flex items-center justify-between text-label-sm font-label-sm text-outline pt-1.5 border-t border-outline-variant/30">
+<span class="text-on-surface-variant font-medium">Windows Desktop</span>
+<span class="text-secondary font-mono">0,0 Koordinatı</span>
+</div>
+<!-- Köşe Tutamaçları -->
+<div class="absolute -top-1 -left-1 w-2 h-2 bg-primary rounded-sm"></div>
+<div class="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-sm"></div>
+<div class="absolute -bottom-1 -left-1 w-2 h-2 bg-primary rounded-sm"></div>
+<div class="absolute -bottom-1 -right-1 w-2 h-2 bg-primary rounded-sm"></div>
+</div>
+<!-- Monitör 2: iPad Pro M2 (Sanal 2K) -->
+<div class="w-56 h-36 rounded-lg bg-surface-container-low border border-secondary/60 relative p-3 flex flex-col justify-between shadow-[0_0_12px_rgba(56,189,248,0.15)] hover:border-secondary transition-all cursor-grab active:cursor-grabbing">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-secondary text-surface-container-lowest text-label-sm font-label-sm font-bold">Ekran 2</span>
+<span class="text-label-sm font-label-sm text-secondary truncate max-w-[80px]">iPad Pro M2</span>
+</div>
+<span class="text-telemetry-num font-telemetry-num text-tertiary">60 FPS</span>
+</div>
+<div class="text-center my-auto">
+<span class="text-body-lg font-headline-md font-semibold text-on-surface block">2560 x 1440</span>
+<span class="text-label-sm font-label-sm text-outline">QHD • Sanal Ekran (Extended)</span>
+</div>
+<div class="flex items-center justify-between text-label-sm font-label-sm text-outline pt-1.5 border-t border-outline-variant/30">
+<span class="text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-tertiary" data-icon="usb">usb</span> USB 3.2
+              </span>
+<span class="text-tertiary font-mono">3.4 ms</span>
+</div>
+</div>
+<!-- Monitör 3: Galaxy Tab S9 (Sanal 1080p) -->
+<div class="w-48 h-32 rounded-lg bg-surface-container-low border border-outline-variant relative p-2.5 flex flex-col justify-between hover:border-primary/60 transition-all cursor-grab active:cursor-grabbing">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface text-label-sm font-label-sm font-bold">Ekran 3</span>
+<span class="text-label-sm font-label-sm text-outline truncate max-w-[70px]">Tab S9</span>
+</div>
+<span class="text-telemetry-num font-telemetry-num text-tertiary">60 FPS</span>
+</div>
+<div class="text-center my-auto">
+<span class="text-body-md font-headline-md font-semibold text-on-surface block">1920 x 1080</span>
+<span class="text-label-sm font-label-sm text-outline">FHD • Sanal Ekran</span>
+</div>
+<div class="flex items-center justify-between text-label-sm font-label-sm text-outline pt-1 border-t border-outline-variant/30">
+<span class="text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-secondary" data-icon="wifi">wifi</span> 5GHz
+              </span>
+<span class="text-tertiary font-mono">4.8 ms</span>
+</div>
+</div>
+<!-- Yeni Sanal Ekran Ekle Yuvası -->
+<div class="w-36 h-28 rounded-lg border border-dashed border-outline-variant hover:border-primary/60 bg-surface-container/30 flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer text-outline hover:text-primary">
+<span class="material-symbols-outlined text-[24px]" data-icon="add_circle">add_circle</span>
+<span class="text-label-sm font-label-sm text-center font-medium">Sanal Ekran Ekle</span>
+</div>
+</div>
+</section>
+<!-- 4. BAĞLI CİHAZ LİSTESİ TABLOSU & 5. SON AKTİVİTELER (2 KOLONLU GRID) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-md">
+<!-- Tablo: Bağlı Cihaz Listesi (2 Kolon Genişlik) -->
+<div class="lg:col-span-2 rounded-lg bg-surface-container-low border border-outline-variant p-space-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between border-b border-outline-variant/40 pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[20px]" data-icon="devices_fold">devices_fold</span>
+<h2 class="text-headline-md font-headline-md text-on-surface">Bağlı Cihaz Listesi</h2>
+<span class="text-label-sm font-label-sm text-outline bg-surface-container px-2 py-0.5 rounded border border-outline-variant">2 İstemci Oturumu</span>
+</div>
+<span class="text-label-sm font-label-sm text-tertiary flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span> Senkronizasyon Tam
+            </span>
+</div>
+<!-- Tablo Yapısı -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/60 text-label-sm font-label-sm text-outline uppercase tracking-wider">
+<th class="pb-2.5 font-semibold">Cihaz Adı</th>
+<th class="pb-2.5 font-semibold">Bağlantı Türü</th>
+<th class="pb-2.5 font-semibold">Atanan Ekran</th>
+<th class="pb-2.5 font-semibold">Çözünürlük</th>
+<th class="pb-2.5 font-semibold">FPS / Gecikme</th>
+<th class="pb-2.5 font-semibold text-right">İşlemler</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/30 text-body-sm font-body-sm">
+<!-- Satır 1: iPad Pro M2 -->
+<tr class="hover:bg-surface-container/50 transition-colors group">
+<td class="py-3">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-primary border border-outline-variant/60">
+<span class="material-symbols-outlined text-[18px]" data-icon="tablet_mac">tablet_mac</span>
+</div>
+<div>
+<div class="font-medium text-on-surface">Apple iPad Pro 12.9" M2</div>
+<div class="text-label-sm font-label-sm text-outline">iOS SpaceLink v2.3.8</div>
+</div>
+</div>
+</td>
+<td class="py-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container text-label-sm font-label-sm text-tertiary border border-outline-variant/60">
+<span class="material-symbols-outlined text-[13px]" data-icon="usb">usb</span>
+                      Yüksek Hızlı USB 3.2
+                    </span>
+</td>
+<td class="py-3">
+<span class="px-2 py-0.5 rounded bg-secondary/10 border border-secondary/30 text-secondary text-label-sm font-label-sm font-medium">Monitör 2 (Sanal)</span>
+</td>
+<td class="py-3 font-telemetry-num text-label-md text-on-surface-variant">2560x1440 @60Hz</td>
+<td class="py-3">
+<div class="flex items-center gap-2">
+<span class="text-telemetry-num font-telemetry-num text-secondary">60 FPS</span>
+<span class="text-outline">/</span>
+<span class="text-telemetry-num font-telemetry-num text-tertiary">3.4 ms</span>
+</div>
+</td>
+<td class="py-3 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-7 px-2 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors" title="Cihaz Ayarları">
+<span class="material-symbols-outlined text-[15px]" data-icon="settings">settings</span>
+</button>
+<button class="h-7 px-2.5 rounded border border-error/30 text-error hover:bg-error-container/20 text-label-sm font-label-sm transition-colors flex items-center gap-1" title="Bağlantıyı Sonlandır">
+<span class="material-symbols-outlined text-[14px]" data-icon="link_off">link_off</span>
+<span>Kes</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Satır 2: Galaxy Tab S9 -->
+<tr class="hover:bg-surface-container/50 transition-colors group">
+<td class="py-3">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-secondary border border-outline-variant/60">
+<span class="material-symbols-outlined text-[18px]" data-icon="tablet_android">tablet_android</span>
+</div>
+<div>
+<div class="font-medium text-on-surface">Samsung Galaxy Tab S9</div>
+<div class="text-label-sm font-label-sm text-outline">Android SpaceLink v2.4.0</div>
+</div>
+</div>
+</td>
+<td class="py-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface-container text-label-sm font-label-sm text-secondary border border-outline-variant/60">
+<span class="material-symbols-outlined text-[13px]" data-icon="wifi">wifi</span>
+                      5GHz Wi-Fi (866 Mbps)
+                    </span>
+</td>
+<td class="py-3">
+<span class="px-2 py-0.5 rounded bg-primary/10 border border-primary/30 text-primary text-label-sm font-label-sm font-medium">Monitör 3 (Sanal)</span>
+</td>
+<td class="py-3 font-telemetry-num text-label-md text-on-surface-variant">1920x1080 @60Hz</td>
+<td class="py-3">
+<div class="flex items-center gap-2">
+<span class="text-telemetry-num font-telemetry-num text-secondary">60 FPS</span>
+<span class="text-outline">/</span>
+<span class="text-telemetry-num font-telemetry-num text-tertiary">4.8 ms</span>
+</div>
+</td>
+<td class="py-3 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="h-7 px-2 rounded bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors" title="Cihaz Ayarları">
+<span class="material-symbols-outlined text-[15px]" data-icon="settings">settings</span>
+</button>
+<button class="h-7 px-2.5 rounded border border-error/30 text-error hover:bg-error-container/20 text-label-sm font-label-sm transition-colors flex items-center gap-1" title="Bağlantıyı Sonlandır">
+<span class="material-symbols-outlined text-[14px]" data-icon="link_off">link_off</span>
+<span>Kes</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- 5. SON BAĞLANTI AKTİVİTELERİ AKIŞI (1 Kolon Genişlik) -->
+<div class="rounded-lg bg-surface-container-low border border-outline-variant p-space-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between border-b border-outline-variant/40 pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-tertiary text-[20px]" data-icon="history">history</span>
+<h2 class="text-headline-md font-headline-md text-on-surface">Son Aktiviteler</h2>
+</div>
+<button class="text-label-sm font-label-sm text-outline hover:text-on-surface transition-colors">Temizle</button>
+</div>
+<!-- Aktivite Listesi -->
+<div class="flex flex-col gap-3">
+<!-- Aktivite 1 -->
+<div class="flex items-start gap-2.5 p-2 rounded bg-surface-container-lowest border border-outline-variant/50">
+<span class="w-2 h-2 rounded-full bg-tertiary mt-1.5 shrink-0"></span>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-body-sm font-medium text-on-surface">Galaxy Tab S9 Bağlandı</span>
+<span class="text-label-sm font-label-sm text-outline font-telemetry-num">14:28:12</span>
+</div>
+<p class="text-label-sm font-label-sm text-outline mt-0.5">5GHz Wi-Fi üzerinden Sanal Monitör 3 olarak atandı.</p>
+</div>
+</div>
+<!-- Aktivite 2 -->
+<div class="flex items-start gap-2.5 p-2 rounded bg-surface-container-lowest border border-outline-variant/50">
+<span class="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0"></span>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-body-sm font-medium text-on-surface">NVENC Kodlayıcı Başlatıldı</span>
+<span class="text-label-sm font-label-sm text-outline font-telemetry-num">14:26:40</span>
+</div>
+<p class="text-label-sm font-label-sm text-outline mt-0.5">H.265 Donanım hızlandırma devrede. 10-bit renk profili.</p>
+</div>
+</div>
+<!-- Aktivite 3 -->
+<div class="flex items-start gap-2.5 p-2 rounded bg-surface-container-lowest border border-outline-variant/50">
+<span class="w-2 h-2 rounded-full bg-secondary mt-1.5 shrink-0"></span>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-body-sm font-medium text-on-surface">iPad Pro M2 USB Takıldı</span>
+<span class="text-label-sm font-label-sm text-outline font-telemetry-num">14:15:02</span>
+</div>
+<p class="text-label-sm font-label-sm text-outline mt-0.5">USB 3.2 Gen 1 doğrudan köprü modu oluşturuldu.</p>
+</div>
+</div>
+<!-- Aktivite 4 -->
+<div class="flex items-start gap-2.5 p-2 rounded bg-surface-container-lowest border border-outline-variant/50">
+<span class="w-2 h-2 rounded-full bg-outline mt-1.5 shrink-0"></span>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="text-body-sm font-medium text-on-surface">Host Daemon Başlatıldı</span>
+<span class="text-label-sm font-label-sm text-outline font-telemetry-num">14:00:18</span>
+</div>
+<p class="text-label-sm font-label-sm text-outline mt-0.5">DESKTOP-NEO-HOST 7083 portunda dinlemeye geçti.</p>
+</div>
+</div>
+</div>
+<!-- Canlı Günlük Özeti Alt Butonu -->
+<div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+<span class="text-label-sm font-label-sm text-outline">Tüm sistem olayları kaydediliyor</span>
+<a class="text-label-sm font-label-sm text-primary hover:underline flex items-center gap-0.5" href="#">
+<span>Ayrıntılı Loglar</span>
+<span class="material-symbols-outlined text-[12px]" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

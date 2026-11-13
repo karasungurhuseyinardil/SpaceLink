@@ -26,4 +26,14 @@ enum MessageType {
   const MessageType(this.wireValue);
 
   final int wireValue;
+
+  /// The type with this wire value, or null when unknown.
+  static MessageType? fromWire(int value) {
+    for (final type in values) {
+      if (type.wireValue == value) {
+        return type;
+      }
+    }
+    return null;
+  }
 }

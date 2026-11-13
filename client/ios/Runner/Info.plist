@@ -7,15 +7,21 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Spacelink Client</string>
+	<string>SpaceLink</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>SpaceLink searches your local network for the PC to use this device as its second screen.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_spacelink._tcp</string>
+	</array>
 	<key>CFBundleName</key>
-	<string>spacelink_client</string>
+	<string>SpaceLink</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

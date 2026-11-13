@@ -1,16 +1,84 @@
-﻿using System.Reflection;
+﻿using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
-using SpaceLink.Protocol;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using SpaceLink.Host.App.Pages;
 
 namespace SpaceLink.Host.App;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly HostState _state = new();
+    private readonly Dictionary<string, (UserControl Page, string TitleKey, RadioButton Nav)> _pages;
+    private bool _closing;
+
+    public MainWindow(string? initialPage = null)
     {
         InitializeComponent();
+        DataContext = _state;
 
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "unknown";
-        VersionText.Text = $"Version {version} · Protocol v{ProtocolInfo.Version}";
+        _pages = new()
+        {
+            ["overview"] = (new DashboardPage(), "S.Title.Overview", NavOverview),
+            ["displays"] = (new DisplaysPage(), "S.Title.Displays", NavDisplays),
+            ["devices"] = (new DevicesPage(), "S.Title.Devices", NavDevices),
+            ["connections"] = (new ConnectionsPage(), "S.Title.Connections", NavConnections),
+            ["settings"] = (new SettingsPage(), "S.Title.Settings", NavSettings),
+        };
+
+        Navigate(initialPage is not null && _pages.ContainsKey(initialPage) ? initialPage : "overview");
+
+        SourceInitialized += (_, _) => UseDarkTitleBar();
+        Loaded += async (_, _) => await _state.StartAsync();
+        Closing += OnClosing;
+    }
+
+    /// <summary>Asks Windows to draw this window's title bar dark, to match the UI.</summary>
+    private void UseDarkTitleBar()
+    {
+        const int DwmwaUseImmersiveDarkMode = 20;
+        var enabled = 1;
+        var handle = new WindowInteropHelper(this).Handle;
+
+        // Fails harmlessly on Windows versions without dark title bars.
+        _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    private void Navigate(string key)
+    {
+        var (page, titleKey, nav) = _pages[key];
+        nav.IsChecked = true;
+        PageHost.Content = page;
+        PageTitle.SetResourceReference(TextBlock.TextProperty, titleKey);
+        PageScroll.ScrollToTop();
+    }
+
+    private void OnNavChecked(object sender, RoutedEventArgs e)
+    {
+        // Fires during InitializeComponent too, before the pages exist.
+        if (_pages is not null && sender is RadioButton { Tag: string key })
+        {
+            Navigate(key);
+        }
+    }
+
+    private void OnConnectClick(object sender, RoutedEventArgs e) => Navigate("connections");
+
+    private async void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_closing)
+        {
+            return;
+        }
+
+        // Hold the window open until the mDNS registration is withdrawn.
+        e.Cancel = true;
+        _closing = true;
+        await _state.DisposeAsync();
+        Close();
     }
 }

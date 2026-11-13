@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="tr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SpaceLink Mobil — Bağlantı Süreci &amp; Hata Matrisi</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Inter & JetBrains Mono Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with Forms and Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration verbatum from Theme -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#004c69",
+            "error": "#ffb4ab",
+            "on-primary-container": "#0d0096",
+            "on-tertiary-fixed": "#002109",
+            "surface-container-low": "#181b24",
+            "outline-variant": "#464554",
+            "primary-fixed": "#e1e0ff",
+            "surface-container-lowest": "#0b0e16",
+            "on-primary-fixed": "#07006c",
+            "surface-bright": "#363942",
+            "secondary-fixed": "#c4e7ff",
+            "tertiary-container": "#00a74b",
+            "secondary-container": "#00a6e0",
+            "surface-dim": "#10131b",
+            "on-primary": "#1000a9",
+            "primary-fixed-dim": "#c0c1ff",
+            "tertiary": "#4ae176",
+            "on-background": "#e0e2ed",
+            "surface-container-high": "#272a32",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "tertiary-fixed": "#6bff8f",
+            "inverse-on-surface": "#2d3039",
+            "error-container": "#93000a",
+            "surface-tint": "#c0c1ff",
+            "tertiary-fixed-dim": "#4ae176",
+            "on-tertiary": "#003915",
+            "surface-container-highest": "#32353d",
+            "on-surface-variant": "#c7c4d7",
+            "on-error": "#690005",
+            "outline": "#908fa0",
+            "on-error-container": "#ffdad6",
+            "on-secondary": "#00354a",
+            "on-surface": "#e0e2ed",
+            "primary": "#c0c1ff",
+            "inverse-primary": "#494bd6",
+            "on-tertiary-container": "#003111",
+            "surface": "#10131b",
+            "on-tertiary-fixed-variant": "#005321",
+            "secondary": "#7bd0ff",
+            "primary-container": "#8083ff",
+            "surface-variant": "#32353d",
+            "background": "#10131b",
+            "on-secondary-container": "#00374d",
+            "secondary-fixed-dim": "#7bd0ff",
+            "inverse-surface": "#e0e2ed",
+            "on-secondary-fixed": "#001e2c",
+            "surface-container": "#1c1f28"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-lg": "1.25rem",
+            "space-md": "0.75rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["JetBrains Mono"],
+            "body-sm": ["Inter"],
+            "headline-xl": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "telemetry-num": ["JetBrains Mono"],
+            "label-sm": ["JetBrains Mono"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "telemetry-num": ["11px", { "lineHeight": "14px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    /* Pulse Rings for Handshake Animation */
+    @keyframes pulse-ring {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.8;
+      }
+      50% {
+        transform: scale(1.18);
+        opacity: 0.25;
+      }
+      100% {
+        transform: scale(1.4);
+        opacity: 0;
+      }
+    }
+    .animate-pulse-ring-1 {
+      animation: pulse-ring 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .animate-pulse-ring-2 {
+      animation: pulse-ring 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite 0.8s;
+    }
+    .animate-pulse-ring-3 {
+      animation: pulse-ring 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite 1.6s;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen antialiased selection:bg-primary selection:text-on-primary font-body-md overflow-x-hidden">
+<!-- Mobile Shell Simulation Frame / Adaptive Responsive Canvas -->
+<main class="w-full max-w-lg mx-auto min-h-screen flex flex-col bg-surface-container-lowest border-x border-outline-variant shadow-2xl relative">
+<!-- Top Mobile Header Bar (Obsidian HUD Style) -->
+<header class="flex items-center justify-between px-space-md py-space-sm bg-surface-container-low border-b border-outline-variant sticky top-0 z-30">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">hub</span>
+<span class="font-headline-md text-headline-md font-semibold text-primary tracking-tight">SpaceLink</span>
+<span class="text-label-sm font-label-sm px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant ml-1">MOBILE</span>
+</div>
+<!-- Realtime Client Network Tag -->
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center gap-1.5 bg-surface-container px-2 py-1 rounded border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-ping"></span>
+<span class="font-telemetry-num text-telemetry-num text-secondary">Wi-Fi 6 (5GHz)</span>
+</div>
+<button class="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</header>
+<!-- Interactive Workspace / State Canvas Container -->
+<div class="flex-1 p-space-md flex flex-col gap-space-md">
+<!-- Host Meta Quick HUD -->
+<div class="flex items-center justify-between bg-surface-container-low px-space-md py-space-xs rounded-lg border border-outline-variant">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-outline text-[16px]">desktop_windows</span>
+<span class="font-label-md text-label-md text-on-surface">DESKTOP-NEO-HOST</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="font-telemetry-num text-telemetry-num text-outline">PORT: 7083</span>
+<span class="text-outline">/</span>
+<span class="font-telemetry-num text-telemetry-num text-secondary">IP: 192.168.1.144</span>
+</div>
+</div>
+<!-- PRIMARY INTERACTIVE HERO: Active Handshake & Connection Progress Card -->
+<section class="bg-surface-container-low border border-primary/40 rounded-xl p-space-lg relative overflow-hidden shadow-[0_0_24px_-4px_rgba(99,102,241,0.18)]">
+<!-- Background subtle hairline grid -->
+<div class="absolute inset-0 opacity-5 pointer-events-none bg-[radial-gradient(#c0c1ff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+<!-- Radar & Pulsing Rings Graphic -->
+<div class="relative w-full py-space-md flex flex-col items-center justify-center">
+<div class="relative w-28 h-28 flex items-center justify-center">
+<!-- Outward Pulsing Indigo Rings -->
+<div class="absolute inset-0 rounded-full border border-primary animate-pulse-ring-1"></div>
+<div class="absolute inset-0 rounded-full border border-primary-container animate-pulse-ring-2"></div>
+<div class="absolute inset-0 rounded-full border border-secondary animate-pulse-ring-3"></div>
+<!-- Core Hub Status Sphere -->
+<div class="w-16 h-16 rounded-full bg-surface-container-highest border border-primary/60 flex items-center justify-center relative z-10 shadow-lg shadow-primary-container/20">
+<span class="material-symbols-outlined text-primary text-[28px] animate-spin" style="animation-duration: 8s;">sync</span>
+</div>
+</div>
+<!-- Handshake Primary Headline -->
+<div class="text-center mt-space-md">
+<h1 class="font-headline-md text-headline-md text-on-surface font-semibold">
+              DESKTOP-NEO-HOST Bilgisayarına Bağlanılıyor...
+            </h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+              Düşük gecikmeli sanal monitör akışı yapılandırılıyor
+            </p>
+</div>
+</div>
+<!-- 3-Phase Handshake Stepper (El Sıkışma Aşamaları) -->
+<div class="mt-space-md space-y-2 border-t border-outline-variant pt-space-md">
+<!-- Phase 1: Completed -->
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-lowest/80 border border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<div class="w-5 h-5 rounded-full bg-tertiary-container/20 border border-tertiary flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">1. Yerel Ağ Keşfi (mDNS / SSDP)</span>
+</div>
+<span class="font-telemetry-num text-telemetry-num text-tertiary px-1.5 py-0.5 rounded bg-tertiary/10 border border-tertiary/20">Tamamlandı ✓</span>
+</div>
+<!-- Phase 2: Completed -->
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-lowest/80 border border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<div class="w-5 h-5 rounded-full bg-tertiary-container/20 border border-tertiary flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">2. TLS 1.3 Uçtan Uca Şifreleme</span>
+</div>
+<span class="font-telemetry-num text-telemetry-num text-tertiary px-1.5 py-0.5 rounded bg-tertiary/10 border border-tertiary/20">Doğrulandı ✓</span>
+</div>
+<!-- Phase 3: Active Loading In-Progress -->
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-high border border-primary/40 relative overflow-hidden">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></div>
+<div class="flex items-center gap-space-sm pl-1">
+<div class="w-5 h-5 rounded-full bg-primary/20 border border-primary flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span>
+</div>
+<span class="font-body-md text-body-md text-primary font-medium">3. Sanal Ekran Sürücüsü Başlatılıyor...</span>
+</div>
+<span class="font-telemetry-num text-telemetry-num text-primary px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20 animate-pulse">İşleniyor ⌛</span>
+</div>
+</div>
+<!-- Realtime Telemetry HUD Ribbon inside Card -->
+<div class="mt-space-md grid grid-cols-3 gap-space-xs text-center">
+<div class="p-1.5 rounded bg-surface-container-lowest border border-outline-variant">
+<span class="block font-label-sm text-label-sm text-outline">GECİKME</span>
+<span class="font-telemetry-num text-telemetry-num text-tertiary font-semibold">1.8 ms</span>
+</div>
+<div class="p-1.5 rounded bg-surface-container-lowest border border-outline-variant">
+<span class="block font-label-sm text-label-sm text-outline">KODLAYICI</span>
+<span class="font-telemetry-num text-telemetry-num text-secondary font-semibold">AV1 / NVENC</span>
+</div>
+<div class="p-1.5 rounded bg-surface-container-lowest border border-outline-variant">
+<span class="block font-label-sm text-label-sm text-outline">ÇÖZÜNÜRLÜK</span>
+<span class="font-telemetry-num text-telemetry-num text-on-surface font-semibold">2560×1600</span>
+</div>
+</div>
+<div class="mt-space-md flex gap-space-sm">
+<button class="w-full py-2 px-3 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-sm font-medium border border-outline-variant transition-colors flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-error">cancel</span>
+            Bağlantıyı Durdur
+          </button>
+</div>
+</section>
+<!-- SECTION: UX CRITICAL CONNECTION ERROR & RECOVERY MATRIX -->
+<section class="mt-1 flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">warning</span>
+<h2 class="font-label-md text-label-md text-on-surface tracking-wider">HATA &amp; YENİDEN BAĞLANMA DURUM MATRİSİ</h2>
+</div>
+<span class="font-telemetry-num text-telemetry-num text-outline">3 SENARYO</span>
+</div>
+<!-- MATRIX CARD 1: Reconnecting (Packet Loss / Signal Drop) -->
+<article class="bg-surface-container-low border border-secondary/30 rounded-lg p-space-md hover:border-secondary/60 transition-colors">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded bg-secondary/10 border border-secondary/30 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">wifi_off</span>
+</div>
+<div>
+<h3 class="font-headline-md text-[14px] leading-tight text-on-surface font-medium">Yeniden Bağlanılıyor (3/5 Deneme)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Wi-Fi sinyal düşüşü nedeniyle akış duraklatıldı</p>
+</div>
+</div>
+<!-- Countdown telemetry badge -->
+<div class="flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-highest border border-outline-variant">
+<span class="material-symbols-outlined text-[13px] text-secondary">hourglass_bottom</span>
+<span class="font-telemetry-num text-telemetry-num text-secondary">00:14</span>
+</div>
+</div>
+<!-- Diagnostic Telemetry Row -->
+<div class="mt-space-sm grid grid-cols-2 gap-space-xs">
+<div class="flex items-center justify-between px-2 py-1 bg-surface-container-lowest rounded border border-outline-variant">
+<span class="font-label-sm text-label-sm text-outline">Paket Kaybı:</span>
+<span class="font-telemetry-num text-telemetry-num text-error font-medium">%12.4</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 bg-surface-container-lowest rounded border border-outline-variant">
+<span class="font-label-sm text-label-sm text-outline">Sinyal Gücü:</span>
+<span class="font-telemetry-num text-telemetry-num text-on-surface-variant">-79 dBm (Zayıf)</span>
+</div>
+</div>
+<div class="mt-space-sm flex items-center justify-end gap-space-sm">
+<button class="px-3 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-error text-body-sm font-medium border border-error/20 hover:border-error/40 transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">close</span>
+              İptal Et
+            </button>
+<button class="px-3 py-1 rounded bg-secondary-container hover:bg-secondary text-on-secondary-container text-body-sm font-medium transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">refresh</span>
+              Şimdi Dene
+            </button>
+</div>
+</article>
+<!-- MATRIX CARD 2: Disconnected / Host Offline (Firewall / Host down) -->
+<article class="bg-surface-container-low border border-error/30 rounded-lg p-space-md hover:border-error/60 transition-colors">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded bg-error-container/20 border border-error/40 flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[18px]">cloud_off</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h3 class="font-headline-md text-[14px] leading-tight text-on-surface font-medium">Bağlantı Kesildi / Host Çevrimdışı</h3>
+<span class="w-2 h-2 rounded-full bg-error"></span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                  Ana bilgisayar yanıt vermiyor veya güvenlik duvarı (Firewall) 7083 portunu engelledi.
+                </p>
+</div>
+</div>
+</div>
+<!-- Error Code Box -->
+<div class="mt-space-sm p-2 rounded bg-surface-container-lowest border border-error/20 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="font-telemetry-num text-telemetry-num text-error">HATA_KODU: HOST_UNREACHABLE_ETIMEDOUT</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">ICMP Ping: Yanıtsız</span>
+</div>
+<!-- Action Buttons -->
+<div class="mt-space-sm flex items-center justify-end gap-space-sm flex-wrap">
+<button class="px-3 py-1.5 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-body-sm font-medium border border-outline-variant transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">network_check</span>
+              Ağ Teşhisini Başlat
+            </button>
+<button class="px-3 py-1.5 rounded bg-surface-container-highest hover:bg-surface-bright text-primary text-body-sm font-medium border border-primary/20 transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">devices</span>
+              Farklı Bir Bilgisayar Seç
+            </button>
+</div>
+</article>
+<!-- MATRIX CARD 3: Permission Denied / Authorization Failed -->
+<article class="bg-surface-container-low border border-outline-variant rounded-lg p-space-md hover:border-outline transition-colors">
+<div class="flex items-start gap-space-sm">
+<div class="w-7 h-7 rounded bg-surface-container-high border border-outline flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-[18px]">gpp_maybe</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-md text-[14px] leading-tight text-on-surface font-medium">İzin Reddedildi / Yetkilendirme Başarısız</h3>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-outline">Yetki 403</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                Host üzerindeki oturum talebi ana kullanıcı tarafından onaylanmadı veya PIN eşleşmesi zaman aşımına uğradı.
+              </p>
+<div class="mt-space-sm flex items-center justify-between bg-surface-container-lowest p-2 rounded border border-outline-variant">
+<span class="font-label-sm text-label-sm text-outline">İstemci Kimliği: MOB-PIXEL-7-TR</span>
+<button class="text-body-sm text-primary hover:underline font-medium flex items-center gap-1">
+                  Yeniden PIN İste
+                  <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</article>
+</section>
+</div>
+<!-- Mobile Client Bottom Action Bar (Obsidian Dock) -->
+<footer class="p-space-md bg-surface-container-low border-t border-outline-variant flex items-center justify-between mt-auto">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Flutter v3.22 Mobil İstemci</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="px-2.5 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant text-label-md border border-outline-variant flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]">bug_report</span>
+          Günlükler
+        </button>
+<button class="px-3 py-1 rounded bg-primary text-on-primary-container font-headline-md text-[13px] font-semibold hover:bg-primary-fixed-dim transition-all flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[15px]">refresh</span>
+          Yenile
+        </button>
+</div>
+</footer>
+</main>
+</body></html>

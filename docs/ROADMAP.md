@@ -12,21 +12,26 @@ Acceptance:
 - Client builds for Windows, web, and Android
 - Host and Windows client launch and show the placeholder screen
 
-## 1. Protocol, discovery, handshake
+## 1. Protocol, discovery, handshake — implemented, device verification open
 
 Host listens on WebSocket and advertises over mDNS; Android and Windows clients find it, connect, and complete `Hello` / `HelloAck`.
 
 Acceptance:
-- Message envelope and payloads specified in `PROTOCOL.md`, with round-trip codec tests in C# and Dart using shared byte fixtures
-- Client lists hosts found on the network and can connect by manual address
-- Version mismatch is rejected with a clear message on both sides
-- Ping/Pong latency shown on both sides
+- [x] Message envelope and payloads specified in `PROTOCOL.md`, with round-trip codec tests in C# and Dart using shared byte fixtures
+- [ ] Client lists hosts found on the network and can connect by manual address. Code and tests are done and the host's advertisement is confirmed on the wire, but the list has not yet been seen in a running Android or Windows client
+- [x] Version mismatch is rejected with a clear message on both sides
+- [x] Ping/Pong latency shown on both sides
+
+Still to verify on real targets:
+- Windows client: build and run once Windows Developer Mode is on; confirm the host appears in the list.
+- Android client: install on a device on the same Wi-Fi; confirm discovery and connection.
 
 ## 2. Mirror streaming
 
 Capture one physical display, hardware H.264 encode, stream, decode, and render on Android and Windows clients.
 
 Acceptance:
+- Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent (proposed addition, needs approval)
 - 1080p at 30 fps or better on local Wi-Fi
 - Measured glass-to-glass latency reported
 - Stream recovers after a dropped connection
@@ -47,12 +52,18 @@ Acceptance:
 - Works in current Chrome and Edge
 - Unsupported browsers get a clear message
 
-## 5. UI from Stitch designs
+## 5. UI from Stitch designs — skeleton done, brought forward
 
-Blocked until Stitch designs are approved and exported into `designs/`.
+Done ahead of milestones 2 to 4 on request. Designs are in `designs/stitch/`.
 
 Acceptance:
-- Host and client screens match the approved designs
+- [x] Design system (colors, Inter + JetBrains Mono, spacing, shapes) applied to host and client
+- [x] All 13 designed screens exist and are reachable; unbuilt parts are disabled and tagged "Soon", with no sample data
+- [x] Turkish and English, switchable at runtime
+- [ ] Each "Soon" section switched on as its feature lands (milestones 2, 3, 4, 6, pairing)
+- [ ] Host and client screens match the approved designs in full (possible only once the features exist)
+
+Not verified: the Windows client build (needs Developer Mode) and Android on a device; the client UI was checked in a browser at phone and desktop widths.
 
 ## 6. Extended desktop
 

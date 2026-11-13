@@ -1,0 +1,156 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:s="clr-namespace:System;assembly=System.Runtime">
+    <!-- Türkçe. Strings.en.xaml ile aynı anahtarları taşımalıdır. -->
+
+    <!-- Kabuk -->
+    <s:String x:Key="S.Soon">Yakında</s:String>
+    <s:String x:Key="S.Online">Çevrimiçi</s:String>
+    <s:String x:Key="S.Offline">Çevrimdışı</s:String>
+    <s:String x:Key="S.Connect">Bağlantı Kur</s:String>
+    <s:String x:Key="S.Nav.Overview">Genel Bakış</s:String>
+    <s:String x:Key="S.Nav.Displays">Ekranlarım</s:String>
+    <s:String x:Key="S.Nav.Devices">Cihazlar</s:String>
+    <s:String x:Key="S.Nav.Connections">Bağlantılar</s:String>
+    <s:String x:Key="S.Nav.Settings">Ayarlar</s:String>
+    <s:String x:Key="S.Help">Yardım &amp; Dokümantasyon</s:String>
+    <s:String x:Key="S.Latency">Gecikme</s:String>
+    <s:String x:Key="S.NewDisplay">Yeni Ekran Ekle</s:String>
+    <s:String x:Key="S.Title.Overview">Genel Bakış</s:String>
+    <s:String x:Key="S.Title.Displays">Ekran Yöneticisi</s:String>
+    <s:String x:Key="S.Title.Devices">Cihaz Yöneticisi</s:String>
+    <s:String x:Key="S.Title.Connections">Cihaz Eşleştirme &amp; Güvenlik</s:String>
+    <s:String x:Key="S.Title.Settings">Ayarlar</s:String>
+
+    <!-- Durum (biçimli) -->
+    <s:String x:Key="S.Status.Starting">Başlatılıyor…</s:String>
+    <s:String x:Key="S.Status.Active">SpaceLink Sunucusu Aktif &amp; Dinlemede</s:String>
+    <s:String x:Key="S.Status.Failed">SpaceLink Sunucusu Başlatılamadı</s:String>
+    <s:String x:Key="S.Status.PortBusy">{0} portu dinlenemiyor: {1}</s:String>
+    <s:String x:Key="S.Status.Visible">Ağda "{0}" adıyla görünüyor</s:String>
+    <s:String x:Key="S.Status.NotVisible">Ağda görünmüyor; istemciler adresi elle girmeli</s:String>
+    <s:String x:Key="S.Status.NoNetwork">Ağ bağlantısı yok</s:String>
+    <s:String x:Key="S.Status.DiscoveryOn">Yayında</s:String>
+    <s:String x:Key="S.Status.DiscoveryOff">Kapalı</s:String>
+    <s:String x:Key="S.Sessions">{0} İstemci Oturumu</s:String>
+    <s:String x:Key="S.ActiveCount">{0} Aktif</s:String>
+
+    <!-- Genel Bakış -->
+    <s:String x:Key="S.Dash.VirtualDisplays">Aktif Sanal Ekranlar</s:String>
+    <s:String x:Key="S.Dash.ConnectedDevices">Bağlı Cihazlar</s:String>
+    <s:String x:Key="S.Dash.DevicesUnit">Cihaz Bağlı</s:String>
+    <s:String x:Key="S.Dash.AvgLatency">Ortalama Gecikme</s:String>
+    <s:String x:Key="S.Dash.AvgLatencyNote">Ping gidiş-dönüş süresi</s:String>
+    <s:String x:Key="S.Dash.Encoder">Donanım Kodlayıcı</s:String>
+    <s:String x:Key="S.Dash.NotAvailable">Henüz yok</s:String>
+    <s:String x:Key="S.Dash.Layout">Sanal Monitörler &amp; Yerleşim Özeti</s:String>
+    <s:String x:Key="S.Dash.AddVirtual">Sanal Ekran Ekle</s:String>
+    <s:String x:Key="S.Dash.DeviceList">Bağlı Cihaz Listesi</s:String>
+    <s:String x:Key="S.Dash.NoDevices">Bağlı cihaz yok. İstemci uygulamasından bu bilgisayara bağlanın.</s:String>
+    <s:String x:Key="S.Dash.Activity">Son Aktiviteler</s:String>
+    <s:String x:Key="S.Col.Device">CİHAZ ADI</s:String>
+    <s:String x:Key="S.Col.Address">ADRES</s:String>
+    <s:String x:Key="S.Col.Resolution">ÇÖZÜNÜRLÜK</s:String>
+    <s:String x:Key="S.Col.Latency">GECİKME</s:String>
+    <s:String x:Key="S.Col.Actions">İŞLEMLER</s:String>
+    <s:String x:Key="S.Cut">Kes</s:String>
+    <s:String x:Key="S.Disconnect">Bağlantıyı Kes</s:String>
+
+    <!-- Aktiviteler (biçimli) -->
+    <s:String x:Key="S.Act.Listening">Host Başlatıldı</s:String>
+    <s:String x:Key="S.Act.ListeningDetail">{0} portunda dinlemeye geçti.</s:String>
+    <s:String x:Key="S.Act.Advertising">Ağ Keşfi Yayında</s:String>
+    <s:String x:Key="S.Act.AdvertisingDetail">Yerel ağda "{0}" adıyla duyuruluyor.</s:String>
+    <s:String x:Key="S.Act.DiscoveryUnavailable">Ağ Keşfi Kullanılamıyor</s:String>
+    <s:String x:Key="S.Act.Connected">{0} Bağlandı</s:String>
+    <s:String x:Key="S.Act.Disconnected">{0} Ayrıldı</s:String>
+    <s:String x:Key="S.Act.Rejected">{0} Reddedildi</s:String>
+    <s:String x:Key="S.Act.RejectedDetail">İstemci protokolü v{0}, host v{1}. İki tarafı aynı sürüme güncelleyin.</s:String>
+    <s:String x:Key="S.Act.HandshakeTimeout">Bağlantı Kapatıldı</s:String>
+    <s:String x:Key="S.Act.HandshakeTimeoutDetail">{0} süresi içinde kendini tanıtmadı.</s:String>
+    <s:String x:Key="S.Act.ProtocolError">Protokol Hatası</s:String>
+    <s:String x:Key="S.Act.ConnectionError">Bağlantı Hatası</s:String>
+
+    <!-- Cihazlar -->
+    <s:String x:Key="S.Dev.Heading">Bağlı ve Kayıtlı Cihazlar</s:String>
+    <s:String x:Key="S.Dev.Sub">Bu bilgisayara şu anda bağlı olan istemci cihazları yönetin.</s:String>
+    <s:String x:Key="S.Dev.Active">Aktif</s:String>
+    <s:String x:Key="S.Dev.FrameRate">KARE HIZI</s:String>
+    <s:String x:Key="S.Dev.Bitrate">AKTARIM</s:String>
+    <s:String x:Key="S.Dev.Details">Detaylar</s:String>
+    <s:String x:Key="S.Dev.Panel">Cihaz Detay &amp; Güvenlik Paneli</s:String>
+    <s:String x:Key="S.Dev.SelectHint">Ayrıntıları görmek için bir cihaz seçin.</s:String>
+    <s:String x:Key="S.Dev.Identity">AĞ VE KİMLİK BİLGİLERİ</s:String>
+    <s:String x:Key="S.Dev.Address">Adres:</s:String>
+    <s:String x:Key="S.Dev.Platform">Platform:</s:String>
+    <s:String x:Key="S.Dev.Screen">Ekran:</s:String>
+    <s:String x:Key="S.Dev.Since">Bağlanma zamanı:</s:String>
+    <s:String x:Key="S.Dev.Permissions">GİRİŞ YETKİLERİ &amp; ÇEVRE BİRİMLERİ</s:String>
+    <s:String x:Key="S.Dev.Touch">Dokunmatik Giriş İzni</s:String>
+    <s:String x:Key="S.Dev.Pen">Kalem / Basınç Hassasiyeti</s:String>
+    <s:String x:Key="S.Dev.Keyboard">Klavye &amp; Kısayol İletimi</s:String>
+    <s:String x:Key="S.Dev.Assignment">SANAL EKRAN ATAMASI</s:String>
+    <s:String x:Key="S.Dev.Security">GÜVENLİK VE İZİNLER</s:String>
+    <s:String x:Key="S.Dev.Trust">Cihazı Güvenilir Olarak İşaretle</s:String>
+    <s:String x:Key="S.Dev.Forget">Cihazı Bu Bilgisayardan Unut</s:String>
+
+    <!-- Ekranlarım -->
+    <s:String x:Key="S.Disp.Heading">Ekran &amp; Monitör Düzeni</s:String>
+    <s:String x:Key="S.Disp.Body">Sanal ekran oluşturma ve ekran yerleşimi, genişletilmiş masaüstü desteğiyle birlikte gelecek.</s:String>
+    <s:String x:Key="S.Disp.Extended">Genişletilmiş Mod</s:String>
+    <s:String x:Key="S.Disp.Mirror">Yansıtma Modu</s:String>
+    <s:String x:Key="S.Disp.Identify">Tanımla</s:String>
+    <s:String x:Key="S.Disp.Primary">Birincil Ekran (Host)</s:String>
+    <s:String x:Key="S.Disp.Config">Bağlı &amp; Sanal Ekran Yapılandırması</s:String>
+    <s:String x:Key="S.Disp.Resolution">Çözünürlük (En:Boy)</s:String>
+    <s:String x:Key="S.Disp.Refresh">Yenileme Hızı &amp; FPS</s:String>
+    <s:String x:Key="S.Disp.Orientation">Yönelim (Oryantasyon)</s:String>
+
+    <!-- Bağlantılar -->
+    <s:String x:Key="S.Pair.Heading">Yeni İstemci Cihaz Eşleştirme</s:String>
+    <s:String x:Key="S.Pair.Sub">İstemci uygulamasında bu bilgisayarı listeden seçin veya aşağıdaki adresi girin.</s:String>
+    <s:String x:Key="S.Pair.Qr">Hızlı QR Tarama</s:String>
+    <s:String x:Key="S.Pair.QrBody">QR kod ile eşleştirme henüz kullanılamıyor.</s:String>
+    <s:String x:Key="S.Pair.Manual">Manuel PIN ve Ağ Bilgileri</s:String>
+    <s:String x:Key="S.Pair.Pin">6 HANELİ TEK SEFERLİK PIN KODU</s:String>
+    <s:String x:Key="S.Pair.Params">Yerel Host Bağlantı Parametreleri</s:String>
+    <s:String x:Key="S.Pair.HostName">Host Adı</s:String>
+    <s:String x:Key="S.Pair.LocalIp">Yerel IP</s:String>
+    <s:String x:Key="S.Pair.Port">Dinlenen Port</s:String>
+    <s:String x:Key="S.Pair.Discovery">Ağ Keşfi</s:String>
+    <s:String x:Key="S.Pair.Copy">Adresi Kopyala</s:String>
+    <s:String x:Key="S.Pair.Copied">Kopyalandı</s:String>
+    <s:String x:Key="S.Pair.Pending">Onay Bekleyen Bağlantı Talepleri</s:String>
+    <s:String x:Key="S.Pair.PendingBody">Şu anda ağdaki her istemci onay istenmeden bağlanabilir. Onay ve PIN ile eşleştirme sonraki bir sürümde gelecek.</s:String>
+
+    <!-- Ayarlar -->
+    <s:String x:Key="S.Set.TabStream">Yayın ve Performans</s:String>
+    <s:String x:Key="S.Set.TabGeneral">Genel</s:String>
+    <s:String x:Key="S.Set.StreamHeading">Yayın ve Kodlayıcı Yapılandırması</s:String>
+    <s:String x:Key="S.Set.StreamBody">Görüntü aktarım kalitesi, gecikme profilleri ve donanım hızlandırma ayarları ekran aktarımıyla birlikte gelecek.</s:String>
+    <s:String x:Key="S.Set.Presets">Performans ve Gecikme Önayarları</s:String>
+    <s:String x:Key="S.Set.PresetLow">Ultra Düşük Gecikme</s:String>
+    <s:String x:Key="S.Set.PresetBalanced">Dengeli Yayın</s:String>
+    <s:String x:Key="S.Set.PresetFidelity">Yüksek Sadakat</s:String>
+    <s:String x:Key="S.Set.Encoder">Kodlayıcı &amp; Donanım Hızlandırma</s:String>
+    <s:String x:Key="S.Set.Codec">Görüntü Kodlama Motoru (Video Codec)</s:String>
+    <s:String x:Key="S.Set.Bitrate">Bit Hızı, Çözünürlük ve Kare Hızı</s:String>
+    <s:String x:Key="S.Set.GeneralHeading">Sistem ve Güvenlik Tercihleri</s:String>
+    <s:String x:Key="S.Set.Startup">Uygulama Başlatma &amp; Davranış</s:String>
+    <s:String x:Key="S.Set.AutoStart">Windows ile birlikte otomatik başlat</s:String>
+    <s:String x:Key="S.Set.Tray">Sistem tepsisine küçült</s:String>
+    <s:String x:Key="S.Set.Theme">Uygulama Görsel Teması</s:String>
+    <s:String x:Key="S.Set.ThemeDark">Koyu (Obsidian)</s:String>
+    <s:String x:Key="S.Set.Language">Sistem Arayüz Dili</s:String>
+    <s:String x:Key="S.Set.LanguageHelp">Uygulama kapanana kadar geçerlidir; açılışta Windows dili kullanılır.</s:String>
+    <s:String x:Key="S.Set.Driver">Sürücü Teşhisi</s:String>
+    <s:String x:Key="S.Set.DriverBody">Sanal ekran sürücüsü henüz yok; genişletilmiş masaüstü desteğiyle birlikte gelecek.</s:String>
+    <s:String x:Key="S.Set.Network">Ağ &amp; Port Yapılandırması</s:String>
+    <s:String x:Key="S.Set.ListenPort">Dinlenen port</s:String>
+    <s:String x:Key="S.Set.Protocol">Protokol sürümü</s:String>
+    <s:String x:Key="S.Set.FirewallHint">Diğer cihazların bağlanabilmesi için Windows Güvenlik Duvarı'nda bu TCP portuna izin verin.</s:String>
+    <s:String x:Key="S.Set.FirewallDiag">Güvenlik Duvarı Teşhisini Çalıştır</s:String>
+    <s:String x:Key="S.Set.Version">Sürüm &amp; Güncelleme</s:String>
+    <s:String x:Key="S.Set.AppVersion">Uygulama sürümü</s:String>
+    <s:String x:Key="S.Set.AutoUpdate">Otomatik Güncellemeleri Denetle</s:String>
+</ResourceDictionary>

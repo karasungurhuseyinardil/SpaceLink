@@ -11,3 +11,9 @@ Thumbs.db
 .idea/
 
 # Flutter ignores live in client/.gitignore
+
+# Local MCP config: contains an API key, never commit
+.mcp.json
+
+# Browser automation output
+.playwright-mcp/

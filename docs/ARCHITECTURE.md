@@ -1,6 +1,6 @@
 # SpaceLink Architecture
 
-Status: **draft, pending review** before milestone 1. Written during milestone 0 from the decisions taken at project start.
+Status: **draft, pending review**. Written during milestone 0 from the decisions taken at project start; updated in milestone 1 (D10 to D12, transport location).
 
 ## Goal
 
@@ -19,8 +19,15 @@ Use another device as a second screen for a Windows PC over the local network. T
 | D7 | Video codec | H.264 (Annex B), hardware encode on host | Hardware decode exists on every client target, including WebCodecs |
 | D8 | Discovery | mDNS (`_spacelink._tcp`) for native clients; manual address or QR code for web | Browsers cannot do mDNS |
 | D9 | Protocol | Versioned; one spec in `PROTOCOL.md`, implemented independently in C# and Dart | No cross-language code generation dependency |
+| D10 | Envelope | One type byte + payload per WebSocket binary message; control payloads are JSON restricted to integers, booleans and strings; Ping/Pong are 8 opaque bytes | Debuggable, no schema tooling, and both languages can emit identical bytes for shared fixtures. Video payloads will be binary |
+| D11 | Host networking | WebSocket server on `TcpListener` with a hand-written HTTP upgrade; mDNS through Windows `DnsServiceRegister` | No third-party packages, no administrator rights or URL reservation |
+| D12 | Client packages | `web_socket_channel` (WebSocket on all targets including web), `nsd` (mDNS through each OS's own service) | Only two direct dependencies; both needed for the approved targets |
 
-Changing any of these requires explicit approval.
+| D13 | UI | Google Stitch designs in `designs/stitch/` ("Obsidian Telemetry" design system). Every designed screen exists; a part whose feature is not built is shown dimmed with a "Soon" tag and never shows sample data | Requested: all screens as skeletons, no fake data |
+| D14 | Languages | Turkish and English. Client: Flutter `gen-l10n` with ARB files. Host: one XAML resource dictionary per language, read with `DynamicResource` | Requested. Both switch at runtime; both follow the system language at start |
+| D15 | Events as data | Core reports what happened as typed values (`HostActivity`, `ConnectionFailure`, `SessionEnd`), not text; the UI turns them into the user's language | Needed for D14; keeps Core free of UI strings |
+
+D10 to D15 were taken during implementation and are pending review. Changing any decision requires explicit approval.
 
 ## Components
 
@@ -30,9 +37,10 @@ Windows host (host/)                               Client (client/, Flutter)
 │ SpaceLink.Host.App   WPF shell       │          │ features/connection          │
 │        │                             │          │ features/display             │
 │ SpaceLink.Windows    capture, encode,│          │ core/      protocol, session │
-│        │             transport, mDNS │◄────────►│ platform/  decoder bindings, │
-│ SpaceLink.Core       interfaces,     │ WebSocket│            web/native splits │
-│        │             session logic   │          └──────────────────────────────┘
+│        │             mDNS            │          │ platform/  mDNS, decoder     │
+│ SpaceLink.Core       interfaces,     │◄────────►│            bindings,         │
+│        │             session logic,  │ WebSocket│            web/native splits │
+│        │             WebSocket server│          └──────────────────────────────┘
 │ SpaceLink.Protocol   wire constants, │
 │                      message codec   │
 └──────────────────────────────────────┘
@@ -42,20 +50,40 @@ Dependency direction on the host is strictly downward: `Host.App → Windows →
 
 ### Host projects
 
-- **SpaceLink.Protocol** (`net10.0`): protocol version, message types, and (from milestone 1) message encoding. No platform dependency.
-- **SpaceLink.Core** (`net10.0`): platform-neutral interfaces and session logic. Interfaces: `IDisplayProvider`, `IScreenCapturer`, `IVideoEncoder`, `ITransport`, `ITransportConnection`, `IDiscoveryService`.
-- **SpaceLink.Windows** (`net10.0-windows`): the only place Win32, WinRT, or Media Foundation code may live. Implements the Core interfaces.
+- **SpaceLink.Protocol** (`net10.0`): protocol version, message types, message records, and `MessageCodec` (envelope and payload encoding). No platform dependency.
+- **SpaceLink.Core** (`net10.0`): platform-neutral interfaces and logic.
+  - Interfaces: `IDisplayProvider`, `IScreenCapturer`, `IVideoEncoder`, `ITransport`, `ITransportConnection`, `IDiscoveryService`.
+  - `Session/HostServer`: accepts connections, runs the handshake, keeps sessions alive with Ping/Pong, exposes the session list and a status log.
+  - `Transport/WebSocketTransport`: the `ITransport` implementation. It lives here, not in `SpaceLink.Windows` as the milestone 0 draft showed, because it uses only portable .NET sockets; that also lets the tests run it over loopback.
+- **SpaceLink.Windows** (`net10.0-windows`): the only place Win32, WinRT, or Media Foundation code may live. Implements the Core interfaces that need the OS. Currently `Discovery/DnsSdDiscoveryService` (P/Invoke to `dnsapi.dll`).
 - **SpaceLink.Host.App** (`net10.0-windows`): WPF application; composes the above.
-- **SpaceLink.Core.Tests**: xUnit tests for Protocol and Core.
+  - `HostState`: view model. Owns the `HostServer`, exposes status, client rows and the activity feed, and marshals server events to the UI thread.
+  - `MainWindow`: shell (sidebar navigation, top telemetry bar). `Pages/`: Overview, My Displays, Devices, Connections, Settings.
+  - `Theme/Theme.xaml`: design tokens and control styles. `Strings/Strings.<lang>.xaml` + `Loc`: UI text.
+  - `Assets/`: Inter and JetBrains Mono (SIL OFL) and the logo. Icons use the Windows icon font (Segoe Fluent Icons), not the designs' Material Symbols.
+  - Start options for testing: `--lang tr|en`, `--page overview|displays|devices|connections|settings`.
+- **SpaceLink.Core.Tests**: xUnit tests for Protocol and Core, including `HostServer` over real loopback WebSockets.
 
 ### Client layout
 
-- `lib/core/`: protocol constants and codec, session state. Platform-neutral.
-- `lib/features/connection/`: discovery and connect UI.
-- `lib/features/display/`: video surface and input capture.
-- `lib/platform/`: the only place platform-specific code (method channels, web/native conditional imports) may live.
+- `lib/core/`: pure Dart, no Flutter imports, platform-neutral.
+  - `protocol/`: messages and `MessageCodec`.
+  - `session/host_connection.dart`: WebSocket session (handshake, Ping/Pong, latency).
+  - `discovery/host_discovery.dart`: the `HostDiscovery` interface and address parsing.
+- `lib/ui/`: design system. `sl_theme.dart` (tokens, `ThemeData`), `sl_widgets.dart` (card, badge, "Soon" badge, `Unavailable` wrapper, …).
+- `lib/l10n/`: `app_en.arb` (template) and `app_tr.arb`; `flutter gen-l10n` writes `app_localizations*.dart` next to them.
+- `lib/features/shell/`: `AppShell` picks the tabbed home, the connection progress screen or the connected screen from the controller's state.
+- `lib/features/connection/`: `ConnectionController` (state), `DiscoverScreen` (narrow and wide layouts), `ConnectionProgressScreen`.
+- `lib/features/display/`: `ConnectedScreen` (status HUD; video surface and input arrive in milestones 2 and 3).
+- `lib/features/pairing/`, `lib/features/settings/`: pairing skeleton; settings (language is live).
+- `lib/platform/`: the only place platform-specific code may live. `platform_services.dart` selects the native (`nsd`, `dart:io`) or web implementation at compile time.
+- `tool/probe.dart`: command-line check that runs the client's connection code against a live host.
 
-## Data flow (target, from milestone 2)
+`protocol-fixtures/messages.json` at the repository root holds the canonical bytes both test suites read.
+
+## Data flow
+
+Steps 1, 2 and 5 are implemented. Steps 3 and 4 come with milestones 2 and 3.
 
 1. Client finds host (mDNS or manual address) and opens a WebSocket.
 2. `Hello` / `HelloAck` exchange protocol version and client display capabilities.
@@ -66,15 +94,43 @@ Dependency direction on the host is strictly downward: `Host.App → Windows →
 ## Platform isolation rules
 
 1. `SpaceLink.Core` and `SpaceLink.Protocol` never reference Windows-specific assemblies. A test enforces this.
-2. On the client, nothing outside `lib/platform/` imports `dart:io`, `dart:html`/`package:web`, or method channels.
+2. On the client, nothing outside `lib/platform/` imports `dart:io`, `dart:html`/`package:web`, plugins, or method channels. (`tool/` and `test/` are exempt.)
 3. `Core` contains interfaces and real logic only. No stand-in implementations of capture, encoding, or transport.
 
 ## UI
 
-Final UI comes from Google Stitch designs, which do not exist yet. Exports go in `designs/`. Until they are approved, host and client show a placeholder screen only.
+The UI follows the Google Stitch designs in `designs/stitch/`; `designs/README.md` maps each design to its screen and lists where designs and product differ.
+
+Rules:
+
+1. Colors, type, spacing and shapes come from the design tokens (`lib/ui/sl_theme.dart`, `Theme/Theme.xaml`), never from literals in a screen.
+2. A screen shows only real data. Where the design shows a feature that is not built, the layout is kept, dimmed and inert, with a "Soon" tag. Sample values from the designs (versions, ports, device names, latency figures) are never copied.
+3. When a feature is built, its section is switched on in place; the layout is already there.
+4. Every user-visible string exists in Turkish and English.
+
+Which parts are live today:
+
+| Screen | Live | Shown as "Soon" |
+|---|---|---|
+| Client: Discover | Host list, manual address, scan status | USB link, QR card (opens the pairing skeleton), capability checks, recent hosts |
+| Client: Connecting / errors | Progress, cancel, every failure with retry | Encryption and video steps, network diagnosis |
+| Client: Connected | Host name, latency, disconnect | Video, FPS, input controls |
+| Client: Pairing | Link to manual address | QR scanner, PIN |
+| Client: Settings | Language, device name, versions | Quality, input, USB guide |
+| Client: History, Performance | | Whole tab |
+| Host: Overview | Server status, addresses, device count, average latency, device list with disconnect, activity | Virtual displays, encoder, layout |
+| Host: Devices | Connected devices, details, disconnect | Frame rate, bitrate, permissions, assignment, trust, forget |
+| Host: Connections | Host name, IP, port, discovery state, copy address | QR, PIN, request approval |
+| Host: My Displays | | Whole page |
+| Host: Settings | Language, port, protocol, discovery state, version | Autostart, tray, driver, firewall diagnosis, updates, all stream settings |
 
 ## Open points
 
+- **No pairing, authorization or encryption yet.** Any device on the network can complete a handshake. This must be designed before milestone 2 sends screen content. See `PROTOCOL.md`.
+- The language choice is not saved; both apps start in the system language. Saving it needs a settings store, which does not exist yet.
+- The host UI has no automated tests (its project targets Windows and is not referenced by the test project). It was checked by running it.
+- Building the client on Windows needs Windows Developer Mode switched on (Flutter plugins use symlinks).
+- The host needs an inbound Windows Firewall allowance for its port; Windows asks on first run.
 - The `CapturedFrame` shape (CPU BGRA buffer) is provisional. Milestone 2 will likely need a GPU texture path to avoid a readback; the interface may change then.
 - iOS builds need a Mac. The `client/ios` folder is generated but unverified.
 - Release distribution of the milestone 6 driver needs an EV code-signing certificate.

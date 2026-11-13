@@ -1,0 +1,99 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../protocol_info.dart';
+import 'messages.dart';
+
+/// Encodes and decodes the message envelope and control payloads described in
+/// docs/PROTOCOL.md. The C# counterpart is
+/// host/src/SpaceLink.Protocol/MessageCodec.cs.
+abstract final class MessageCodec {
+  /// Largest accepted message (envelope included).
+  static const int maxMessageSize = 16 * 1024 * 1024;
+
+  /// Exact payload size of Ping and Pong.
+  static const int pingPayloadSize = 8;
+
+  /// Builds one wire message: type byte followed by the payload.
+  static Uint8List encodeFrame(MessageType type, List<int> payload) {
+    if (payload.length + 1 > maxMessageSize) {
+      throw ProtocolException(
+        'Message of ${payload.length + 1} bytes exceeds the $maxMessageSize byte limit.',
+      );
+    }
+    return Uint8List(payload.length + 1)
+      ..[0] = type.wireValue
+      ..setRange(1, payload.length + 1, payload);
+  }
+
+  /// Splits one wire message into type and payload. [Frame.type] is null for
+  /// a type this version does not know; receivers ignore those.
+  static Frame decodeFrame(Uint8List bytes) {
+    if (bytes.isEmpty) {
+      throw const ProtocolException(
+        'Empty message: the type byte is missing.',
+      );
+    }
+    if (bytes.length > maxMessageSize) {
+      throw ProtocolException(
+        'Message of ${bytes.length} bytes exceeds the $maxMessageSize byte limit.',
+      );
+    }
+    return Frame(
+      MessageType.fromWire(bytes[0]),
+      Uint8List.sublistView(bytes, 1),
+    );
+  }
+
+  static Uint8List encodeHello(HelloMessage message) =>
+      _encodeJson(message.toJson());
+
+  static HelloMessage decodeHello(Uint8List payload) =>
+      HelloMessage.fromJson(_decodeJson(payload, 'Hello'));
+
+  static Uint8List encodeHelloAck(HelloAckMessage message) =>
+      _encodeJson(message.toJson());
+
+  static HelloAckMessage decodeHelloAck(Uint8List payload) =>
+      HelloAckMessage.fromJson(_decodeJson(payload, 'HelloAck'));
+
+  static Uint8List encodeGoodbye(GoodbyeMessage message) =>
+      _encodeJson(message.toJson());
+
+  static GoodbyeMessage decodeGoodbye(Uint8List payload) =>
+      GoodbyeMessage.fromJson(_decodeJson(payload, 'Goodbye'));
+
+  /// Checks a Ping or Pong payload: exactly 8 opaque bytes.
+  static void validatePingPayload(Uint8List payload) {
+    if (payload.length != pingPayloadSize) {
+      throw ProtocolException(
+        'Ping/Pong payload must be $pingPayloadSize bytes, got ${payload.length}.',
+      );
+    }
+  }
+
+  static Uint8List _encodeJson(Map<String, Object?> json) =>
+      utf8.encode(jsonEncode(json));
+
+  static Map<String, Object?> _decodeJson(Uint8List payload, String name) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(payload));
+    } on FormatException catch (e) {
+      throw ProtocolException('Malformed $name payload: ${e.message}');
+    }
+    if (decoded is Map<String, Object?>) {
+      return decoded;
+    }
+    throw ProtocolException('$name payload is not a JSON object.');
+  }
+}
+
+/// One decoded wire message.
+class Frame {
+  const Frame(this.type, this.payload);
+
+  /// Null when the type byte is not a known [MessageType].
+  final MessageType? type;
+  final Uint8List payload;
+}

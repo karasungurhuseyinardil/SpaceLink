@@ -1,0 +1,65 @@
+<UserControl x:Class="SpaceLink.Host.App.Pages.DisplaysPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Design: host-04-display-manager. Nothing here exists yet: display capture comes
+         with streaming, virtual displays with extended desktop. Layout only, disabled. -->
+    <StackPanel>
+        <DockPanel>
+            <ContentControl DockPanel.Dock="Right" Style="{StaticResource SoonBadge}" VerticalAlignment="Top" Margin="0,8,0,0" />
+            <TextBlock Style="{StaticResource HeadlineLg}" Text="{DynamicResource S.Disp.Heading}" />
+        </DockPanel>
+        <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Disp.Body}" Margin="0,6,0,16" />
+        <Border Style="{StaticResource Divider}" Margin="0,0,0,20" />
+
+        <StackPanel Style="{StaticResource Unavailable}">
+            <!-- Mode switch and layout canvas -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,20">
+                <StackPanel>
+                    <DockPanel LastChildFill="False" Margin="0,0,0,16">
+                        <Border Style="{StaticResource Well}" Padding="4">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Background="{StaticResource High}" CornerRadius="3" Padding="12,6">
+                                    <TextBlock Text="{DynamicResource S.Disp.Extended}" FontWeight="Medium" />
+                                </Border>
+                                <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Disp.Mirror}" Margin="12,6" />
+                            </StackPanel>
+                        </Border>
+                        <Border DockPanel.Dock="Right" Style="{StaticResource FieldBox}">
+                            <TextBlock Text="{DynamicResource S.Disp.Identify}" VerticalAlignment="Center" FontWeight="Medium" />
+                        </Border>
+                    </DockPanel>
+                    <Border Style="{StaticResource Well}" Height="260">
+                        <Border Width="280" Height="160" CornerRadius="8" BorderBrush="{StaticResource Primary}" BorderThickness="1"
+                                Background="{StaticResource Low}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" FontSize="26" HorizontalAlignment="Center" />
+                                <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Disp.Primary}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Per-display configuration -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Disp.Config}" Margin="0,0,0,16" />
+                    <UniformGrid Columns="3" Margin="-8,0">
+                        <StackPanel Margin="8,0">
+                            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Disp.Resolution}" Margin="0,0,0,8" />
+                            <Border Style="{StaticResource FieldBox}"><TextBlock Style="{StaticResource MonoValue}" Text="—" VerticalAlignment="Center" /></Border>
+                        </StackPanel>
+                        <StackPanel Margin="8,0">
+                            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Disp.Refresh}" Margin="0,0,0,8" />
+                            <Border Style="{StaticResource FieldBox}"><TextBlock Style="{StaticResource MonoValue}" Text="—" VerticalAlignment="Center" /></Border>
+                        </StackPanel>
+                        <StackPanel Margin="8,0">
+                            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Disp.Orientation}" Margin="0,0,0,8" />
+                            <Border Style="{StaticResource FieldBox}"><TextBlock Style="{StaticResource MonoValue}" Text="—" VerticalAlignment="Center" /></Border>
+                        </StackPanel>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

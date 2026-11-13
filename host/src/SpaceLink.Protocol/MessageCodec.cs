@@ -1,0 +1,131 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace SpaceLink.Protocol;
+
+/// <summary>Thrown when received bytes do not follow docs/PROTOCOL.md.</summary>
+public sealed class ProtocolException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>
+/// Encodes and decodes the message envelope and control payloads described in
+/// docs/PROTOCOL.md. The Dart counterpart is client/lib/core/protocol/codec.dart.
+/// </summary>
+public static class MessageCodec
+{
+    /// <summary>Largest accepted message (envelope included).</summary>
+    public const int MaxMessageSize = 16 * 1024 * 1024;
+
+    /// <summary>Exact payload size of Ping and Pong.</summary>
+    public const int PingPayloadSize = 8;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new CanonicalStringConverter() },
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+    };
+
+    /// <summary>Builds one wire message: type byte followed by the payload.</summary>
+    public static byte[] EncodeFrame(MessageType type, ReadOnlySpan<byte> payload)
+    {
+        if (payload.Length + 1 > MaxMessageSize)
+        {
+            throw new ProtocolException($"Message of {payload.Length + 1} bytes exceeds the {MaxMessageSize} byte limit.");
+        }
+
+        var frame = new byte[payload.Length + 1];
+        frame[0] = (byte)type;
+        payload.CopyTo(frame.AsSpan(1));
+        return frame;
+    }
+
+    /// <summary>
+    /// Splits one wire message into type and payload. The type is returned even
+    /// when it is not a known <see cref="MessageType"/>; receivers ignore those.
+    /// </summary>
+    public static (MessageType Type, ReadOnlyMemory<byte> Payload) DecodeFrame(ReadOnlyMemory<byte> frame)
+    {
+        if (frame.IsEmpty)
+        {
+            throw new ProtocolException("Empty message: the type byte is missing.");
+        }
+
+        if (frame.Length > MaxMessageSize)
+        {
+            throw new ProtocolException($"Message of {frame.Length} bytes exceeds the {MaxMessageSize} byte limit.");
+        }
+
+        return ((MessageType)frame.Span[0], frame[1..]);
+    }
+
+    public static byte[] EncodeHello(HelloMessage message) => EncodeJson(message);
+
+    public static HelloMessage DecodeHello(ReadOnlySpan<byte> payload) => DecodeJson<HelloMessage>(payload, "Hello");
+
+    public static byte[] EncodeHelloAck(HelloAckMessage message) => EncodeJson(message);
+
+    public static HelloAckMessage DecodeHelloAck(ReadOnlySpan<byte> payload) => DecodeJson<HelloAckMessage>(payload, "HelloAck");
+
+    public static byte[] EncodeGoodbye(GoodbyeMessage message) => EncodeJson(message);
+
+    public static GoodbyeMessage DecodeGoodbye(ReadOnlySpan<byte> payload) => DecodeJson<GoodbyeMessage>(payload, "Goodbye");
+
+    /// <summary>Checks a Ping or Pong payload: exactly 8 opaque bytes.</summary>
+    public static void ValidatePingPayload(ReadOnlySpan<byte> payload)
+    {
+        if (payload.Length != PingPayloadSize)
+        {
+            throw new ProtocolException($"Ping/Pong payload must be {PingPayloadSize} bytes, got {payload.Length}.");
+        }
+    }
+
+    /// <summary>
+    /// Writes strings in the canonical form of docs/PROTOCOL.md: raw UTF-8 with
+    /// only quote, backslash and control characters escaped. System.Text.Json
+    /// would otherwise escape characters outside the BMP, and the bytes would
+    /// differ from the Dart client's.
+    /// </summary>
+    private sealed class CanonicalStringConverter : JsonConverter<string>
+    {
+        public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => reader.GetString();
+
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+        {
+            var json = new StringBuilder(value.Length + 2).Append('"');
+            foreach (var c in value)
+            {
+                switch (c)
+                {
+                    case '"': json.Append("\\\""); break;
+                    case '\\': json.Append("\\\\"); break;
+                    case '\b': json.Append("\\b"); break;
+                    case '\f': json.Append("\\f"); break;
+                    case '\n': json.Append("\\n"); break;
+                    case '\r': json.Append("\\r"); break;
+                    case '\t': json.Append("\\t"); break;
+                    case < ' ': json.Append("\\u00").Append(((int)c).ToString("x2", System.Globalization.CultureInfo.InvariantCulture)); break;
+                    default: json.Append(c); break;
+                }
+            }
+
+            writer.WriteRawValue(json.Append('"').ToString(), skipInputValidation: true);
+        }
+    }
+
+    private static byte[] EncodeJson<T>(T message) => JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
+
+    private static T DecodeJson<T>(ReadOnlySpan<byte> payload, string name)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(payload, JsonOptions)
+                ?? throw new ProtocolException($"{name} payload is JSON null.");
+        }
+        catch (JsonException e)
+        {
+            throw new ProtocolException($"Malformed {name} payload: {e.Message}", e);
+        }
+    }
+}

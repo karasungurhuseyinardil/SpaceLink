@@ -23,7 +23,7 @@ Acceptance:
 - [x] Ping/Pong latency shown on both sides
 
 Still to verify:
-- Android client on a device on the same Wi-Fi: discovery and connection. Only the build has been checked.
+- Android discovery. On a Galaxy S10+ (Android 12) the app installs, starts browsing, and connects by address (checked over a USB port forward); the phone and the PC were not on the same network, so the host could not appear in its list.
 - A client on a different machine from the host. All checks so far ran on one PC, so Windows Firewall has not been in the path.
 
 ## 2. Mirror streaming

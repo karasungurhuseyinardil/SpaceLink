@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- WebSocket connection to the host and mDNS host discovery. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- mDNS answers arrive as multicast; the discovery plugin takes a multicast lock. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <application
         android:label="SpaceLink"
         android:name="${applicationName}"

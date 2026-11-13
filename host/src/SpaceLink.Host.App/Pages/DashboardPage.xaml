@@ -130,10 +130,10 @@
                     <Border Style="{StaticResource Divider}" />
                     <Grid Margin="0,12">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="3*" />
-                            <ColumnDefinition Width="2.4*" />
-                            <ColumnDefinition Width="1.6*" />
-                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="2.6*" />
+                            <ColumnDefinition Width="3.2*" />
+                            <ColumnDefinition Width="1.7*" />
+                            <ColumnDefinition Width="1.3*" />
                             <ColumnDefinition Width="110" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Col.Device}" />
@@ -151,10 +151,10 @@
                                 <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1" Padding="0,14">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="3*" />
-                                            <ColumnDefinition Width="2.4*" />
-                                            <ColumnDefinition Width="1.6*" />
-                                            <ColumnDefinition Width="1.2*" />
+                                            <ColumnDefinition Width="2.6*" />
+                                            <ColumnDefinition Width="3.2*" />
+                                            <ColumnDefinition Width="1.7*" />
+                                            <ColumnDefinition Width="1.3*" />
                                             <ColumnDefinition Width="110" />
                                         </Grid.ColumnDefinitions>
                                         <DockPanel Margin="0,0,12,0">
@@ -167,7 +167,8 @@
                                                 <TextBlock Style="{StaticResource Label}" Text="{Binding Platform}" />
                                             </StackPanel>
                                         </DockPanel>
-                                        <TextBlock Grid.Column="1" Style="{StaticResource MonoValue}" Text="{Binding Address}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Grid.Column="1" Style="{StaticResource MonoValue}" Text="{Binding Address}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" />
                                         <TextBlock Grid.Column="2" Style="{StaticResource MonoValue}" Text="{Binding Screen}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="3" Style="{StaticResource MonoValue}" Foreground="{StaticResource Tertiary}" Text="{Binding Latency}" VerticalAlignment="Center" />
                                         <Button Grid.Column="4" Style="{StaticResource DangerButton}" HorizontalAlignment="Right" MinHeight="32"

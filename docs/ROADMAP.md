@@ -12,19 +12,19 @@ Acceptance:
 - Client builds for Windows, web, and Android
 - Host and Windows client launch and show the placeholder screen
 
-## 1. Protocol, discovery, handshake — implemented, device verification open
+## 1. Protocol, discovery, handshake — done on Windows, Android device check open
 
 Host listens on WebSocket and advertises over mDNS; Android and Windows clients find it, connect, and complete `Hello` / `HelloAck`.
 
 Acceptance:
 - [x] Message envelope and payloads specified in `PROTOCOL.md`, with round-trip codec tests in C# and Dart using shared byte fixtures
-- [ ] Client lists hosts found on the network and can connect by manual address. Code and tests are done and the host's advertisement is confirmed on the wire, but the list has not yet been seen in a running Android or Windows client
+- [x] Client lists hosts found on the network and can connect by manual address. Verified with the Windows client: the host appeared in the list and connecting from the list worked. Manual address verified from a browser
 - [x] Version mismatch is rejected with a clear message on both sides
 - [x] Ping/Pong latency shown on both sides
 
-Still to verify on real targets:
-- Windows client: build and run once Windows Developer Mode is on; confirm the host appears in the list.
-- Android client: install on a device on the same Wi-Fi; confirm discovery and connection.
+Still to verify:
+- Android client on a device on the same Wi-Fi: discovery and connection. Only the build has been checked.
+- A client on a different machine from the host. All checks so far ran on one PC, so Windows Firewall has not been in the path.
 
 ## 2. Mirror streaming
 
@@ -63,7 +63,7 @@ Acceptance:
 - [ ] Each "Soon" section switched on as its feature lands (milestones 2, 3, 4, 6, pairing)
 - [ ] Host and client screens match the approved designs in full (possible only once the features exist)
 
-Not verified: the Windows client build (needs Developer Mode) and Android on a device; the client UI was checked in a browser at phone and desktop widths.
+Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths. Not verified: Android on a device.
 
 ## 6. Extended desktop
 

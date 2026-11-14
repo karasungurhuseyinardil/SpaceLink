@@ -5,24 +5,38 @@ namespace SpaceLink.Core;
 // Platform seams. Implementations live in platform projects (SpaceLink.Windows);
 // this assembly must not reference any platform API.
 
-/// <summary>Enumerates displays available for streaming (physical now, virtual in milestone 6).</summary>
-public interface IDisplayProvider
+/// <summary>
+/// Displays that can be streamed, and the capture-and-encode pipeline for one
+/// of them. Capture and encoding are one seam because both run on the GPU
+/// that drives the display; splitting them would force a copy through the
+/// CPU between the two.
+/// </summary>
+public interface IScreenStreamSource
 {
+    /// <summary>Displays attached to the desktop (physical now, virtual in milestone 6).</summary>
     IReadOnlyList<DisplayInfo> GetDisplays();
+
+    /// <summary>Starts capturing and encoding <paramref name="display"/>.</summary>
+    IScreenStream Open(DisplayInfo display, StreamSettings settings);
 }
 
-/// <summary>Captures frames from one display.</summary>
-public interface IScreenCapturer : IAsyncDisposable
+/// <summary>A running capture-and-encode pipeline for one display.</summary>
+public interface IScreenStream : IAsyncDisposable
 {
-    IAsyncEnumerable<CapturedFrame> CaptureAsync(DisplayInfo display, CancellationToken cancellationToken);
-}
+    /// <summary>What the encoded frames contain.</summary>
+    VideoStreamFormat Format { get; }
 
-/// <summary>Encodes raw frames to H.264.</summary>
-public interface IVideoEncoder : IAsyncDisposable
-{
-    Task InitializeAsync(EncoderSettings settings, CancellationToken cancellationToken);
+    /// <summary>Human-readable encoder name, for diagnostics.</summary>
+    string EncoderName { get; }
 
-    ValueTask<EncodedFrame?> EncodeAsync(CapturedFrame frame, bool forceKeyFrame, CancellationToken cancellationToken);
+    /// <summary>
+    /// Encoded frames (H.264 Annex B) as the display changes. A static screen
+    /// produces no frames until it changes or a key frame is requested.
+    /// </summary>
+    IAsyncEnumerable<EncodedFrame> ReadFramesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Makes the next frame a key frame, re-encoding the last picture if the screen is static.</summary>
+    void RequestKeyFrame();
 }
 
 /// <summary>One connected client. Carries framed protocol messages in both directions.</summary>

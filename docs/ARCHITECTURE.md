@@ -30,6 +30,7 @@ Use another device as a second screen for a Windows PC over the local network. T
 | D16 | Pairing | New clients pair by entering a 6-digit PIN shown on the host, or by host-user approval; the host then issues a per-client token (stored hashed on the host, per host on the client). Protocol v2 | Approved before milestone 2: no screen content may flow to unknown devices |
 | D17 | Host video (milestone 2) | DXGI Desktop Duplication for capture, Media Foundation hardware H.264 encoder, through the Vortice.Direct3D11 / Vortice.DXGI / Vortice.MediaFoundation packages in `SpaceLink.Windows` only | Approved: thin MIT-licensed wrappers, far less interop code than hand-written COM |
 | D18 | Client video (milestone 2) | Platform decoders, no packages: Android MediaCodec, Windows Media Foundation, each rendering into a Flutter texture; web WebCodecs in milestone 4 | Approved: lowest latency and full control of a pushed raw stream |
+| D19 | Video seam | `IScreenStreamSource` / `IScreenStream` replace the milestone 0 draft `IScreenCapturer` + `IVideoEncoder` (CPU frames between them) | Capture, scaling and colour conversion stay on the GPU that drives the display; only the NV12 picture is read back. The draft already marked the CPU frame shape as provisional |
 
 D10 to D15 were taken during implementation and approved on 2026-11-14 together with D16 to D18. Changing any decision requires explicit approval.
 
@@ -56,12 +57,15 @@ Dependency direction on the host is strictly downward: `Host.App → Windows →
 
 - **SpaceLink.Protocol** (`net10.0`): protocol version, message types, message records, and `MessageCodec` (envelope and payload encoding). No platform dependency.
 - **SpaceLink.Core** (`net10.0`): platform-neutral interfaces and logic.
-  - Interfaces: `IDisplayProvider`, `IScreenCapturer`, `IVideoEncoder`, `ITransport`, `ITransportConnection`, `IDiscoveryService`.
+  - Interfaces: `IScreenStreamSource` / `IScreenStream` (capture and encode as one seam, D19), `ITransport`, `ITransportConnection`, `IDiscoveryService`.
   - `Session/HostServer`: accepts connections, runs the handshake, authenticates or pairs the client, keeps sessions alive with Ping/Pong, exposes the session list and an activity feed.
   - `Session/PairingCoordinator`: the current PIN (rotation, lockout) and the clients waiting to pair.
   - `Security/JsonFileTrustStore`: host id and paired clients (token hashes) in `%AppData%\SpaceLink\trust.json`.
   - `Transport/WebSocketTransport`: the `ITransport` implementation. It lives here, not in `SpaceLink.Windows` as the milestone 0 draft showed, because it uses only portable .NET sockets; that also lets the tests run it over loopback.
-- **SpaceLink.Windows** (`net10.0-windows`): the only place Win32, WinRT, or Media Foundation code may live. Implements the Core interfaces that need the OS. Currently `Discovery/DnsSdDiscoveryService` (P/Invoke to `dnsapi.dll`).
+- **SpaceLink.Windows** (`net10.0-windows`): the only place Win32, WinRT, or Media Foundation code may live. Implements the Core interfaces that need the OS:
+  - `Discovery/DnsSdDiscoveryService` (P/Invoke to `dnsapi.dll`).
+  - `Video/DxgiScreenStreamSource` and `DxgiScreenStream`: one capture thread per stream running `DesktopDuplicator` (DXGI Desktop Duplication) → `Nv12Converter` (D3D11 video processor: scale + BGRA→NV12 on the GPU, then read back 1.5 bytes per pixel) → `H264Encoder` (Media Foundation transform, hardware first; includes a minimal `ICodecAPI` interop for key frames and rate control).
+- **SpaceLink.Windows.Tests** (`net10.0-windows`): integration tests on the real GPU: encoder output decoded by Windows' H.264 decoder, key frames on request, and a live capture of the primary display. They need an interactive desktop session.
 - **SpaceLink.Host.App** (`net10.0-windows`): WPF application; composes the above.
   - `HostState`: view model. Owns the `HostServer`, exposes status, client rows and the activity feed, and marshals server events to the UI thread.
   - `MainWindow`: shell (sidebar navigation, top telemetry bar). `Pages/`: Overview, My Displays, Devices, Connections, Settings.
@@ -139,6 +143,7 @@ Which parts are live today:
 - Building the client on Windows needs Windows Developer Mode switched on (Flutter plugins use symlinks).
 - Android needs `CHANGE_WIFI_MULTICAST_STATE` for discovery; without it the `nsd` plugin refuses to browse. Found on a real device.
 - The host needs an inbound Windows Firewall allowance for its port; Windows asks on first run.
-- The `CapturedFrame` shape (CPU BGRA buffer) is provisional. Milestone 2 will likely need a GPU texture path to avoid a readback; the interface may change then.
+- The encoder reads NV12 back from the GPU (about 3 MB per 1080p frame). Feeding textures to the encoder through a DXGI device manager would remove that copy if it ever limits frame rate.
+- The mouse pointer is not part of the duplicated image and is not drawn yet.
 - iOS builds need a Mac. The `client/ios` folder is generated but unverified.
 - Release distribution of the milestone 6 driver needs an EV code-signing certificate.

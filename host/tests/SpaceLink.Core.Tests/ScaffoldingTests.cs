@@ -38,7 +38,7 @@ public class ScaffoldingTests
     }
 
     [Theory]
-    [InlineData(typeof(IScreenCapturer))]
+    [InlineData(typeof(IScreenStreamSource))]
     [InlineData(typeof(ProtocolInfo))]
     public void PlatformNeutralAssemblies_DoNotReferencePlatformCode(Type marker)
     {

@@ -33,7 +33,7 @@ Capture one physical display, hardware H.264 encode, stream, decode, and render 
 
 Steps:
 - **2a Pairing — done.** Protocol v2 (Auth, AuthResult, PairPin), PIN and host approval, per-client tokens, forgetting devices. Verified live: approval from the host window, PIN pairing with the PIN changing after use, wrong-PIN countdown and the 2-minute timeout.
-- **2b Host capture and encode** (DXGI Desktop Duplication + Media Foundation H.264, D17).
+- **2b Host capture and encode — done.** Desktop Duplication on the GPU that drives the display, GPU scaling and NV12 conversion, Media Foundation H.264 (hardware first, software fallback), Baseline profile, CBR, key frames on request. Verified on this PC: Intel Quick Sync and the Microsoft software encoder both produce streams that Windows' own decoder decodes frame for frame; the primary display (1920x1080) streamed at 1280x720 and about 29 fps. Not yet: the mouse pointer is not drawn into the picture.
 - **2c Stream and render** (DisplayConfig and VideoFrame payloads; Android and Windows decoders, D18).
 
 Acceptance:

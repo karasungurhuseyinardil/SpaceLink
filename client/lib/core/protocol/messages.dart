@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // Control message payloads. Key order in toJson is the canonical order of
 // docs/PROTOCOL.md; do not reorder.
 
@@ -186,6 +188,54 @@ class PairPinMessage {
   final String pin;
 
   Map<String, Object?> toJson() => {'pin': pin};
+}
+
+/// Host → client. Describes the video that follows.
+class DisplayConfigMessage {
+  const DisplayConfigMessage({
+    required this.codec,
+    required this.width,
+    required this.height,
+    required this.framesPerSecond,
+    required this.bitrateKbps,
+    required this.displayName,
+  });
+
+  factory DisplayConfigMessage.fromJson(Map<String, Object?> json) => DisplayConfigMessage(
+    codec: _field<String>(json, 'codec'),
+    width: _field<int>(json, 'width'),
+    height: _field<int>(json, 'height'),
+    framesPerSecond: _field<int>(json, 'framesPerSecond'),
+    bitrateKbps: _field<int>(json, 'bitrateKbps'),
+    displayName: _field<String>(json, 'displayName'),
+  );
+
+  final String codec;
+  final int width;
+  final int height;
+  final int framesPerSecond;
+  final int bitrateKbps;
+  final String displayName;
+
+  Map<String, Object?> toJson() => {
+    'codec': codec,
+    'width': width,
+    'height': height,
+    'framesPerSecond': framesPerSecond,
+    'bitrateKbps': bitrateKbps,
+    'displayName': displayName,
+  };
+}
+
+/// Host → client. One encoded picture (binary payload, see docs/PROTOCOL.md).
+class VideoFrameMessage {
+  const VideoFrameMessage({required this.isKeyFrame, required this.timestampMicroseconds, required this.data});
+
+  final bool isKeyFrame;
+  final int timestampMicroseconds;
+
+  /// One H.264 access unit, Annex B.
+  final Uint8List data;
 }
 
 /// Either direction. Sent before a clean close.

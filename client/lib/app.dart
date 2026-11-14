@@ -39,6 +39,7 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
       clientId: credentials.clientId,
       clientName: deviceName() ?? _fallbackName(platform),
       platform: platform,
+      videoDecoder: createVideoDecoder(),
     );
   }
 

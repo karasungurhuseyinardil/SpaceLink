@@ -256,7 +256,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get noVideoYet =>
-      'Henüz görüntü akışı yok. Host ekranının burada gösterilmesi sonraki bir sürümde gelecek.';
+      'Ekranın tarayıcıda gösterilmesi sonraki bir sürümde gelecek.';
 
   @override
   String get inputMouse => 'Fare';
@@ -406,4 +406,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pairCooldownBody =>
       'Çok fazla yanlış kod nedeniyle bilgisayarda eşleştirme geçici olarak kapalı. Bir dakika sonra tekrar deneyin.';
+
+  @override
+  String get videoWaiting => 'Host ekranı bekleniyor…';
 }

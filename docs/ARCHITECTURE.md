@@ -85,7 +85,11 @@ Dependency direction on the host is strictly downward: `Host.App → Windows →
 - `lib/l10n/`: `app_en.arb` (template) and `app_tr.arb`; `flutter gen-l10n` writes `app_localizations*.dart` next to them.
 - `lib/features/shell/`: `AppShell` picks the tabbed home, the connection progress screen or the connected screen from the controller's state.
 - `lib/features/connection/`: `ConnectionController` (state), `DiscoverScreen` (narrow and wide layouts), `ConnectionProgressScreen`.
-- `lib/features/display/`: `ConnectedScreen` (status HUD; video surface and input arrive in milestones 2 and 3).
+- `lib/features/display/`: `ConnectedScreen` (status HUD, the decoded picture in a `Texture`, live FPS; input arrives in milestone 3).
+- `lib/core/video/video_decoder.dart`: the `VideoDecoder` seam. `lib/platform/channel_video_decoder.dart` talks to the native decoders over the `spacelink/video` method channel:
+  - Windows: `windows/runner/video_decoder_plugin.cpp` (Media Foundation H.264 decoder on its own thread, NV12 → RGBA, Flutter pixel-buffer texture).
+  - Android: `android/app/src/main/kotlin/.../VideoDecoderPlugin.kt` (MediaCodec in asynchronous mode rendering into a Flutter `SurfaceProducer`).
+  - Web: none yet (milestone 4, WebCodecs).
 - `lib/features/pairing/`, `lib/features/settings/`: pairing skeleton; settings (language is live).
 - `lib/platform/`: the only place platform-specific code may live. `platform_services.dart` selects the native (`nsd`, `dart:io`) or web implementation at compile time.
 - `tool/probe.dart`: command-line check that runs the client's connection code against a live host.
@@ -145,5 +149,8 @@ Which parts are live today:
 - The host needs an inbound Windows Firewall allowance for its port; Windows asks on first run.
 - The encoder reads NV12 back from the GPU (about 3 MB per 1080p frame). Feeding textures to the encoder through a DXGI device manager would remove that copy if it ever limits frame rate.
 - The mouse pointer is not part of the duplicated image and is not drawn yet.
+- The Windows client converts NV12 to RGBA on the CPU (BT.709 limited range); fine at 1080p30, a GPU path would be needed for higher rates.
+- On Android, the decoder does not yet handle the app going to the background and back (the texture surface is recreated); reconnecting restores the picture.
+- A dropped connection is not reconnected automatically.
 - iOS builds need a Mac. The `client/ios` folder is generated but unverified.
 - Release distribution of the milestone 6 driver needs an EV code-signing certificate.

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:spacelink_client/core/discovery/host_discovery.dart';
 import 'package:spacelink_client/core/protocol/messages.dart';
 import 'package:spacelink_client/core/protocol_info.dart';
 import 'package:spacelink_client/core/session/host_connection.dart';
+import 'package:spacelink_client/core/video/video_decoder.dart';
 import 'package:spacelink_client/features/connection/connection_controller.dart';
 
 void main() {
@@ -362,6 +364,101 @@ void main() {
     });
   });
 
+  group('video', () {
+    const config = DisplayConfigMessage(
+      codec: 'h264',
+      width: 1280,
+      height: 720,
+      framesPerSecond: 30,
+      bitrateKbps: 6000,
+      displayName: 'DISPLAY1',
+    );
+    VideoFrameMessage frame({bool key = false}) =>
+        VideoFrameMessage(isKeyFrame: key, timestampMicroseconds: 0, data: Uint8List.fromList([0, 0, 0, 1, 0x65]));
+
+    Future<ConnectionController> connected(_FakeDecoder decoder) async {
+      final controller = ConnectionController(
+        discovery: discovery,
+        connector: (_, _, _) async => session,
+        clientId: 'client-1',
+        clientName: 'Test client',
+        platform: 'windows',
+        videoDecoder: decoder,
+      );
+      await controller.connect(Uri.parse('ws://10.0.0.5:47800/'), screenWidth: 1, screenHeight: 1);
+      return controller;
+    }
+
+    test('starts the decoder from DisplayConfig, asks for a key frame, and feeds frames', () async {
+      final decoder = _FakeDecoder();
+      session.displayConfig = config;
+      final controller = await connected(decoder);
+      await pumpEventQueue();
+
+      expect(decoder.started.single.width, 1280);
+      expect(controller.textureId, 42);
+      expect(controller.video!.height, 720);
+      expect(session.keyFrameRequests, 1);
+
+      session.videoFrameController.add(frame(key: true));
+      session.videoFrameController.add(frame());
+      await pumpEventQueue();
+      expect(decoder.decoded, 2);
+
+      await controller.disconnect();
+      expect(decoder.stopped, isTrue);
+      expect(controller.textureId, isNull);
+    });
+
+    test('restarts the decoder when the format changes', () async {
+      final decoder = _FakeDecoder();
+      final controller = await connected(decoder);
+      session.displayConfigController.add(config);
+      await pumpEventQueue();
+      session.displayConfigController.add(
+        const DisplayConfigMessage(codec: 'h264', width: 1920, height: 1080, framesPerSecond: 30, bitrateKbps: 12000, displayName: 'DISPLAY1'),
+      );
+      await pumpEventQueue();
+
+      expect(decoder.started.map((c) => c.width), [1280, 1920]);
+      expect(controller.video!.width, 1920);
+      await controller.disconnect();
+    });
+
+    test('a frame the decoder refuses asks for a key frame, at most once a second', () async {
+      final decoder = _FakeDecoder()..accept = false;
+      session.displayConfig = config;
+      final controller = await connected(decoder);
+      await pumpEventQueue();
+      final before = session.keyFrameRequests;
+
+      session.videoFrameController.add(frame());
+      session.videoFrameController.add(frame());
+      await pumpEventQueue();
+
+      expect(session.keyFrameRequests, before + 1);
+      await controller.disconnect();
+    });
+
+    test('nothing is decoded where the platform has no decoder', () async {
+      session.displayConfig = config;
+      final controller = ConnectionController(
+        discovery: discovery,
+        connector: (_, _, _) async => session,
+        clientId: 'client-1',
+        clientName: 'Test client',
+        platform: 'web',
+      );
+      await controller.connect(Uri.parse('ws://10.0.0.5:47800/'), screenWidth: 1, screenHeight: 1);
+      await pumpEventQueue();
+
+      expect(controller.videoUnsupported, isTrue);
+      expect(controller.textureId, isNull);
+      expect(session.keyFrameRequests, 0);
+      await controller.disconnect();
+    });
+  });
+
   test('protocol constants match docs/PROTOCOL.md', () {
     expect(ProtocolInfo.version, 2);
     expect(ProtocolInfo.defaultPort, 47800);
@@ -381,6 +478,7 @@ void main() {
       'auth': 9,
       'authResult': 10,
       'pairPin': 11,
+      'keyFrameRequest': 12,
     });
   });
 }
@@ -424,6 +522,22 @@ class _FakeSession implements HostSession {
 
   @override
   Future<void> close() async => closeCalled = true;
+
+  @override
+  DisplayConfigMessage? displayConfig;
+
+  final displayConfigController = StreamController<DisplayConfigMessage>.broadcast();
+  final videoFrameController = StreamController<VideoFrameMessage>.broadcast();
+  int keyFrameRequests = 0;
+
+  @override
+  Stream<DisplayConfigMessage> get displayConfigs => displayConfigController.stream;
+
+  @override
+  Stream<VideoFrameMessage> get videoFrames => videoFrameController.stream;
+
+  @override
+  void requestKeyFrame() => keyFrameRequests++;
 }
 
 class _FakePrompt implements PairingPrompt {
@@ -460,4 +574,31 @@ class _FakePrompt implements PairingPrompt {
       outcome.completeError(const ConnectionFailedException(ConnectionFailure.cancelled, 'cancelled'));
     }
   }
+}
+
+class _FakeDecoder implements VideoDecoder {
+  final started = <DisplayConfigMessage>[];
+  int decoded = 0;
+  bool stopped = false;
+  bool accept = true;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<int> start(DisplayConfigMessage config) async {
+    started.add(config);
+    return 42;
+  }
+
+  @override
+  Future<bool> decode(VideoFrameMessage frame) async {
+    if (accept) {
+      decoded++;
+    }
+    return accept;
+  }
+
+  @override
+  Future<void> stop() async => stopped = true;
 }

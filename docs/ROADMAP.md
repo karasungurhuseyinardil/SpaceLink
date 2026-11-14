@@ -34,13 +34,13 @@ Capture one physical display, hardware H.264 encode, stream, decode, and render 
 Steps:
 - **2a Pairing — done.** Protocol v2 (Auth, AuthResult, PairPin), PIN and host approval, per-client tokens, forgetting devices. Verified live: approval from the host window, PIN pairing with the PIN changing after use, wrong-PIN countdown and the 2-minute timeout.
 - **2b Host capture and encode — done.** Desktop Duplication on the GPU that drives the display, GPU scaling and NV12 conversion, Media Foundation H.264 (hardware first, software fallback), Baseline profile, CBR, key frames on request. Verified on this PC: Intel Quick Sync and the Microsoft software encoder both produce streams that Windows' own decoder decodes frame for frame; the primary display (1920x1080) streamed at 1280x720 and about 29 fps. Not yet: the mouse pointer is not drawn into the picture.
-- **2c Stream and render — host side done, clients in progress.** DisplayConfig, VideoFrame and KeyFrameRequest are specified and implemented on the host; `StreamHub` shares one capture between all viewers and lets a slow viewer skip to the next key frame. Verified end to end on this PC over loopback: a newly paired client received 720p at about 29 fps (about 3.6 Mbit/s) and Windows' decoder decoded every frame. Still to do: the Windows and Android client decoders (D18) and showing the picture.
+- **2c Stream and render — done on Windows, Android not yet seen on a device.** DisplayConfig, VideoFrame and KeyFrameRequest on both sides; `StreamHub` shares one capture between all viewers and lets a slow viewer skip to the next key frame. Clients decode natively (D18): Media Foundation into a pixel-buffer texture on Windows, MediaCodec into a surface texture on Android. Verified: an end-to-end test over loopback (720p, about 29 fps, every frame decodable), and the Windows client showing the host's screen live at 1080p, about 24 fps while the screen changed, about 10 Mbit/s. The Android build compiles; it has not run on the phone yet.
 
 Acceptance:
 - [x] Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent
-- [ ] 1080p at 30 fps or better on local Wi-Fi
-- [ ] Measured glass-to-glass latency reported
-- [ ] Stream recovers after a dropped connection
+- [ ] 1080p at 30 fps or better on local Wi-Fi — 1080p streams; the rate follows screen changes (about 24 fps seen on the same PC). Not measured over Wi-Fi yet
+- [ ] Measured glass-to-glass latency reported — not measured; only the network round trip (Ping) is shown
+- [ ] Stream recovers after a dropped connection — the decoder recovers from lost or bad frames with key-frame requests; after a dropped connection the user has to reconnect (no automatic reconnect yet)
 
 ## 3. Input back-channel
 

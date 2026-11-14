@@ -6,6 +6,7 @@ import '../../core/discovery/host_discovery.dart';
 import '../../core/protocol/messages.dart';
 import '../../core/protocol_info.dart';
 import '../../core/session/host_connection.dart';
+import '../../core/video/video_decoder.dart';
 
 enum ConnectionStatus { idle, connecting, pairing, connected }
 
@@ -52,10 +53,12 @@ class ConnectionController extends ChangeNotifier {
     required this.clientId,
     required this.clientName,
     required this.platform,
-  });
+    VideoDecoder videoDecoder = const UnsupportedVideoDecoder(),
+  }) : _decoder = videoDecoder;
 
   final HostDiscovery _discovery;
   final HostConnector _connector;
+  final VideoDecoder _decoder;
 
   /// Stable identifier this installation announces to hosts.
   final String clientId;
@@ -68,6 +71,12 @@ class ConnectionController extends ChangeNotifier {
 
   StreamSubscription<List<DiscoveredHost>>? _hostsSubscription;
   StreamSubscription<Duration>? _latencySubscription;
+  StreamSubscription<DisplayConfigMessage>? _configSubscription;
+  StreamSubscription<VideoFrameMessage>? _frameSubscription;
+  Timer? _fpsTimer;
+  int _framesThisSecond = 0;
+  DateTime _lastKeyFrameRequest = DateTime.fromMillisecondsSinceEpoch(0);
+  int _decoderGeneration = 0;
   HostSession? _session;
   PairingPrompt? _prompt;
   int _attempt = 0;
@@ -101,6 +110,18 @@ class ConnectionController extends ChangeNotifier {
 
   /// While pairing: a PIN is on its way to the host.
   bool pinPending = false;
+
+  /// Texture showing the host's screen, once the decoder runs.
+  int? textureId;
+
+  /// Picture size of the stream, from DisplayConfig.
+  DisplayConfigMessage? video;
+
+  /// Pictures shown in the last second.
+  int? videoFps;
+
+  /// The host streams but this platform cannot decode yet (web).
+  bool get videoUnsupported => !_decoder.isSupported;
 
   /// Why the last attempt failed or the last session ended; null when fine.
   ConnectionProblem? problem;
@@ -193,6 +214,7 @@ class ConnectionController extends ChangeNotifier {
       latency = value;
       _notify();
     });
+    _startVideo(session);
     unawaited(
       session.closed.then((end) {
         if (identical(_session, session)) {
@@ -273,9 +295,86 @@ class ConnectionController extends ChangeNotifier {
     pinPending = false;
   }
 
+  /// Runs the decoder for this session: (re)start on each DisplayConfig, feed frames, count pictures.
+  void _startVideo(HostSession session) {
+    if (!_decoder.isSupported) {
+      return;
+    }
+
+    _configSubscription = session.displayConfigs.listen((config) => _restartDecoder(session, config));
+    if (session.displayConfig case final config?) {
+      unawaited(_restartDecoder(session, config));
+    }
+
+    _frameSubscription = session.videoFrames.listen((frame) async {
+      if (textureId == null) {
+        return; // Decoder not ready; it asks for a key frame once it is.
+      }
+      final accepted = await _decoder.decode(frame);
+      if (accepted) {
+        _framesThisSecond++;
+      } else {
+        _requestKeyFrame(session);
+      }
+    });
+
+    _fpsTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      videoFps = _framesThisSecond;
+      _framesThisSecond = 0;
+      _notify();
+    });
+  }
+
+  Future<void> _restartDecoder(HostSession session, DisplayConfigMessage config) async {
+    final generation = ++_decoderGeneration;
+    textureId = null;
+    video = config;
+    _notify();
+    try {
+      final id = await _decoder.start(config);
+      if (generation != _decoderGeneration || !identical(_session, session)) {
+        return;
+      }
+      textureId = id;
+      _notify();
+      // Frames sent before the decoder was ready were dropped: start clean.
+      session.requestKeyFrame();
+    } on Object {
+      textureId = null;
+      _notify();
+    }
+  }
+
+  /// At most once a second, as the protocol asks.
+  void _requestKeyFrame(HostSession session) {
+    final now = DateTime.now();
+    if (now.difference(_lastKeyFrameRequest) >= const Duration(seconds: 1)) {
+      _lastKeyFrameRequest = now;
+      session.requestKeyFrame();
+    }
+  }
+
+  void _stopVideo() {
+    _decoderGeneration++;
+    unawaited(_configSubscription?.cancel());
+    unawaited(_frameSubscription?.cancel());
+    _configSubscription = null;
+    _frameSubscription = null;
+    _fpsTimer?.cancel();
+    _fpsTimer = null;
+    if (textureId != null) {
+      unawaited(_decoder.stop());
+    }
+    textureId = null;
+    video = null;
+    videoFps = null;
+    _framesThisSecond = 0;
+  }
+
   void _toIdle(ConnectionProblem? reason) {
     unawaited(_latencySubscription?.cancel());
     _latencySubscription = null;
+    _stopVideo();
     _session = null;
     _clearPairing();
     connectedHostName = null;
@@ -296,6 +395,7 @@ class ConnectionController extends ChangeNotifier {
     _disposed = true;
     unawaited(_hostsSubscription?.cancel());
     unawaited(_latencySubscription?.cancel());
+    _stopVideo();
     unawaited(_discovery.stop());
     _prompt?.cancel();
     unawaited(_session?.close());

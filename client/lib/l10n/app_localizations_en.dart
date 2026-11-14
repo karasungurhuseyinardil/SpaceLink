@@ -257,7 +257,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noVideoYet =>
-      'No screen stream yet. Showing the host\'s screen here arrives in a later version.';
+      'Showing the screen in a browser arrives in a later version.';
 
   @override
   String get inputMouse => 'Mouse';
@@ -407,4 +407,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pairCooldownBody =>
       'Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute.';
+
+  @override
+  String get videoWaiting => 'Waiting for the host\'s screen…';
 }

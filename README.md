@@ -2,7 +2,7 @@
 
 Use another device as a second screen for a Windows PC.
 
-Current state: **milestone 2, step 2a**. The host advertises itself on the network; clients find it or connect by address. A new device pairs once, with a PIN shown on the host or by approval on the host, and reconnects without asking afterwards. Both sides show latency. Nothing is captured or streamed yet.
+Current state: **milestone 2**. The host advertises itself; clients find it or connect by address. A new device pairs once (PIN shown on the host, or approval on the host). After that the host streams its primary display as H.264 and the Windows client shows it live; the Android client is built but not yet tried on a device. Input from the client (milestone 3) does not exist yet.
 
 The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and English. Every designed screen is present; parts whose feature is not built are dimmed and tagged "Soon".
 

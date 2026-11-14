@@ -5,8 +5,14 @@ import 'package:nsd/nsd.dart' as nsd;
 
 import '../core/discovery/host_discovery.dart';
 import '../core/protocol_info.dart';
+import '../core/video/video_decoder.dart';
+import 'channel_video_decoder.dart';
 
 HostDiscovery createHostDiscovery() => _NsdHostDiscovery();
+
+/// Native decoders exist for Android and Windows; iOS and macOS come later.
+VideoDecoder createVideoDecoder() =>
+    Platform.isAndroid || Platform.isWindows ? ChannelVideoDecoder() : const UnsupportedVideoDecoder();
 
 /// Network name of this device, or null when the OS gives nothing useful
 /// (Android and iOS report "localhost").

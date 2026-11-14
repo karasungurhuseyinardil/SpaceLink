@@ -103,6 +103,10 @@ void main() {
       'ping',
       'pong',
       'goodbye',
+      'display_config',
+      'video_frame_key',
+      'video_frame_delta',
+      'key_frame_request',
     });
   });
 
@@ -176,6 +180,66 @@ void main() {
       (m) => m.toJson(),
     );
   });
+
+  test('display_config round-trips', () {
+    roundTrip(
+      'display_config',
+      MessageType.displayConfig,
+      const DisplayConfigMessage(
+        codec: 'h264',
+        width: 1280,
+        height: 720,
+        framesPerSecond: 30,
+        bitrateKbps: 6000,
+        displayName: 'DISPLAY1',
+      ),
+      MessageCodec.decodeDisplayConfig,
+      MessageCodec.encodeDisplayConfig,
+      (m) => m.toJson(),
+    );
+  });
+
+  for (final (name, isKey, time, hex) in [
+    ('video_frame_key', true, 1234567, '0000000167 42c01f 0000000168ce3c80 000000016588 84'),
+    ('video_frame_delta', false, 1267900, '00000001419a02'),
+  ]) {
+    test('$name round-trips', () {
+      final accessUnit = _fromHex(hex.replaceAll(' ', ''));
+      final frame = MessageCodec.decodeFrame(fixtures[name]!);
+      final decoded = MessageCodec.decodeVideoFrame(frame.payload);
+
+      expect(frame.type, MessageType.videoFrame);
+      expect(decoded.isKeyFrame, isKey);
+      expect(decoded.timestampMicroseconds, time);
+      expect(decoded.data, accessUnit);
+      final encoded = MessageCodec.encodeVideoFrame(
+        VideoFrameMessage(isKeyFrame: isKey, timestampMicroseconds: time, data: accessUnit),
+      );
+      expect(MessageCodec.encodeFrame(MessageType.videoFrame, encoded), fixtures[name]);
+    });
+  }
+
+  test('key_frame_request is an empty message', () {
+    final frame = MessageCodec.decodeFrame(fixtures['key_frame_request']!);
+
+    expect(frame.type, MessageType.keyFrameRequest);
+    expect(frame.payload, isEmpty);
+    expect(MessageCodec.encodeFrame(MessageType.keyFrameRequest, const []), fixtures['key_frame_request']);
+  });
+
+  test('video frame timestamps beyond 32 bits survive', () {
+    const time = 0x1234567890; // about 21 hours
+    final encoded = MessageCodec.encodeVideoFrame(
+      VideoFrameMessage(isKeyFrame: false, timestampMicroseconds: time, data: Uint8List.fromList([1])),
+    );
+    expect(MessageCodec.decodeVideoFrame(encoded).timestampMicroseconds, time);
+  });
+
+  for (final size in [0, 9]) {
+    test('video frame payload of $size bytes is rejected', () {
+      expect(() => MessageCodec.decodeVideoFrame(Uint8List(size)), throwsA(isA<ProtocolException>()));
+    });
+  }
 
   test('empty message is rejected', () {
     expect(() => MessageCodec.decodeFrame(Uint8List(0)), throwsA(isA<ProtocolException>()));

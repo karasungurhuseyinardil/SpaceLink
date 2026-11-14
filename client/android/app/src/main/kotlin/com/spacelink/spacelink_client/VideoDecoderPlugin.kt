@@ -1,0 +1,172 @@
+package com.spacelink.spacelink_client
+
+import android.media.MediaCodec
+import android.media.MediaFormat
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.view.TextureRegistry
+
+/**
+ * The `spacelink/video` method channel on Android: decodes the host's H.264
+ * stream with MediaCodec straight into a Flutter texture surface.
+ * Methods: start({width, height}) -> textureId, decode({data, key, timeUs}) -> accepted, stop().
+ * The Dart side is client/lib/platform/channel_video_decoder.dart.
+ */
+class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: BinaryMessenger) :
+    MethodChannel.MethodCallHandler {
+
+    private val channel = MethodChannel(messenger, "spacelink/video").also { it.setMethodCallHandler(this) }
+    private var decoder: Decoder? = null
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "start" -> {
+                val width = call.argument<Int>("width")
+                val height = call.argument<Int>("height")
+                if (width == null || height == null) {
+                    result.error("bad_args", "start needs width and height", null)
+                    return
+                }
+                decoder?.release()
+                decoder = null
+                try {
+                    val started = Decoder(textures, width, height)
+                    decoder = started
+                    result.success(started.textureId)
+                } catch (e: Exception) {
+                    result.error("decoder_failed", e.message, null)
+                }
+            }
+            "decode" -> {
+                val data = call.argument<ByteArray>("data")
+                val key = call.argument<Boolean>("key") ?: false
+                val timeUs = (call.argument<Number>("timeUs") ?: 0).toLong()
+                val current = decoder
+                result.success(current != null && data != null && current.enqueue(data, key, timeUs))
+            }
+            "stop" -> {
+                decoder?.release()
+                decoder = null
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    fun dispose() {
+        channel.setMethodCallHandler(null)
+        decoder?.release()
+        decoder = null
+    }
+}
+
+/** One MediaCodec session rendering into a Flutter surface, fed from a small queue. */
+private class Decoder(textures: TextureRegistry, width: Int, height: Int) {
+    private class Frame(val data: ByteArray, val key: Boolean, val timeUs: Long)
+
+    private val producer = textures.createSurfaceProducer()
+    private val thread = HandlerThread("spacelink-decoder").apply { start() }
+    private val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+    private val lock = Any()
+    private val freeInputs = ArrayDeque<Int>()
+    private val pending = ArrayDeque<Frame>()
+    private var waitingForKey = true
+    private var failed = false
+    private var released = false
+
+    val textureId: Long get() = producer.id()
+
+    init {
+        producer.setSize(width, height)
+        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            }
+            setInteger(MediaFormat.KEY_PRIORITY, 0) // real time
+        }
+        codec.setCallback(object : MediaCodec.Callback() {
+            override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
+                synchronized(lock) {
+                    freeInputs.addLast(index)
+                    feed()
+                }
+            }
+
+            override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
+                // Show every picture as soon as it is decoded; the stream has no B-frames.
+                codec.releaseOutputBuffer(index, true)
+            }
+
+            override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
+                synchronized(lock) { failed = true }
+            }
+
+            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
+        }, Handler(thread.looper))
+        codec.configure(format, producer.surface, null, 0)
+        codec.start()
+    }
+
+    /** False when the frame cannot be used; the Dart side then asks the host for a key frame. */
+    fun enqueue(data: ByteArray, key: Boolean, timeUs: Long): Boolean = synchronized(lock) {
+        if (released) return false
+        if (failed) {
+            failed = false
+            waitingForKey = true
+            pending.clear()
+            return false
+        }
+        if (waitingForKey && !key) return true // skip until a key frame; it is already asked for
+        if (pending.size >= MAX_PENDING) {
+            waitingForKey = true
+            pending.clear()
+            return false
+        }
+        waitingForKey = false
+        pending.addLast(Frame(data, key, timeUs))
+        feed()
+        true
+    }
+
+    /** Must be called holding [lock]. */
+    private fun feed() {
+        while (!released && freeInputs.isNotEmpty() && pending.isNotEmpty()) {
+            val index = freeInputs.removeFirst()
+            val frame = pending.removeFirst()
+            try {
+                val buffer = codec.getInputBuffer(index) ?: continue
+                buffer.clear()
+                buffer.put(frame.data)
+                codec.queueInputBuffer(index, 0, frame.data.size, frame.timeUs, if (frame.key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
+            } catch (e: IllegalStateException) {
+                failed = true
+                return
+            }
+        }
+    }
+
+    fun release() {
+        synchronized(lock) {
+            if (released) return
+            released = true
+            pending.clear()
+            freeInputs.clear()
+        }
+        try {
+            codec.stop()
+        } catch (e: IllegalStateException) {
+            // Already stopped by an error.
+        }
+        codec.release()
+        producer.release()
+        thread.quitSafely()
+    }
+
+    companion object {
+        const val MAX_PENDING = 8
+    }
+}

@@ -148,7 +148,7 @@
       }
     }
   },
-  "noVideoYet": "No screen stream yet. Showing the host's screen here arrives in a later version.",
+  "noVideoYet": "Showing the screen in a browser arrives in a later version.",
   "inputMouse": "Mouse",
   "inputPen": "Pen",
   "pairingTitle": "Device Pairing",
@@ -207,5 +207,6 @@
   "pairHostRejectedBody": "The computer turned this device down.",
   "pairTooManyBody": "Too many wrong codes. Pairing is off on the computer for a minute; try again after that.",
   "pairTimeoutBody": "Pairing timed out. Try again and enter the code within two minutes.",
-  "pairCooldownBody": "Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute."
+  "pairCooldownBody": "Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute.",
+  "videoWaiting": "Waiting for the host's screen…"
 }

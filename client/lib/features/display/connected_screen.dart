@@ -5,11 +5,11 @@ import '../../ui/sl_theme.dart';
 import '../../ui/sl_widgets.dart';
 import '../connection/connection_controller.dart';
 
-/// The connected state: status HUD over the area where the host's screen
-/// will be drawn. Design: mobile-04-connected-hud.
+/// The connected state: status HUD, the host's screen, and the control dock.
+/// Design: mobile-04-connected-hud.
 ///
-/// Video and input do not exist yet (milestones 2 and 3), so the viewport
-/// says so and the input controls are shown disabled.
+/// Input does not exist yet (milestone 3), so the input controls are shown
+/// disabled. On the web the picture is not decoded yet (milestone 4).
 class ConnectedScreen extends StatelessWidget {
   const ConnectedScreen({super.key, required this.controller});
 
@@ -49,7 +49,11 @@ class ConnectedScreen extends StatelessWidget {
                         text: latency == null ? l.latencyMeasuring : l.latencyValue(formatLatency(latency)),
                         color: SlColors.tertiary,
                       ),
-                      _Stat(text: '— FPS', color: SlColors.outline),
+                      _Stat(
+                        key: const Key('hud-fps'),
+                        text: controller.videoFps == null ? '— FPS' : '${controller.videoFps} FPS',
+                        color: controller.videoFps == null ? SlColors.outline : SlColors.secondary,
+                      ),
                     ],
                   ),
                 ),
@@ -58,7 +62,9 @@ class ConnectedScreen extends StatelessWidget {
 
               // Viewport.
               Expanded(
-                child: Container(
+                child: controller.textureId != null && controller.video != null
+                    ? _Picture(textureId: controller.textureId!, width: controller.video!.width, height: controller.video!.height)
+                    : Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: SlColors.background,
@@ -80,12 +86,22 @@ class ConnectedScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: SlSpace.sm),
                       Text(
-                        l.noVideoYet,
+                        controller.videoUnsupported ? l.noVideoYet : l.videoWaiting,
+                        key: const Key('hud-video-state'),
                         style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: SlSpace.md),
-                      const SoonBadge(),
+                      if (controller.videoUnsupported) ...[
+                        const SizedBox(height: SlSpace.md),
+                        const SoonBadge(),
+                      ] else ...[
+                        const SizedBox(height: SlSpace.md),
+                        const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: SlColors.secondary),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -139,6 +155,29 @@ class ConnectedScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The decoded host screen, letterboxed to keep its aspect ratio.
+class _Picture extends StatelessWidget {
+  const _Picture({required this.textureId, required this.width, required this.height});
+
+  final int textureId;
+  final int width;
+  final int height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: SlRadius.card,
+    child: ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: width / height,
+          child: Texture(key: const Key('hud-picture'), textureId: textureId, filterQuality: FilterQuality.medium),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Stat extends StatelessWidget {

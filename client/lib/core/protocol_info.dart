@@ -24,7 +24,8 @@ enum MessageType {
   goodbye(8),
   auth(9),
   authResult(10),
-  pairPin(11);
+  pairPin(11),
+  keyFrameRequest(12);
 
   const MessageType(this.wireValue);
 

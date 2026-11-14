@@ -75,6 +75,42 @@ abstract final class MessageCodec {
   static PairPinMessage decodePairPin(Uint8List payload) =>
       PairPinMessage.fromJson(_decodeJson(payload, 'PairPin'));
 
+  static Uint8List encodeDisplayConfig(DisplayConfigMessage message) => _encodeJson(message.toJson());
+
+  static DisplayConfigMessage decodeDisplayConfig(Uint8List payload) =>
+      DisplayConfigMessage.fromJson(_decodeJson(payload, 'DisplayConfig'));
+
+  /// Size of the VideoFrame header before the access unit.
+  static const int videoFrameHeaderSize = 9;
+
+  /// VideoFrame payload: flags, int64 LE microseconds, access unit.
+  static Uint8List encodeVideoFrame(VideoFrameMessage message) {
+    final payload = Uint8List(videoFrameHeaderSize + message.data.length);
+    final header = ByteData.sublistView(payload);
+    header.setUint8(0, message.isKeyFrame ? 1 : 0);
+    // Two 32-bit halves: JavaScript (web builds) has no 64-bit integer access.
+    header.setUint32(1, message.timestampMicroseconds & 0xFFFFFFFF, Endian.little);
+    header.setUint32(5, (message.timestampMicroseconds ~/ 0x100000000) & 0xFFFFFFFF, Endian.little);
+    payload.setRange(videoFrameHeaderSize, payload.length, message.data);
+    return payload;
+  }
+
+  static VideoFrameMessage decodeVideoFrame(Uint8List payload) {
+    if (payload.length <= videoFrameHeaderSize) {
+      throw ProtocolException(
+        'VideoFrame payload must be longer than its $videoFrameHeaderSize-byte header, got ${payload.length}.',
+      );
+    }
+    final header = ByteData.sublistView(payload);
+    final low = header.getUint32(1, Endian.little);
+    final high = header.getUint32(5, Endian.little);
+    return VideoFrameMessage(
+      isKeyFrame: header.getUint8(0) & 1 != 0,
+      timestampMicroseconds: high * 0x100000000 + low,
+      data: Uint8List.sublistView(payload, videoFrameHeaderSize),
+    );
+  }
+
   static Uint8List encodeGoodbye(GoodbyeMessage message) =>
       _encodeJson(message.toJson());
 

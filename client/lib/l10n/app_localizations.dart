@@ -533,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @noVideoYet.
   ///
   /// In en, this message translates to:
-  /// **'No screen stream yet. Showing the host\'s screen here arrives in a later version.'**
+  /// **'Showing the screen in a browser arrives in a later version.'**
   String get noVideoYet;
 
   /// No description provided for @inputMouse.
@@ -805,6 +805,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute.'**
   String get pairCooldownBody;
+
+  /// No description provided for @videoWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the host\'s screen…'**
+  String get videoWaiting;
 }
 
 class _AppLocalizationsDelegate

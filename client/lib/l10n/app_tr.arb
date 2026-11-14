@@ -72,7 +72,7 @@
   "latencyMeasuring": "Gecikme ölçülüyor…",
   "latencyValue": "{value} Gecikme",
   "connectedTo": "{host} bilgisayarına bağlı",
-  "noVideoYet": "Henüz görüntü akışı yok. Host ekranının burada gösterilmesi sonraki bir sürümde gelecek.",
+  "noVideoYet": "Ekranın tarayıcıda gösterilmesi sonraki bir sürümde gelecek.",
   "inputMouse": "Fare",
   "inputPen": "Kalem",
   "pairingTitle": "Cihaz Eşleştirme",
@@ -117,5 +117,6 @@
   "pairHostRejectedBody": "Bilgisayar bu cihazı reddetti.",
   "pairTooManyBody": "Çok fazla yanlış kod girildi. Bilgisayarda eşleştirme bir dakikalığına kapandı; sonra tekrar deneyin.",
   "pairTimeoutBody": "Eşleştirme süresi doldu. Tekrar deneyin ve kodu iki dakika içinde girin.",
-  "pairCooldownBody": "Çok fazla yanlış kod nedeniyle bilgisayarda eşleştirme geçici olarak kapalı. Bir dakika sonra tekrar deneyin."
+  "pairCooldownBody": "Çok fazla yanlış kod nedeniyle bilgisayarda eşleştirme geçici olarak kapalı. Bir dakika sonra tekrar deneyin.",
+  "videoWaiting": "Host ekranı bekleniyor…"
 }

@@ -79,6 +79,20 @@ enum SessionEnd {
 abstract interface class HostSession {
   String get hostName;
 
+  /// Latest stream description, or null while the host has sent none.
+  DisplayConfigMessage? get displayConfig;
+
+  /// Each DisplayConfig as it arrives (the first may already have arrived;
+  /// read [displayConfig] for it).
+  Stream<DisplayConfigMessage> get displayConfigs;
+
+  /// Encoded pictures. Frames that arrive while nobody listens are dropped;
+  /// call [requestKeyFrame] after subscribing.
+  Stream<VideoFrameMessage> get videoFrames;
+
+  /// Asks the host to make the next frame a key frame.
+  void requestKeyFrame();
+
   /// Round-trip time of each answered Ping.
   Stream<Duration> get latency;
 
@@ -127,6 +141,8 @@ class HostConnection implements HostSession {
   final WebSocketChannel _channel;
   final Duration _pingInterval;
   final _latency = StreamController<Duration>.broadcast();
+  final _displayConfigs = StreamController<DisplayConfigMessage>.broadcast();
+  final _videoFrames = StreamController<VideoFrameMessage>.broadcast();
   final _closed = Completer<SessionEnd>();
   final _helloAck = Completer<HelloAckMessage>();
   final _authResults = StreamController<AuthResultMessage>();
@@ -142,6 +158,22 @@ class HostConnection implements HostSession {
 
   @override
   Stream<Duration> get latency => _latency.stream;
+
+  @override
+  DisplayConfigMessage? displayConfig;
+
+  @override
+  Stream<DisplayConfigMessage> get displayConfigs => _displayConfigs.stream;
+
+  @override
+  Stream<VideoFrameMessage> get videoFrames => _videoFrames.stream;
+
+  @override
+  void requestKeyFrame() {
+    if (!_closed.isCompleted) {
+      _send(MessageType.keyFrameRequest, const []);
+    }
+  }
 
   @override
   Future<SessionEnd> get closed => _closed.future;
@@ -289,6 +321,10 @@ class HostConnection implements HostSession {
         case _Stage.auth:
           if (frame.type == MessageType.authResult) {
             _authResults.add(MessageCodec.decodeAuthResult(frame.payload));
+          } else if (frame.type == MessageType.displayConfig) {
+            // Sent right after AuthResult ok, possibly before this side
+            // switched to the session stage.
+            _onDisplayConfig(frame.payload);
           }
         // Anything else before the session opens is ignored.
         case _Stage.session:
@@ -301,6 +337,10 @@ class HostConnection implements HostSession {
               _onPong(frame.payload);
             case MessageType.goodbye:
               _shutDown(SessionEnd.hostEnded);
+            case MessageType.displayConfig:
+              _onDisplayConfig(frame.payload);
+            case MessageType.videoFrame:
+              _videoFrames.add(MessageCodec.decodeVideoFrame(frame.payload));
             default:
               // Unknown or not-yet-handled types are ignored (forward compatibility).
               break;
@@ -310,6 +350,12 @@ class HostConnection implements HostSession {
       _fail(e);
       _shutDown(SessionEnd.protocolError);
     }
+  }
+
+  void _onDisplayConfig(Uint8List payload) {
+    final config = MessageCodec.decodeDisplayConfig(payload);
+    displayConfig = config;
+    _displayConfigs.add(config);
   }
 
   void _startPinging() {
@@ -359,6 +405,8 @@ class HostConnection implements HostSession {
     // Closing can fail or hang if the socket never opened; nothing to do then.
     unawaited(_channel.sink.close().catchError((Object _) {}));
     unawaited(_latency.close());
+    unawaited(_displayConfigs.close());
+    unawaited(_videoFrames.close());
   }
 }
 

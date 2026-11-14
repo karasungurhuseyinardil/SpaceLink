@@ -130,6 +130,7 @@ Which parts are live today:
 - The language choice is not saved; both apps start in the system language. Saving it needs a settings store, which does not exist yet.
 - The host UI has no automated tests (its project targets Windows and is not referenced by the test project). It was checked by running it.
 - Building the client on Windows needs Windows Developer Mode switched on (Flutter plugins use symlinks).
+- Android needs `CHANGE_WIFI_MULTICAST_STATE` for discovery; without it the `nsd` plugin refuses to browse. Found on a real device.
 - The host needs an inbound Windows Firewall allowance for its port; Windows asks on first run.
 - The `CapturedFrame` shape (CPU BGRA buffer) is provisional. Milestone 2 will likely need a GPU texture path to avoid a readback; the interface may change then.
 - iOS builds need a Mac. The `client/ios` folder is generated but unverified.

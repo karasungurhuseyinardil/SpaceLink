@@ -12,19 +12,20 @@ Acceptance:
 - Client builds for Windows, web, and Android
 - Host and Windows client launch and show the placeholder screen
 
-## 1. Protocol, discovery, handshake — done on Windows, Android device check open
+## 1. Protocol, discovery, handshake — done
 
 Host listens on WebSocket and advertises over mDNS; Android and Windows clients find it, connect, and complete `Hello` / `HelloAck`.
 
 Acceptance:
 - [x] Message envelope and payloads specified in `PROTOCOL.md`, with round-trip codec tests in C# and Dart using shared byte fixtures
-- [x] Client lists hosts found on the network and can connect by manual address. Verified with the Windows client: the host appeared in the list and connecting from the list worked. Manual address verified from a browser
+- [x] Client lists hosts found on the network and can connect by manual address
 - [x] Version mismatch is rejected with a clear message on both sides
 - [x] Ping/Pong latency shown on both sides
 
-Still to verify:
-- Android discovery. On a Galaxy S10+ (Android 12) the app installs, starts browsing, and connects by address (checked over a USB port forward); the phone and the PC were not on the same network, so the host could not appear in its list.
-- A client on a different machine from the host. All checks so far ran on one PC, so Windows Firewall has not been in the path.
+Verified on real targets:
+- Windows client on the host PC: host listed by discovery, connected from the list.
+- Android client on a Galaxy S10+ (Android 12) over home Wi-Fi: host listed by discovery, connected from the list; the host showed the phone at its Wi-Fi address with about 50 ms latency (weak signal, RSSI -73 dBm). This also passed through Windows Firewall from a second device.
+- Manual address from a browser and from the Android app.
 
 ## 2. Mirror streaming
 

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,12 +11,16 @@ public partial class MainWindow : Window
 {
     private readonly HostState _state = new();
     private readonly Dictionary<string, (UserControl Page, string TitleKey, RadioButton Nav)> _pages;
+    private readonly TrayIcon _tray;
     private bool _closing;
+    private bool _exitRequested;
 
     public MainWindow(string? initialPage = null)
     {
         InitializeComponent();
         DataContext = _state;
+
+        _tray = new TrayIcon(ShowFromTray, ExitApplication);
 
         _pages = new()
         {
@@ -25,6 +29,7 @@ public partial class MainWindow : Window
             ["devices"] = (new DevicesPage(), "S.Title.Devices", NavDevices),
             ["connections"] = (new ConnectionsPage(), "S.Title.Connections", NavConnections),
             ["settings"] = (new SettingsPage(), "S.Title.Settings", NavSettings),
+            ["help"] = (new HelpPage(), "S.Title.Help", NavHelp),
         };
 
         Navigate(initialPage is not null && _pages.ContainsKey(initialPage) ? initialPage : "overview");
@@ -33,6 +38,11 @@ public partial class MainWindow : Window
         _state.PairingRequested += () =>
         {
             Navigate("connections");
+            if (!IsVisible)
+            {
+                ShowFromTray();
+            }
+
             if (WindowState == WindowState.Minimized)
             {
                 WindowState = WindowState.Normal;
@@ -80,6 +90,43 @@ public partial class MainWindow : Window
 
     private void OnConnectClick(object sender, RoutedEventArgs e) => Navigate("connections");
 
+    /// <summary>Runs the server without showing the window (start-up with Windows).</summary>
+    public void StartInBackground()
+    {
+        // The window must exist for the server to start (Loaded); show it hidden.
+        ShowInTaskbar = false;
+        WindowState = WindowState.Minimized;
+        Show();
+        if (_state.MinimizeToTray)
+        {
+            Hide();
+            _tray.Show();
+        }
+        else
+        {
+            ShowInTaskbar = true;
+        }
+    }
+
+    private void ShowFromTray()
+    {
+        _tray.Hide();
+        ShowInTaskbar = true;
+        Show();
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
+    }
+
+    private void ExitApplication()
+    {
+        _exitRequested = true;
+        Close();
+    }
+
     private async void OnClosing(object? sender, CancelEventArgs e)
     {
         if (_closing)
@@ -87,10 +134,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Closing the window keeps the server running in the notification area.
+        if (!_exitRequested && _state.MinimizeToTray)
+        {
+            e.Cancel = true;
+            Hide();
+            _tray.Show();
+            return;
+        }
+
         // Hold the window open until the mDNS registration is withdrawn.
         e.Cancel = true;
         _closing = true;
         await _state.DisposeAsync();
+        _tray.Dispose();
         Close();
     }
 }

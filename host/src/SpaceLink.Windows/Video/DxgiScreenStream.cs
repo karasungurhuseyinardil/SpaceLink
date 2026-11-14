@@ -22,7 +22,9 @@ public sealed class DxgiScreenStreamSource : IScreenStreamSource
                 Height: bounds.Bottom - bounds.Top,
                 RefreshRateHz: 0,
                 IsPrimary: bounds.Left == 0 && bounds.Top == 0,
-                IsVirtual: false));
+                IsVirtual: false,
+                Left: bounds.Left,
+                Top: bounds.Top));
             return false;
         });
         return displays;

@@ -289,6 +289,60 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Selectable card (a RadioButton), for presets. -->
+    <Style x:Key="ChoiceCard" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Root" Background="{StaticResource Lowest}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="8" Padding="16">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Low}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Primary}" />
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource High}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Secondary}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- On/off switch (a CheckBox). -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Width="44" Height="24">
+                        <Border x:Name="Track" CornerRadius="12" Background="{StaticResource High}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" />
+                        <Ellipse x:Name="Knob" Width="16" Height="16" Fill="{StaticResource Outline}" HorizontalAlignment="Left" Margin="4,0" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource Primary}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Primary}" />
+                            <Setter TargetName="Knob" Property="Fill" Value="{StaticResource OnPrimary}" />
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Secondary}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="{StaticResource High}" />
         <Setter Property="Foreground" Value="{StaticResource OnSurface}" />

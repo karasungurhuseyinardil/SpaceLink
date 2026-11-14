@@ -32,14 +32,12 @@
             <Border Style="{StaticResource Card}" Margin="8,0">
                 <StackPanel>
                     <DockPanel>
-                        <ContentControl DockPanel.Dock="Right" Style="{StaticResource SoonBadge}" />
-                        <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dash.VirtualDisplays}" />
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE7F4;" Foreground="{StaticResource Primary}" />
+                        <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dash.Displays}" />
                     </DockPanel>
-                    <StackPanel Style="{StaticResource Unavailable}">
-                        <TextBlock Style="{StaticResource MonoValue}" FontSize="34" Text="—" Margin="0,14,0,10" />
-                        <Border Style="{StaticResource Divider}" Margin="0,0,0,10" />
-                        <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dash.NotAvailable}" />
-                    </StackPanel>
+                    <TextBlock Style="{StaticResource MonoValue}" FontSize="34" Text="{Binding DisplayCount}" Margin="0,14,0,10" />
+                    <Border Style="{StaticResource Divider}" Margin="0,0,0,10" />
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding StreamedDisplayText}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="8,0">
@@ -78,32 +76,58 @@
             </Border>
         </UniformGrid>
 
-        <!-- Virtual monitor layout: not built -->
+        <!-- Monitor layout, as arranged in Windows display settings -->
         <Border Style="{StaticResource Card}" Margin="0,0,0,20">
             <StackPanel>
                 <DockPanel Margin="0,0,0,16">
-                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource SoonBadge}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnIdentifyClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7B3;" FontSize="13" Margin="0,0,8,0" />
+                            <TextBlock Text="{DynamicResource S.Disp.Identify}" FontWeight="Medium" />
+                        </StackPanel>
+                    </Button>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Foreground="{StaticResource Primary}" FontSize="18" Margin="0,0,10,0" />
                         <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Dash.Layout}" />
                     </StackPanel>
                 </DockPanel>
-                <Border Style="{StaticResource Well}" Height="150">
-                    <Border Style="{StaticResource Unavailable}" Width="190" Height="96" CornerRadius="8"
-                            BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border.BorderBrush>
-                            <VisualBrush>
-                                <VisualBrush.Visual>
-                                    <Rectangle Width="190" Height="96" RadiusX="8" RadiusY="8" StrokeDashArray="4 4"
-                                               Stroke="{StaticResource Outline}" StrokeThickness="1" />
-                                </VisualBrush.Visual>
-                            </VisualBrush>
-                        </Border.BorderBrush>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" HorizontalAlignment="Center" FontSize="18" />
-                            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dash.AddVirtual}" HorizontalAlignment="Center" Margin="0,8,0,0" />
-                        </StackPanel>
-                    </Border>
+                <Border Style="{StaticResource Well}" Padding="16">
+                    <ItemsControl ItemsSource="{Binding Displays}" Height="170" Width="600" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Monitor" Width="{Binding Width}" Height="{Binding Height}" CornerRadius="8"
+                                        Background="{StaticResource Low}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Padding="10,8">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border x:Name="Tag" Background="{StaticResource High}" CornerRadius="3" Padding="6,2">
+                                                <TextBlock x:Name="TagText" Style="{StaticResource Label}" Text="{Binding Number}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource MonoValue}" FontSize="15" Text="{Binding Resolution}" Margin="0,8,0,0" TextWrapping="NoWrap" />
+                                        <TextBlock Style="{StaticResource LabelSm}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsStreamed}" Value="True">
+                                        <Setter TargetName="Monitor" Property="BorderBrush" Value="{StaticResource Primary}" />
+                                        <Setter TargetName="Tag" Property="Background" Value="{StaticResource Primary}" />
+                                        <Setter TargetName="TagText" Property="Foreground" Value="{StaticResource OnPrimary}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Border>
             </StackPanel>
         </Border>

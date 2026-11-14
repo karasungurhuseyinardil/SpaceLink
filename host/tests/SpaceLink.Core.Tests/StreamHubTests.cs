@@ -89,6 +89,56 @@ public class StreamHubTests
     }
 
     [Fact]
+    public async Task Reconfigure_ReplacesTheStream_AndViewersFollow()
+    {
+        var source = new FakeScreenSource();
+        await using var hub = new StreamHub(source, StreamSettings.Default);
+        await using var subscription = await hub.SubscribeAsync(CancellationToken.None);
+        var first = source.Opened.Single();
+        first.Push(isKey: true);
+        await ReadAsync(subscription);
+
+        await hub.ReconfigureAsync(new StreamSettings(640, 360, 60, 4000), "second");
+
+        Assert.Equal(2, source.Opened.Count);
+        Assert.True(first.Disposed);
+        var second = source.Opened[1];
+        Assert.Equal("second", second.Display.Id);
+        Assert.Equal("Second display", hub.DisplayName);
+        Assert.Equal(1, subscription.FormatVersion);
+        Assert.Equal((640, 360, 60), (subscription.Format.Width, subscription.Format.Height, subscription.Format.FramesPerSecond));
+
+        second.Push(isKey: false); // must wait for the new stream's key frame
+        second.Push(isKey: true);
+        Assert.True((await ReadAsync(subscription)).IsKeyFrame);
+    }
+
+    [Fact]
+    public async Task Reconfigure_WithoutViewers_OnlyStoresTheChoice()
+    {
+        var source = new FakeScreenSource();
+        await using var hub = new StreamHub(source, StreamSettings.Default);
+
+        await hub.ReconfigureAsync(new StreamSettings(640, 360, 30, 4000), "second");
+        Assert.Empty(source.Opened);
+
+        await using var subscription = await hub.SubscribeAsync(CancellationToken.None);
+        Assert.Equal("second", source.Opened.Single().Display.Id);
+        Assert.Equal(640, subscription.Format.Width);
+    }
+
+    [Fact]
+    public async Task UnknownDisplay_FallsBackToThePrimaryOne()
+    {
+        var source = new FakeScreenSource();
+        await using var hub = new StreamHub(source, StreamSettings.Default, displayId: "unplugged");
+
+        await using var subscription = await hub.SubscribeAsync(CancellationToken.None);
+
+        Assert.Equal("fake", source.Opened.Single().Display.Id);
+    }
+
+    [Fact]
     public async Task OpenFailure_IsThrownToTheSubscriber()
     {
         var source = new FakeScreenSource { Fail = true };
@@ -122,7 +172,11 @@ internal sealed class FakeScreenSource : IScreenStreamSource
 
     public bool Fail { get; init; }
 
-    public IReadOnlyList<DisplayInfo> GetDisplays() => [new("fake", "Fake display", 1920, 1080, 60, IsPrimary: true, IsVirtual: false)];
+    public IReadOnlyList<DisplayInfo> GetDisplays() =>
+    [
+        new("fake", "Fake display", 1920, 1080, 60, IsPrimary: true, IsVirtual: false),
+        new("second", "Second display", 1280, 1024, 60, IsPrimary: false, IsVirtual: false, Left: 1920),
+    ];
 
     public IScreenStream Open(DisplayInfo display, StreamSettings settings)
     {
@@ -131,7 +185,9 @@ internal sealed class FakeScreenSource : IScreenStreamSource
             throw new InvalidOperationException("No GPU");
         }
 
-        var stream = new FakeScreenStream();
+        // Fake format: at most 1280 x 720, so default settings give 1280 x 720.
+        var stream = new FakeScreenStream(display, new VideoStreamFormat(
+            "h264", Math.Min(settings.MaxWidth, 1280), Math.Min(settings.MaxHeight, 720), settings.FramesPerSecond, 6000));
         lock (Opened)
         {
             Opened.Add(stream);
@@ -141,13 +197,15 @@ internal sealed class FakeScreenSource : IScreenStreamSource
     }
 }
 
-internal sealed class FakeScreenStream : IScreenStream
+internal sealed class FakeScreenStream(DisplayInfo display, VideoStreamFormat format) : IScreenStream
 {
+    public DisplayInfo Display { get; } = display;
+
     private readonly Channel<EncodedFrame> _frames = Channel.CreateUnbounded<EncodedFrame>();
     private int _keyFrameRequests;
     private long _time;
 
-    public VideoStreamFormat Format { get; } = new("h264", 1280, 720, 30, 6000);
+    public VideoStreamFormat Format { get; } = format;
 
     public string EncoderName => "Fake encoder";
 

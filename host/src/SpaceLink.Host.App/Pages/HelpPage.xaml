@@ -1,0 +1,41 @@
+<UserControl x:Class="SpaceLink.Host.App.Pages.HelpPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- How to use SpaceLink, from the host's side. -->
+    <StackPanel MaxWidth="960" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource HeadlineLg}" Text="{DynamicResource S.Help.Heading}" />
+        <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Help.Sub}" Margin="0,6,0,20" />
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Help.ConnectTitle}" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Connect1}" Margin="0,0,0,6" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Connect2}" Margin="0,0,0,6" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Connect3}" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Help.PairTitle}" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Pair}" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Help.UsbTitle}" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Usb}" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Help.TroubleTitle}" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Trouble1}" Margin="0,0,0,6" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Trouble2}" Margin="0,0,0,6" />
+                <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Help.Trouble3}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

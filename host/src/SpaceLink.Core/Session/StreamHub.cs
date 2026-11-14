@@ -8,11 +8,15 @@ namespace SpaceLink.Core.Session;
 /// own bounded queue; a client that falls behind skips ahead to the next key
 /// frame instead of slowing the others down.
 /// </summary>
-public sealed class StreamHub(IScreenStreamSource source, StreamSettings settings) : IAsyncDisposable
+public sealed class StreamHub(IScreenStreamSource source, StreamSettings settings, string? displayId = null) : IAsyncDisposable
 {
     private const int QueueLength = 30;
 
     private readonly Lock _gate = new();
+    // Serialises opening, replacing and stopping the capture.
+    private readonly SemaphoreSlim _gateAsync = new(1, 1);
+    private StreamSettings _settings = settings;
+    private string? _displayId = displayId;
     private readonly List<Subscription> _subscribers = [];
     private IScreenStream? _stream;
     private CancellationTokenSource? _pumpStop;
@@ -27,67 +31,101 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
     /// <summary>Name of the display being streamed; empty when none is.</summary>
     public string DisplayName { get; private set; } = string.Empty;
 
+    /// <summary>Settings used for the next (or running) stream.</summary>
+    public StreamSettings Settings => _settings;
+
+    /// <summary>Display to stream; null for the primary display.</summary>
+    public string? DisplayId => _displayId;
+
+    /// <summary>The displays this host can stream.</summary>
+    public IReadOnlyList<DisplayInfo> GetDisplays() => source.GetDisplays();
+
+    /// <summary>
+    /// Changes what is streamed. A running stream is replaced: viewers stay
+    /// subscribed, get the new format, and continue from the new stream's first
+    /// key frame. The old capture is closed before the new one opens (Windows
+    /// allows one duplication of a display per process). If the new settings
+    /// cannot be opened, the previous ones are restored and the error thrown.
+    /// </summary>
+    public async Task ReconfigureAsync(StreamSettings newSettings, string? newDisplayId)
+    {
+        await _gateAsync.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var (previousSettings, previousDisplay) = (_settings, _displayId);
+            (_settings, _displayId) = (newSettings, newDisplayId);
+            if (!await StopStreamAsync().ConfigureAwait(false))
+            {
+                return; // Nothing was running; the choice applies to the next stream.
+            }
+
+            IScreenStream replacement;
+            string name;
+            try
+            {
+                (replacement, name) = await Task.Run(() => OpenStream(newSettings, newDisplayId)).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                (_settings, _displayId) = (previousSettings, previousDisplay);
+                try
+                {
+                    (replacement, name) = await Task.Run(() => OpenStream(previousSettings, previousDisplay)).ConfigureAwait(false);
+                }
+                catch (Exception restoreFailure)
+                {
+                    FailSubscribers(restoreFailure);
+                    throw;
+                }
+
+                StartStream(replacement, name, reformat: true);
+                throw;
+            }
+
+            StartStream(replacement, name, reformat: true);
+        }
+        finally
+        {
+            _gateAsync.Release();
+        }
+    }
+
     /// <summary>
     /// Joins the stream, starting it if needed. The first frame the subscriber
     /// receives is a key frame. Throws when the screen cannot be captured.
     /// </summary>
     public async Task<Subscription> SubscribeAsync(CancellationToken cancellationToken)
     {
-        IScreenStream? stream;
-        lock (_gate)
+        await _gateAsync.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            stream = _stream;
-        }
-
-        if (stream is null)
-        {
-            // Opening creates DirectX and Media Foundation objects; keep it off the caller's thread.
-            var opened = await Task.Run(OpenPrimary, cancellationToken).ConfigureAwait(false);
-            var lostRace = false;
+            IScreenStream? stream;
             lock (_gate)
             {
-                if (_stream is null)
-                {
-                    var stop = new CancellationTokenSource();
-                    _stream = opened;
-                    _pumpStop = stop;
-                    _pump = Task.Run(() => PumpAsync(opened, stop.Token), CancellationToken.None);
-                    stream = opened;
-                }
-                else
-                {
-                    stream = _stream;
-                    lostRace = true;
-                }
+                stream = _stream;
             }
 
-            if (lostRace)
+            if (stream is null)
             {
-                await opened.DisposeAsync().ConfigureAwait(false); // Another subscriber opened it first.
+                // Opening creates DirectX and Media Foundation objects; keep it off the caller's thread.
+                var (opened, name) = await Task.Run(() => OpenStream(_settings, _displayId), cancellationToken).ConfigureAwait(false);
+                StartStream(opened, name, reformat: false);
+                stream = opened;
             }
-        }
 
-        Subscription? subscription = new(this, stream.Format);
-        lock (_gate)
-        {
-            if (!ReferenceEquals(_stream, stream))
-            {
-                // The last subscriber left and stopped the stream meanwhile: start over.
-                subscription = null;
-            }
-            else
+            var subscription = new Subscription(this, stream.Format);
+            lock (_gate)
             {
                 _subscribers.Add(subscription);
             }
-        }
 
-        if (subscription is null)
+            stream.RequestKeyFrame();
+            return subscription;
+        }
+        finally
         {
-            return await SubscribeAsync(cancellationToken).ConfigureAwait(false);
+            _gateAsync.Release();
         }
-
-        stream.RequestKeyFrame();
-        return subscription;
     }
 
     public async ValueTask DisposeAsync()
@@ -106,14 +144,15 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
         await StopIfIdleAsync().ConfigureAwait(false);
     }
 
-    private IScreenStream OpenPrimary()
+    /// <summary>Opens the chosen display, or the primary one when it is gone.</summary>
+    private (IScreenStream Stream, string DisplayName) OpenStream(StreamSettings streamSettings, string? id)
     {
         var displays = source.GetDisplays();
-        var display = displays.FirstOrDefault(d => d.IsPrimary) ?? displays.FirstOrDefault()
+        var display = displays.FirstOrDefault(d => d.Id == id)
+            ?? displays.FirstOrDefault(d => d.IsPrimary)
+            ?? displays.FirstOrDefault()
             ?? throw new InvalidOperationException("No display is attached to the desktop.");
-        var stream = source.Open(display, settings);
-        DisplayName = display.Name;
-        return stream;
+        return (source.Open(display, streamSettings), display.Name);
     }
 
     private void RequestKeyFrame() => _stream?.RequestKeyFrame();
@@ -128,6 +167,12 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
                 Subscription[] targets;
                 lock (_gate)
                 {
+                    // A replaced stream may still deliver a frame or two; drop them.
+                    if (!ReferenceEquals(_stream, stream))
+                    {
+                        continue;
+                    }
+
                     targets = [.. _subscribers];
                 }
 
@@ -174,24 +219,83 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
 
     private async Task StopIfIdleAsync()
     {
+        await _gateAsync.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            lock (_gate)
+            {
+                if (_subscribers.Count > 0)
+                {
+                    return;
+                }
+            }
+
+            await StopStreamAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gateAsync.Release();
+        }
+    }
+
+    /// <summary>Stops the running capture, if any. Call holding the async gate. True when one was running.</summary>
+    private async Task<bool> StopStreamAsync()
+    {
         IScreenStream? stream;
         CancellationTokenSource? stop;
         Task? pump;
         lock (_gate)
         {
-            if (_subscribers.Count > 0 || _stream is null)
-            {
-                return;
-            }
-
             (stream, stop, pump) = (_stream, _pumpStop, _pump);
             (_stream, _pumpStop, _pump) = (null, null, null);
+        }
+
+        if (stream is null)
+        {
+            return false;
         }
 
         await stop!.CancelAsync().ConfigureAwait(false);
         await pump!.ConfigureAwait(false);
         await stream.DisposeAsync().ConfigureAwait(false);
         stop.Dispose();
+        return true;
+    }
+
+    /// <summary>Makes <paramref name="stream"/> the running capture. Call holding the async gate.</summary>
+    private void StartStream(IScreenStream stream, string displayName, bool reformat)
+    {
+        var stop = new CancellationTokenSource();
+        lock (_gate)
+        {
+            _stream = stream;
+            _pumpStop = stop;
+            _pump = Task.Run(() => PumpAsync(stream, stop.Token), CancellationToken.None);
+            DisplayName = displayName;
+            if (reformat)
+            {
+                foreach (var subscriber in _subscribers)
+                {
+                    subscriber.Reformat(stream.Format);
+                }
+            }
+        }
+
+        // A new encoder starts with a key frame; no request needed.
+    }
+
+    private void FailSubscribers(Exception error)
+    {
+        Subscription[] targets;
+        lock (_gate)
+        {
+            targets = [.. _subscribers];
+        }
+
+        foreach (var target in targets)
+        {
+            target.Complete(error);
+        }
     }
 
     /// <summary>One client's view of the stream.</summary>
@@ -212,13 +316,19 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
         private bool _waitingForKeyFrame = true;
         private int _disposed;
 
+        private int _formatVersion;
+
         internal Subscription(StreamHub hub, VideoStreamFormat format)
         {
             _hub = hub;
             Format = format;
         }
 
-        public VideoStreamFormat Format { get; }
+        /// <summary>Current format; changes when the host reconfigures the stream.</summary>
+        public VideoStreamFormat Format { get; private set; }
+
+        /// <summary>Incremented on every format change, so a sender knows to announce it.</summary>
+        public int FormatVersion => Volatile.Read(ref _formatVersion);
 
         /// <summary>Frames dropped because this client fell behind.</summary>
         public int Dropped { get; private set; }
@@ -265,5 +375,17 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
         }
 
         internal void Complete(Exception error) => _queue.Writer.TryComplete(error);
+
+        /// <summary>The stream was replaced: queued frames belong to the old one.</summary>
+        internal void Reformat(VideoStreamFormat format)
+        {
+            while (_queue.Reader.TryRead(out _))
+            {
+            }
+
+            Format = format;
+            _waitingForKeyFrame = true;
+            Interlocked.Increment(ref _formatVersion);
+        }
     }
 }

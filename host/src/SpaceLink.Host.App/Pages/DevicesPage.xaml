@@ -51,17 +51,16 @@
                                                 <TextBlock Style="{StaticResource MonoValue}" Text="{Binding Screen}" Margin="0,4,0,0" />
                                             </StackPanel>
                                         </Border>
-                                        <!-- No stream yet: nothing to measure. -->
-                                        <Border Style="{StaticResource Well}" Margin="4,0" Opacity="0.45">
+                                        <Border Style="{StaticResource Well}" Margin="4,0">
                                             <StackPanel>
                                                 <TextBlock Style="{StaticResource LabelSm}" Text="{DynamicResource S.Dev.FrameRate}" />
-                                                <TextBlock Style="{StaticResource MonoValue}" Text="—" Margin="0,4,0,0" />
+                                                <TextBlock Style="{StaticResource MonoValue}" Foreground="{StaticResource Secondary}" Text="{Binding Fps}" Margin="0,4,0,0" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Style="{StaticResource Well}" Margin="4,0" Opacity="0.45">
+                                        <Border Style="{StaticResource Well}" Margin="4,0">
                                             <StackPanel>
                                                 <TextBlock Style="{StaticResource LabelSm}" Text="{DynamicResource S.Dev.Bitrate}" />
-                                                <TextBlock Style="{StaticResource MonoValue}" Text="—" Margin="0,4,0,0" />
+                                                <TextBlock Style="{StaticResource MonoValue}" Text="{Binding Mbps}" Margin="0,4,0,0" />
                                             </StackPanel>
                                         </Border>
                                     </UniformGrid>
@@ -182,37 +181,10 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Everything below needs input forwarding, virtual displays or pairing. -->
-                    <DockPanel Margin="0,0,0,8">
-                        <ContentControl DockPanel.Dock="Right" Style="{StaticResource SoonBadge}" />
-                        <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Permissions}" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <StackPanel Style="{StaticResource Unavailable}">
-                        <Border Style="{StaticResource Well}" Padding="12" Margin="0,0,0,16">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,12">
-                                    <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="3" BorderBrush="{StaticResource Outline}" BorderThickness="1" />
-                                    <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Touch}" />
-                                </DockPanel>
-                                <DockPanel Margin="0,0,0,12">
-                                    <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="3" BorderBrush="{StaticResource Outline}" BorderThickness="1" />
-                                    <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Pen}" />
-                                </DockPanel>
-                                <DockPanel>
-                                    <Border DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="3" BorderBrush="{StaticResource Outline}" BorderThickness="1" />
-                                    <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Keyboard}" />
-                                </DockPanel>
-                            </StackPanel>
-                        </Border>
-                        <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Assignment}" Margin="0,0,0,8" />
-                        <Border Style="{StaticResource FieldBox}" Margin="0,0,0,16">
-                            <TextBlock Style="{StaticResource MonoValue}" Text="—" VerticalAlignment="Center" />
-                        </Border>
-                        <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Security}" Margin="0,0,0,8" />
-                        <Border Style="{StaticResource FieldBox}" Margin="0,0,0,8">
-                            <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Trust}" VerticalAlignment="Center" />
-                        </Border>
-                    </StackPanel>
+                    <TextBlock Style="{StaticResource LabelSm}" FontSize="11" Text="{DynamicResource S.Dev.Assignment}" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource FieldBox}" Margin="0,0,0,16">
+                        <TextBlock Style="{StaticResource MonoValue}" Text="{Binding DataContext.StreamedDisplayText, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" />
+                    </Border>
 
                     <Border Background="{StaticResource ErrorSurface}" BorderBrush="#66FFB4AB" BorderThickness="1" CornerRadius="4" Padding="14" Margin="0,8,0,0"
                             Visibility="{Binding HasSelection, Converter={StaticResource Visible}}">

@@ -26,7 +26,22 @@ public sealed record ClientRow(
     string Address,
     string Screen,
     string Latency,
-    string ConnectedAt);
+    string ConnectedAt,
+    string Fps,
+    string Mbps);
+
+/// <summary>One monitor, placed on the layout preview.</summary>
+public sealed record DisplayRow(
+    string Id,
+    string Number,
+    string Name,
+    string Resolution,
+    double X,
+    double Y,
+    double Width,
+    double Height,
+    bool IsPrimary,
+    bool IsStreamed);
 
 /// <summary>One client waiting to pair.</summary>
 public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt);
@@ -59,6 +74,9 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     private string? _startError;
     private bool _started;
     private Guid? _selectedId;
+    private readonly Dictionary<Guid, (long Frames, long Bytes)> _lastCounters = [];
+    private readonly Dictionary<Guid, (double Fps, double Mbps)> _rates = [];
+    private (FirewallState State, bool PublicNetwork) _firewall = (FirewallState.Unknown, false);
     private long _lastFramesSent;
     private long _lastBytesSent;
     private DateTime _lastSample = DateTime.UtcNow;
@@ -107,12 +125,28 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         }, _dispatcher);
         _clock.Stop();
         Loc.Changed += RefreshAll;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => _dispatcher.BeginInvoke(RefreshDisplays);
+
+        AddFirewallRuleCommand = new RelayCommand(_ => AddFirewallRule());
+        StreamDisplayCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is string id)
+            {
+                Settings.DisplayId = id;
+                ApplyStreamSettings();
+            }
+        });
+        IdentifyCommand = new RelayCommand(_ => IdentifyRequested?.Invoke());
+        CheckFirewallCommand = new RelayCommand(_ => CheckFirewall());
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Raised on the UI thread when a new client asks to pair.</summary>
     public event Action? PairingRequested;
+
+    /// <summary>Raised when the user asks to show monitor numbers on the monitors.</summary>
+    public event Action? IdentifyRequested;
 
     public ObservableCollection<ClientRow> Clients { get; } = [];
 
@@ -131,6 +165,91 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     public ICommand RejectCommand { get; }
 
     public ICommand ForgetCommand { get; }
+
+    public ICommand AddFirewallRuleCommand { get; }
+
+    public ICommand CheckFirewallCommand { get; }
+
+    public HostSettings Settings { get; } = HostSettings.Load();
+
+    public ObservableCollection<DisplayRow> Displays { get; } = [];
+
+    public int DisplayCount => Displays.Count;
+
+    /// <summary>Monitor being streamed, or the one that will be when a client connects.</summary>
+    public string StreamedDisplayText => Displays.FirstOrDefault(d => d.IsStreamed) is { } d ? $"{d.Number} · {d.Resolution}" : Placeholder;
+
+    public bool StartWithWindows
+    {
+        get => Autostart.IsEnabled;
+        set
+        {
+            Autostart.Set(value);
+            Raise(nameof(StartWithWindows));
+        }
+    }
+
+    public bool MinimizeToTray
+    {
+        get => Settings.MinimizeToTray;
+        set
+        {
+            Settings.MinimizeToTray = value;
+            Settings.Save();
+            Raise(nameof(MinimizeToTray));
+        }
+    }
+
+    public string FirewallText => _firewall.State switch
+    {
+        FirewallState.Allowed when _firewall.PublicNetwork => Loc.Get("S.Fw.AllowedPublic"),
+        FirewallState.Allowed => Loc.Get("S.Fw.Allowed"),
+        FirewallState.FirewallOff => Loc.Get("S.Fw.Off"),
+        FirewallState.Blocked when _firewall.PublicNetwork => Loc.Get("S.Fw.BlockedPublic"),
+        FirewallState.Blocked => Loc.Get("S.Fw.Blocked"),
+        _ => Loc.Get("S.Fw.Unknown"),
+    };
+
+    public bool FirewallOk => _firewall.State is FirewallState.Allowed or FirewallState.FirewallOff;
+
+    public bool FirewallNeedsRule => _firewall.State == FirewallState.Blocked;
+
+    public ICommand StreamDisplayCommand { get; }
+
+    public ICommand IdentifyCommand { get; }
+
+    public string StreamQuality
+    {
+        get => Settings.Quality;
+        set
+        {
+            Settings.Quality = value;
+            ApplyStreamSettings();
+        }
+    }
+
+    public string StreamResolution
+    {
+        get => Settings.Resolution;
+        set
+        {
+            Settings.Resolution = value;
+            ApplyStreamSettings();
+        }
+    }
+
+    /// <summary>What the chosen settings ask for, e.g. "1920×1080 max · 30 FPS · 12 Mbps".</summary>
+    public string StreamTargetText
+    {
+        get
+        {
+            var s = Settings.ToStreamSettings();
+            return Loc.Format("S.Stream.Target", $"{s.MaxWidth}×{s.MaxHeight}", s.FramesPerSecond, (s.BitrateKbps / 1000.0).ToString("0.#", CultureInfo.CurrentCulture));
+        }
+    }
+
+    /// <summary>Error from the last attempt to apply settings; empty when none.</summary>
+    public string StreamApplyError { get; private set; } = string.Empty;
 
     public string HostName { get; } = Environment.MachineName;
 
@@ -231,7 +350,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
     public async Task StartAsync()
     {
-        var video = new StreamHub(new DxgiScreenStreamSource(), StreamSettings.Default);
+        var video = new StreamHub(new DxgiScreenStreamSource(), Settings.ToStreamSettings(), Settings.DisplayId);
         var server = new HostServer(new WebSocketTransport(), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video);
         server.Activity += activity => _dispatcher.BeginInvoke(() => AddActivity(activity));
         server.SessionsChanged += () => _dispatcher.BeginInvoke(RefreshClients);
@@ -251,6 +370,8 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         }
 
         _started = true;
+        RefreshDisplays();
+        CheckFirewall();
         RefreshAll();
     }
 
@@ -301,7 +422,9 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
                 session.RemoteEndpoint,
                 $"{session.ScreenWidth}×{session.ScreenHeight}",
                 session.Latency is { } latency ? FormatLatency(latency) : Placeholder,
-                session.ConnectedAt.ToString("T", CultureInfo.CurrentCulture)));
+                session.ConnectedAt.ToString("T", CultureInfo.CurrentCulture),
+                _rates.TryGetValue(session.Id, out var rate) ? $"{rate.Fps:0} FPS" : Placeholder,
+                _rates.TryGetValue(session.Id, out rate) ? $"{rate.Mbps.ToString("0.0", CultureInfo.CurrentCulture)} Mbps" : Placeholder));
         }
 
         var known = sessions.Where(s => s.Latency is not null).Select(s => s.Latency!.Value.TotalMilliseconds).ToList();
@@ -394,6 +517,26 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         var bytes = server.VideoBytesSent;
         var clients = Math.Max(Clients.Count, 1);
 
+        // Per session, for the device lists.
+        _rates.Clear();
+        foreach (var session in server.Sessions)
+        {
+            var counters = server.GetVideoCounters(session.Id);
+            var previous = _lastCounters.GetValueOrDefault(session.Id);
+            _rates[session.Id] = ((counters.Frames - previous.Frames) / seconds, (counters.Bytes - previous.Bytes) * 8 / seconds / 1_000_000);
+            _lastCounters[session.Id] = counters;
+        }
+
+        foreach (var gone in _lastCounters.Keys.Where(id => !_rates.ContainsKey(id)).ToList())
+        {
+            _lastCounters.Remove(gone);
+        }
+
+        if (Clients.Count > 0)
+        {
+            RefreshClients();
+        }
+
         // Per client: frames are sent once to each viewer.
         var fps = (frames - _lastFramesSent) / seconds / clients;
         var mbps = (bytes - _lastBytesSent) * 8 / seconds / 1_000_000 / clients;
@@ -403,6 +546,92 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         StreamFps = IsStreaming ? $"{fps:0} FPS" : Placeholder + " FPS";
         StreamMbps = IsStreaming ? $"{mbps.ToString("0.0", CultureInfo.CurrentCulture)} Mbps" : Placeholder + " Mbps";
         Raise(nameof(StreamFps), nameof(StreamMbps), nameof(IsStreaming), nameof(EncoderText), nameof(StreamFormatText));
+    }
+
+    /// <summary>Monitors from DXGI, scaled into a 600 x 160 preview keeping their arrangement.</summary>
+    private void RefreshDisplays()
+    {
+        IReadOnlyList<SpaceLink.Core.DisplayInfo> displays;
+        try
+        {
+            displays = new DxgiScreenStreamSource().GetDisplays();
+        }
+        catch (Exception e) when (e is SharpGen.Runtime.SharpGenException or InvalidOperationException)
+        {
+            displays = [];
+        }
+
+        Displays.Clear();
+        if (displays.Count > 0)
+        {
+            var left = displays.Min(d => d.Left);
+            var top = displays.Min(d => d.Top);
+            var right = displays.Max(d => d.Left + d.Width);
+            var bottom = displays.Max(d => d.Top + d.Height);
+            var scale = Math.Min(600.0 / (right - left), 160.0 / (bottom - top));
+            var offsetX = (600 - ((right - left) * scale)) / 2;
+            var streamed = displays.FirstOrDefault(d => d.Id == Settings.DisplayId) ?? displays.FirstOrDefault(d => d.IsPrimary);
+            var number = 1;
+            foreach (var display in displays.OrderBy(d => d.Left).ThenBy(d => d.Top))
+            {
+                Displays.Add(new DisplayRow(
+                    display.Id,
+                    Loc.Format("S.Disp.Number", number++),
+                    display.Name,
+                    $"{display.Width}×{display.Height}",
+                    offsetX + ((display.Left - left) * scale),
+                    (display.Top - top) * scale,
+                    Math.Max(display.Width * scale - 6, 40),
+                    Math.Max(display.Height * scale - 6, 30),
+                    display.IsPrimary,
+                    display == streamed));
+            }
+        }
+
+        Raise(nameof(DisplayCount), nameof(StreamedDisplayText), nameof(StreamTargetText));
+    }
+
+    /// <summary>Saves the stream choices and applies them; a running stream switches over.</summary>
+    private async void ApplyStreamSettings()
+    {
+        Settings.Save();
+        Raise(nameof(StreamQuality), nameof(StreamResolution), nameof(StreamTargetText));
+        if (_server?.Video is not { } video)
+        {
+            return;
+        }
+
+        try
+        {
+            await video.ReconfigureAsync(Settings.ToStreamSettings(), Settings.DisplayId);
+            StreamApplyError = string.Empty;
+        }
+        catch (Exception e) when (e is InvalidOperationException or SharpGen.Runtime.SharpGenException)
+        {
+            StreamApplyError = e.Message;
+        }
+
+        Raise(nameof(StreamApplyError));
+        RefreshDisplays();
+        RefreshVideoRates();
+    }
+
+    private void CheckFirewall()
+    {
+        var port = _server?.Port ?? ProtocolInfo.DefaultPort;
+        _ = Task.Run(() => Firewall.Check(port)).ContinueWith(
+            t =>
+            {
+                _firewall = t.Result;
+                Raise(nameof(FirewallText), nameof(FirewallOk), nameof(FirewallNeedsRule));
+            },
+            TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    private void AddFirewallRule()
+    {
+        var port = _server?.Port ?? ProtocolInfo.DefaultPort;
+        _ = Task.Run(() => Firewall.AddRule(port)).ContinueWith(_ => CheckFirewall(), TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     /// <summary>Rebuilds every text built in code; called on start and on language change.</summary>
@@ -417,6 +646,8 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         RefreshClients();
         RefreshPending();
         RefreshPin();
+        RefreshDisplays();
+        Raise(nameof(FirewallText));
         Raise(
             nameof(IsRunning), nameof(Port), nameof(PrimaryIp), nameof(PrimaryAddress), nameof(AllAddresses),
             nameof(StatusTitle), nameof(StatusDetail), nameof(OnlineText), nameof(IsAdvertising), nameof(DiscoveryText));

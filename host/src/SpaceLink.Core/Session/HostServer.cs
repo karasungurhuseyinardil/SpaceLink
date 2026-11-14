@@ -117,6 +117,7 @@ public sealed class HostServer : IAsyncDisposable
     private readonly ITrustStore _trust;
     private readonly HostServerOptions _options;
     private readonly StreamHub? _video;
+    private readonly ConcurrentDictionary<Guid, VideoCounter> _videoCounters = new();
     private long _framesSent;
     private long _videoBytesSent;
     private readonly ConcurrentDictionary<Guid, ClientSessionInfo> _sessions = new();
@@ -156,6 +157,10 @@ public sealed class HostServer : IAsyncDisposable
 
     /// <summary>Video bytes sent to all clients since start. Sample it to compute a rate.</summary>
     public long VideoBytesSent => Interlocked.Read(ref _videoBytesSent);
+
+    /// <summary>Video frames and bytes sent to one session so far; zeros when it has none.</summary>
+    public (long Frames, long Bytes) GetVideoCounters(Guid sessionId) =>
+        _videoCounters.TryGetValue(sessionId, out var counter) ? (counter.Frames, counter.Bytes) : (0, 0);
 
     public string HostName => _options.HostName;
 
@@ -391,6 +396,7 @@ public sealed class HostServer : IAsyncDisposable
             if (session is not null)
             {
                 _live.TryRemove(session.Id, out _);
+                _videoCounters.TryRemove(session.Id, out _);
                 if (_sessions.TryRemove(session.Id, out _))
                 {
                     SessionsChanged?.Invoke();
@@ -694,22 +700,36 @@ public sealed class HostServer : IAsyncDisposable
             return (null, null);
         }
 
-        var format = subscription.Format;
-        var config = new DisplayConfigMessage(format.Codec, format.Width, format.Height, format.FramesPerSecond, format.BitrateKbps, _video.DisplayName);
-        await connection.SendAsync(MessageType.DisplayConfig, MessageCodec.EncodeDisplayConfig(config), sessionEnd).ConfigureAwait(false);
-        return (subscription, VideoLoopAsync(connection, subscription, session, sessionEnd));
+        var version = subscription.FormatVersion;
+        await SendDisplayConfigAsync(connection, subscription.Format, sessionEnd).ConfigureAwait(false);
+        return (subscription, VideoLoopAsync(connection, subscription, session, version, sessionEnd));
     }
 
-    private async Task VideoLoopAsync(ITransportConnection connection, StreamHub.Subscription subscription, ClientSessionInfo session, CancellationToken sessionEnd)
+    private Task SendDisplayConfigAsync(ITransportConnection connection, VideoStreamFormat format, CancellationToken sessionEnd)
+    {
+        var config = new DisplayConfigMessage(format.Codec, format.Width, format.Height, format.FramesPerSecond, format.BitrateKbps, _video!.DisplayName);
+        return connection.SendAsync(MessageType.DisplayConfig, MessageCodec.EncodeDisplayConfig(config), sessionEnd).AsTask();
+    }
+
+    private async Task VideoLoopAsync(ITransportConnection connection, StreamHub.Subscription subscription, ClientSessionInfo session, int announcedVersion, CancellationToken sessionEnd)
     {
         try
         {
             await foreach (var frame in subscription.Frames.ReadAllAsync(sessionEnd).ConfigureAwait(false))
             {
+                // The host switched display or settings: announce the new format before its frames.
+                var version = subscription.FormatVersion;
+                if (version != announcedVersion)
+                {
+                    announcedVersion = version;
+                    await SendDisplayConfigAsync(connection, subscription.Format, sessionEnd).ConfigureAwait(false);
+                }
+
                 var message = MessageCodec.EncodeVideoFrameMessage(frame.IsKeyFrame, frame.Timestamp.Ticks / 10, frame.Data.Span);
                 await connection.SendAsync(MessageType.VideoFrame, message.AsMemory(1), sessionEnd).ConfigureAwait(false);
                 Interlocked.Increment(ref _framesSent);
                 Interlocked.Add(ref _videoBytesSent, message.Length);
+                _videoCounters.GetOrAdd(session.Id, _ => new VideoCounter()).Add(message.Length);
             }
         }
         catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
@@ -739,6 +759,23 @@ public sealed class HostServer : IAsyncDisposable
         catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
         {
             // Session ended; the receive loop reports it.
+        }
+    }
+
+    /// <summary>Per-session video totals, updated by the session's video loop.</summary>
+    private sealed class VideoCounter
+    {
+        private long _frames;
+        private long _bytes;
+
+        public long Frames => Interlocked.Read(ref _frames);
+
+        public long Bytes => Interlocked.Read(ref _bytes);
+
+        public void Add(int bytes)
+        {
+            Interlocked.Increment(ref _frames);
+            Interlocked.Add(ref _bytes, bytes);
         }
     }
 

@@ -1,7 +1,9 @@
 namespace SpaceLink.Core;
 
 /// <summary>A display that can be streamed to a client.</summary>
-public sealed record DisplayInfo(string Id, string Name, int Width, int Height, int RefreshRateHz, bool IsPrimary, bool IsVirtual);
+/// <param name="Left">Position on the Windows desktop, in pixels; for drawing the layout.</param>
+/// <param name="Top">See <paramref name="Left"/>.</param>
+public sealed record DisplayInfo(string Id, string Name, int Width, int Height, int RefreshRateHz, bool IsPrimary, bool IsVirtual, int Left = 0, int Top = 0);
 
 /// <summary>What the host asks of a stream. The source picks the nearest it can do.</summary>
 /// <param name="MaxWidth">The stream is scaled down to fit, keeping the display's aspect ratio.</param>

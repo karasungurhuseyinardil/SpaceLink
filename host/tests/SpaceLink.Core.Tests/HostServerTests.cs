@@ -417,6 +417,23 @@ public class HostServerTests
     }
 
     [Fact]
+    public async Task Reconfiguring_SendsANewDisplayConfig_BeforeTheNewFrames()
+    {
+        var source = new FakeScreenSource();
+        var hub = new StreamHub(source, StreamSettings.Default);
+        await using var host = await TestHost.StartAsync(video: hub);
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.DisplayConfig);
+
+        await hub.ReconfigureAsync(new StreamSettings(640, 360, 60, 4000), "second");
+        source.Opened.Last().Push(isKey: true);
+
+        var config = MessageCodec.DecodeDisplayConfig((await client.ReceiveAsync(MessageType.DisplayConfig))!.Value.Span);
+        Assert.Equal(new DisplayConfigMessage("h264", 640, 360, 60, 6000, "Second display"), config);
+        Assert.True(MessageCodec.DecodeVideoFrame((await client.ReceiveAsync(MessageType.VideoFrame))!.Value).IsKeyFrame);
+    }
+
+    [Fact]
     public async Task ClientKeyFrameRequest_ReachesTheEncoder()
     {
         var source = new FakeScreenSource();

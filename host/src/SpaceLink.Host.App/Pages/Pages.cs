@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace SpaceLink.Host.App.Pages;
@@ -10,11 +11,70 @@ namespace SpaceLink.Host.App.Pages;
 public partial class DashboardPage : UserControl
 {
     public DashboardPage() => InitializeComponent();
+
+    private void OnIdentifyClick(object sender, RoutedEventArgs e) => DisplayIdentifier.Show(this);
 }
 
 public partial class DisplaysPage : UserControl
 {
-    public DisplaysPage() => InitializeComponent();
+    public DisplaysPage()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, e) =>
+        {
+            if (e.NewValue is HostState state)
+            {
+                state.IdentifyRequested += () => DisplayIdentifier.Show(this);
+            }
+        };
+    }
+}
+
+/// <summary>Shows each monitor's number in its corner, as on the layout preview, for two seconds.</summary>
+internal static class DisplayIdentifier
+{
+    public static void Show(Visual reference)
+    {
+        var dpi = VisualTreeHelper.GetDpi(reference);
+        var screens = System.Windows.Forms.Screen.AllScreens.OrderBy(s => s.Bounds.Left).ThenBy(s => s.Bounds.Top).ToList();
+        var windows = new List<Window>();
+        for (var i = 0; i < screens.Count; i++)
+        {
+            var bounds = screens[i].Bounds;
+            var window = new Window
+            {
+                WindowStyle = WindowStyle.None,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                Topmost = true,
+                ShowActivated = false,
+                Width = 220,
+                Height = 220,
+                Left = (bounds.Left / dpi.DpiScaleX) + 40,
+                Top = (bounds.Top / dpi.DpiScaleY) + 40,
+                Background = (Brush)Application.Current.FindResource("Primary"),
+                Content = new TextBlock
+                {
+                    Text = Loc.Format("S.Disp.Number", i + 1),
+                    FontSize = 40,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = (Brush)Application.Current.FindResource("OnPrimary"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            window.Show();
+            windows.Add(window);
+        }
+
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            windows.ForEach(w => w.Close());
+        };
+        timer.Start();
+    }
 }
 
 public partial class DevicesPage : UserControl
@@ -54,7 +114,19 @@ public partial class SettingsPage : UserControl
     {
         InitializeComponent();
         (Loc.Language == "tr" ? LangTr : LangEn).IsChecked = true;
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is HostState state)
+            {
+                _loading = true;
+                (state.StreamQuality switch { "latency" => QualityLatency, "fidelity" => QualityFidelity, _ => QualityBalanced }).IsChecked = true;
+                (state.StreamResolution switch { "native" => ResNative, "720" => Res720, _ => Res1080 }).IsChecked = true;
+                _loading = false;
+            }
+        };
     }
+
+    private bool _loading;
 
     private void OnTabChecked(object sender, RoutedEventArgs e)
     {
@@ -69,11 +141,37 @@ public partial class SettingsPage : UserControl
         StreamPanel.Visibility = general ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private void OnQualityChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_loading && sender is RadioButton { Tag: string quality } && DataContext is HostState state)
+        {
+            state.StreamQuality = quality;
+        }
+    }
+
+    private void OnResolutionChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_loading && sender is RadioButton { Tag: string resolution } && DataContext is HostState state)
+        {
+            state.StreamResolution = resolution;
+        }
+    }
+
     private void OnLanguageChecked(object sender, RoutedEventArgs e)
     {
         if (sender is RadioButton { Tag: string language } && language != Loc.Language)
         {
             Loc.Set(language);
+            if (DataContext is HostState state)
+            {
+                state.Settings.Language = language;
+                state.Settings.Save();
+            }
         }
     }
+}
+
+public partial class HelpPage : UserControl
+{
+    public HelpPage() => InitializeComponent();
 }

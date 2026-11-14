@@ -26,6 +26,7 @@ public class ScaffoldingTests
     [InlineData(MessageType.Auth, 9)]
     [InlineData(MessageType.AuthResult, 10)]
     [InlineData(MessageType.PairPin, 11)]
+    [InlineData(MessageType.KeyFrameRequest, 12)]
     public void MessageType_WireValuesAreStable(MessageType type, byte expected)
     {
         Assert.Equal(expected, (byte)type);
@@ -34,7 +35,7 @@ public class ScaffoldingTests
     [Fact]
     public void MessageType_HasNoUndocumentedMembers()
     {
-        Assert.Equal(11, Enum.GetValues<MessageType>().Length);
+        Assert.Equal(12, Enum.GetValues<MessageType>().Length);
     }
 
     [Theory]

@@ -80,6 +80,44 @@ public static class MessageCodec
 
     public static PairPinMessage DecodePairPin(ReadOnlySpan<byte> payload) => DecodeJson<PairPinMessage>(payload, "PairPin");
 
+    public static byte[] EncodeDisplayConfig(DisplayConfigMessage message) => EncodeJson(message);
+
+    public static DisplayConfigMessage DecodeDisplayConfig(ReadOnlySpan<byte> payload) => DecodeJson<DisplayConfigMessage>(payload, "DisplayConfig");
+
+    /// <summary>Size of the VideoFrame header before the access unit.</summary>
+    public const int VideoFrameHeaderSize = 9;
+
+    /// <summary>Builds a complete VideoFrame wire message (type byte included) in one allocation.</summary>
+    public static byte[] EncodeVideoFrameMessage(bool isKeyFrame, long timestampMicroseconds, ReadOnlySpan<byte> accessUnit)
+    {
+        var size = 1 + VideoFrameHeaderSize + accessUnit.Length;
+        if (size > MaxMessageSize)
+        {
+            throw new ProtocolException($"Video frame of {size} bytes exceeds the {MaxMessageSize} byte limit.");
+        }
+
+        var message = new byte[size];
+        message[0] = (byte)MessageType.VideoFrame;
+        message[1] = (byte)(isKeyFrame ? 1 : 0);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(message.AsSpan(2), timestampMicroseconds);
+        accessUnit.CopyTo(message.AsSpan(1 + VideoFrameHeaderSize));
+        return message;
+    }
+
+    public static VideoFrameMessage DecodeVideoFrame(ReadOnlyMemory<byte> payload)
+    {
+        if (payload.Length <= VideoFrameHeaderSize)
+        {
+            throw new ProtocolException($"VideoFrame payload must be longer than its {VideoFrameHeaderSize}-byte header, got {payload.Length}.");
+        }
+
+        var span = payload.Span;
+        return new VideoFrameMessage(
+            (span[0] & 1) != 0,
+            System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(span[1..]),
+            payload[VideoFrameHeaderSize..]);
+    }
+
     public static byte[] EncodeGoodbye(GoodbyeMessage message) => EncodeJson(message);
 
     public static GoodbyeMessage DecodeGoodbye(ReadOnlySpan<byte> payload) => DecodeJson<GoodbyeMessage>(payload, "Goodbye");

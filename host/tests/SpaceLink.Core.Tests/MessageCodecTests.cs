@@ -57,7 +57,7 @@ public class MessageCodecTests
     public void EveryFixtureIsCoveredByATest()
     {
         var covered = Hellos.Keys.Concat(Acks.Keys).Concat(Auths.Keys).Concat(AuthResults.Keys)
-            .Concat(["pair_pin", "ping", "pong", "goodbye"]);
+            .Concat(["pair_pin", "ping", "pong", "goodbye", "display_config", "video_frame_key", "video_frame_delta", "key_frame_request"]);
         Assert.Equal(covered.Order(), Fixtures.Keys.Order());
     }
 
@@ -150,6 +150,53 @@ public class MessageCodecTests
         Assert.Equal(MessageType.Goodbye, type);
         Assert.Equal(expected, MessageCodec.DecodeGoodbye(payload.Span));
         Assert.Equal(Fixtures["goodbye"], MessageCodec.EncodeFrame(MessageType.Goodbye, MessageCodec.EncodeGoodbye(expected)));
+    }
+
+    [Fact]
+    public void DisplayConfig_RoundTrips()
+    {
+        var expected = new DisplayConfigMessage("h264", 1280, 720, 30, 6000, "DISPLAY1");
+
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures["display_config"]);
+
+        Assert.Equal(MessageType.DisplayConfig, type);
+        Assert.Equal(expected, MessageCodec.DecodeDisplayConfig(payload.Span));
+        Assert.Equal(Fixtures["display_config"], MessageCodec.EncodeFrame(MessageType.DisplayConfig, MessageCodec.EncodeDisplayConfig(expected)));
+    }
+
+    [Theory]
+    [InlineData("video_frame_key", true, 1_234_567L, "0000000167 42c01f 0000000168ce3c80 000000016588 84")]
+    [InlineData("video_frame_delta", false, 1_267_900L, "00000001419a02")]
+    public void VideoFrame_RoundTrips(string fixture, bool isKey, long timestamp, string accessUnitHex)
+    {
+        var accessUnit = Convert.FromHexString(accessUnitHex.Replace(" ", ""));
+
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures[fixture]);
+        var decoded = MessageCodec.DecodeVideoFrame(payload);
+
+        Assert.Equal(MessageType.VideoFrame, type);
+        Assert.Equal(isKey, decoded.IsKeyFrame);
+        Assert.Equal(timestamp, decoded.TimestampMicroseconds);
+        Assert.Equal(accessUnit, decoded.Data.ToArray());
+        Assert.Equal(Fixtures[fixture], MessageCodec.EncodeVideoFrameMessage(isKey, timestamp, accessUnit));
+    }
+
+    [Fact]
+    public void KeyFrameRequest_IsAnEmptyMessage()
+    {
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures["key_frame_request"]);
+
+        Assert.Equal(MessageType.KeyFrameRequest, type);
+        Assert.Equal(0, payload.Length);
+        Assert.Equal(Fixtures["key_frame_request"], MessageCodec.EncodeFrame(MessageType.KeyFrameRequest, []));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(9)]
+    public void DecodeVideoFrame_RejectsPayloadWithoutData(int size)
+    {
+        Assert.Throws<ProtocolException>(() => MessageCodec.DecodeVideoFrame(new byte[size]));
     }
 
     [Fact]

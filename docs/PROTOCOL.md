@@ -1,6 +1,6 @@
 # SpaceLink Protocol
 
-Version **2**. Handshake, authentication and pairing, keep-alive and session end are specified and implemented. `DisplayConfig`, `VideoFrame` and `InputEvent` are reserved and specified with milestones 2 and 3.
+Version **2**. Handshake, authentication and pairing, keep-alive, the screen stream (DisplayConfig, VideoFrame, KeyFrameRequest) and session end are specified. `InputEvent` is reserved for milestone 3.
 
 Version 2 added `clientId` to Hello, `hostId` to HelloAck, and the Auth, AuthResult and PairPin messages. Version 1 clients are turned away with `version_mismatch`.
 
@@ -67,8 +67,8 @@ Values are part of the wire format: never renumber, only append.
 |---|---|---|---|---|
 | 1 | Hello | client → host | JSON | specified |
 | 2 | HelloAck | host → client | JSON | specified |
-| 3 | DisplayConfig | host → client | | reserved (milestone 2) |
-| 4 | VideoFrame | host → client | | reserved (milestone 2) |
+| 3 | DisplayConfig | host → client | JSON | specified |
+| 4 | VideoFrame | host → client | binary | specified |
 | 5 | InputEvent | client → host | | reserved (milestone 3) |
 | 6 | Ping | either | 8 bytes | specified |
 | 7 | Pong | either | 8 bytes | specified |
@@ -76,6 +76,7 @@ Values are part of the wire format: never renumber, only append.
 | 9 | Auth | client → host | JSON | specified (v2) |
 | 10 | AuthResult | host → client | JSON | specified (v2) |
 | 11 | PairPin | client → host | JSON | specified (v2) |
+| 12 | KeyFrameRequest | client → host | empty | specified |
 
 ## JSON payloads
 
@@ -179,6 +180,46 @@ Sent before closing on purpose. The receiver ends the session without treating i
 |---|---|---|
 | `reason` | string | Informational. `user_disconnect`: the user ended the session (or pairing) on the client. `host_disconnect`: the session was ended from the host UI, or the client was forgotten there |
 
+## Screen stream
+
+Once the session is open, a host that streams its screen sends **DisplayConfig** and then a **VideoFrame** for every encoded picture. A host that cannot capture the screen sends neither; the session stays open.
+
+### DisplayConfig (3)
+
+Describes the video that follows. Sent before the first VideoFrame and again whenever the format changes; the client then restarts its decoder.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `codec` | string | `h264` |
+| `width` | integer | Picture width in pixels |
+| `height` | integer | Picture height in pixels |
+| `framesPerSecond` | integer | Target frame rate; actual frames follow screen changes and can be fewer |
+| `bitrateKbps` | integer | Target bitrate |
+| `displayName` | string | Which host display this is, for showing to the user |
+
+```json
+{"codec":"h264","width":1280,"height":720,"framesPerSecond":30,"bitrateKbps":6000,"displayName":"DISPLAY1"}
+```
+
+### VideoFrame (4)
+
+One encoded picture. The payload is **binary**, not JSON:
+
+```
+byte 0       flags: bit 0 = key frame, other bits 0
+bytes 1..8   timestamp, microseconds since the stream started, int64 little-endian
+bytes 9..n   one H.264 access unit, Annex B (start codes), at least one byte
+```
+
+- H.264 is Constrained Baseline–compatible (Baseline profile, no B-frames), so pictures arrive in display order and can be shown as soon as they are decoded.
+- Every key frame carries SPS and PPS, so a decoder can start at any key frame.
+- The first VideoFrame a client receives is a key frame. If the client falls behind, the host skips frames up to the next key frame for that client and asks the encoder for one.
+- A static screen produces no frames; the last picture stays valid.
+
+### KeyFrameRequest (12)
+
+Sent by a client whose decoder needs a fresh start (after a decoding error, or when it opens its decoder late). Empty payload. The host makes the next frame a key frame; this may come with a short delay. Clients should not send it more than about once a second.
+
 ## Ping (6) and Pong (7)
 
 - Payload is exactly 8 bytes, opaque to the receiver. Any other length is a protocol error.
@@ -244,9 +285,10 @@ What pairing provides:
 
 What it does not provide, because the connection is not encrypted:
 
-- Anyone who can read the network traffic can read the PIN, the token and, later, the screen content, and can reuse the token. Encryption (`wss://`) is required before SpaceLink is used on networks that are not trusted.
+- Anyone who can read the network traffic can read the PIN, the token and the screen content, and can reuse the token. Encryption (`wss://`) is required before SpaceLink is used on networks that are not trusted.
 
 ## Not yet specified
 
 - **Encryption** (`wss://` or an equivalent).
-- Payloads of `DisplayConfig`, `VideoFrame`, `InputEvent`.
+- Payload of `InputEvent` (milestone 3).
+- Audio.

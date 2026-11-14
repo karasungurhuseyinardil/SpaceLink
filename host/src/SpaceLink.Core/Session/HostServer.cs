@@ -74,6 +74,9 @@ public enum HostActivityKind
     /// <summary>A trusted client was removed. <see cref="HostActivity.ClientName"/> is set.</summary>
     ClientForgotten,
 
+    /// <summary>The screen could not be streamed to a client. <see cref="HostActivity.Detail"/> is the reason.</summary>
+    VideoUnavailable,
+
     /// <summary>The peer broke the protocol. <see cref="HostActivity.Detail"/> says how.</summary>
     ProtocolError,
 
@@ -113,17 +116,22 @@ public sealed class HostServer : IAsyncDisposable
     private readonly IDiscoveryService? _discovery;
     private readonly ITrustStore _trust;
     private readonly HostServerOptions _options;
+    private readonly StreamHub? _video;
+    private long _framesSent;
+    private long _videoBytesSent;
     private readonly ConcurrentDictionary<Guid, ClientSessionInfo> _sessions = new();
     private readonly ConcurrentDictionary<Guid, (ITransportConnection Connection, CancellationTokenSource End)> _live = new();
     private readonly CancellationTokenSource _shutdown = new();
     private Task? _acceptLoop;
 
-    public HostServer(ITransport transport, IDiscoveryService? discovery, ITrustStore trust, HostServerOptions options)
+    /// <param name="video">Screen stream to send to every client; null for no video.</param>
+    public HostServer(ITransport transport, IDiscoveryService? discovery, ITrustStore trust, HostServerOptions options, StreamHub? video = null)
     {
         _transport = transport;
         _discovery = discovery;
         _trust = trust;
         _options = options;
+        _video = video;
         Pairing = new PairingCoordinator(options.PinLifetime, options.PairingLockout);
     }
 
@@ -139,6 +147,15 @@ public sealed class HostServer : IAsyncDisposable
     public PairingCoordinator Pairing { get; }
 
     public ITrustStore Trust => _trust;
+
+    /// <summary>The shared screen stream, when video is enabled.</summary>
+    public StreamHub? Video => _video;
+
+    /// <summary>Video frames sent to all clients since start. Sample it to compute a rate.</summary>
+    public long FramesSent => Interlocked.Read(ref _framesSent);
+
+    /// <summary>Video bytes sent to all clients since start. Sample it to compute a rate.</summary>
+    public long VideoBytesSent => Interlocked.Read(ref _videoBytesSent);
 
     public string HostName => _options.HostName;
 
@@ -251,6 +268,11 @@ public sealed class HostServer : IAsyncDisposable
         }
 
         await _transport.DisposeAsync().ConfigureAwait(false);
+        if (_video is not null)
+        {
+            await _video.DisposeAsync().ConfigureAwait(false);
+        }
+
         Pairing.Dispose();
         _shutdown.Dispose();
     }
@@ -596,6 +618,7 @@ public sealed class HostServer : IAsyncDisposable
         using var sessionEnd = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
         var pending = new PendingPing();
         var pingLoop = PingLoopAsync(connection, pending, sessionEnd.Token);
+        var (video, videoLoop) = await StartVideoAsync(connection, session, sessionEnd.Token).ConfigureAwait(false);
 
         try
         {
@@ -620,6 +643,10 @@ public sealed class HostServer : IAsyncDisposable
 
                         break;
 
+                    case MessageType.KeyFrameRequest:
+                        video?.RequestKeyFrame();
+                        break;
+
                     case MessageType.Goodbye:
                         return;
 
@@ -633,6 +660,66 @@ public sealed class HostServer : IAsyncDisposable
         {
             await sessionEnd.CancelAsync().ConfigureAwait(false);
             await pingLoop.ConfigureAwait(false);
+            if (videoLoop is not null)
+            {
+                await videoLoop.ConfigureAwait(false);
+            }
+
+            if (video is not null)
+            {
+                await video.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Joins the screen stream and sends DisplayConfig. A failure is reported; the session continues without video.</summary>
+    private async Task<(StreamHub.Subscription? Subscription, Task? Loop)> StartVideoAsync(
+        ITransportConnection connection,
+        ClientSessionInfo session,
+        CancellationToken sessionEnd)
+    {
+        if (_video is null)
+        {
+            return (null, null);
+        }
+
+        StreamHub.Subscription subscription;
+        try
+        {
+            subscription = await _video.SubscribeAsync(sessionEnd).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Report(HostActivityKind.VideoUnavailable, a => a with { ClientName = session.ClientName, Detail = e.Message });
+            return (null, null);
+        }
+
+        var format = subscription.Format;
+        var config = new DisplayConfigMessage(format.Codec, format.Width, format.Height, format.FramesPerSecond, format.BitrateKbps, _video.DisplayName);
+        await connection.SendAsync(MessageType.DisplayConfig, MessageCodec.EncodeDisplayConfig(config), sessionEnd).ConfigureAwait(false);
+        return (subscription, VideoLoopAsync(connection, subscription, session, sessionEnd));
+    }
+
+    private async Task VideoLoopAsync(ITransportConnection connection, StreamHub.Subscription subscription, ClientSessionInfo session, CancellationToken sessionEnd)
+    {
+        try
+        {
+            await foreach (var frame in subscription.Frames.ReadAllAsync(sessionEnd).ConfigureAwait(false))
+            {
+                var message = MessageCodec.EncodeVideoFrameMessage(frame.IsKeyFrame, frame.Timestamp.Ticks / 10, frame.Data.Span);
+                await connection.SendAsync(MessageType.VideoFrame, message.AsMemory(1), sessionEnd).ConfigureAwait(false);
+                Interlocked.Increment(ref _framesSent);
+                Interlocked.Add(ref _videoBytesSent, message.Length);
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
+        {
+            // Session ended; the receive loop reports it.
+        }
+        catch (Exception e)
+        {
+            // The capture stopped (display gone, encoder failure).
+            Report(HostActivityKind.VideoUnavailable, a => a with { ClientName = session.ClientName, Detail = e.Message });
         }
     }
 

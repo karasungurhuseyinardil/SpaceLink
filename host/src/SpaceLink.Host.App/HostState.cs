@@ -6,11 +6,13 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Windows.Input;
 using System.Windows.Threading;
+using SpaceLink.Core;
 using SpaceLink.Core.Security;
 using SpaceLink.Core.Session;
 using SpaceLink.Core.Transport;
 using SpaceLink.Protocol;
 using SpaceLink.Windows.Discovery;
+using SpaceLink.Windows.Video;
 
 namespace SpaceLink.Host.App;
 
@@ -57,6 +59,9 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     private string? _startError;
     private bool _started;
     private Guid? _selectedId;
+    private long _lastFramesSent;
+    private long _lastBytesSent;
+    private DateTime _lastSample = DateTime.UtcNow;
 
     public HostState()
     {
@@ -95,7 +100,11 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         });
 
         _trust.Changed += () => _dispatcher.BeginInvoke(RefreshTrusted);
-        _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => RefreshPin(), _dispatcher);
+        _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) =>
+        {
+            RefreshPin();
+            RefreshVideoRates();
+        }, _dispatcher);
         _clock.Stop();
         Loc.Changed += RefreshAll;
     }
@@ -206,9 +215,24 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
     public bool HasTrusted => TrustedDevices.Count > 0;
 
+    /// <summary>Video frames per second sent to clients over the last second; a dash with no stream.</summary>
+    public string StreamFps { get; private set; } = Placeholder + " FPS";
+
+    /// <summary>Video bitrate sent to clients over the last second.</summary>
+    public string StreamMbps { get; private set; } = Placeholder + " Mbps";
+
+    public bool IsStreaming { get; private set; }
+
+    /// <summary>Encoder of the running stream, or why there is none.</summary>
+    public string EncoderText => _server?.Video?.EncoderName ?? Loc.Get("S.Dash.EncoderIdle");
+
+    /// <summary>Picture size of the running stream.</summary>
+    public string StreamFormatText => _server?.Video?.Format is { } f ? $"{f.Width}×{f.Height} · {f.FramesPerSecond} FPS" : Placeholder;
+
     public async Task StartAsync()
     {
-        var server = new HostServer(new WebSocketTransport(), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName));
+        var video = new StreamHub(new DxgiScreenStreamSource(), StreamSettings.Default);
+        var server = new HostServer(new WebSocketTransport(), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video);
         server.Activity += activity => _dispatcher.BeginInvoke(() => AddActivity(activity));
         server.SessionsChanged += () => _dispatcher.BeginInvoke(RefreshClients);
         server.Pairing.PendingChanged += () => _dispatcher.BeginInvoke(RefreshPending);
@@ -357,6 +381,30 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         Raise(nameof(PinDigits), nameof(PinRefreshText), nameof(IsPairingLockedOut));
     }
 
+    private void RefreshVideoRates()
+    {
+        if (_server is not { } server)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var seconds = Math.Max((now - _lastSample).TotalSeconds, 0.001);
+        var frames = server.FramesSent;
+        var bytes = server.VideoBytesSent;
+        var clients = Math.Max(Clients.Count, 1);
+
+        // Per client: frames are sent once to each viewer.
+        var fps = (frames - _lastFramesSent) / seconds / clients;
+        var mbps = (bytes - _lastBytesSent) * 8 / seconds / 1_000_000 / clients;
+        (_lastFramesSent, _lastBytesSent, _lastSample) = (frames, bytes, now);
+
+        IsStreaming = server.Video?.Format is not null;
+        StreamFps = IsStreaming ? $"{fps:0} FPS" : Placeholder + " FPS";
+        StreamMbps = IsStreaming ? $"{mbps.ToString("0.0", CultureInfo.CurrentCulture)} Mbps" : Placeholder + " Mbps";
+        Raise(nameof(StreamFps), nameof(StreamMbps), nameof(IsStreaming), nameof(EncoderText), nameof(StreamFormatText));
+    }
+
     /// <summary>Rebuilds every text built in code; called on start and on language change.</summary>
     private void RefreshAll()
     {
@@ -399,6 +447,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
                 false),
             HostActivityKind.PairingRejected => (Loc.Format("S.Act.PairingFailed", client), Loc.Get("S.PairReason." + a.Detail), true),
             HostActivityKind.ClientForgotten => (Loc.Format("S.Act.Forgotten", client), string.Empty, false),
+            HostActivityKind.VideoUnavailable => (Loc.Get("S.Act.VideoUnavailable"), a.Detail ?? string.Empty, true),
             HostActivityKind.ProtocolError => (Loc.Get("S.Act.ProtocolError"), $"{a.Endpoint}: {a.Detail}", true),
             _ => (Loc.Get("S.Act.ConnectionError"), $"{a.Endpoint}: {a.Detail}", true),
         };

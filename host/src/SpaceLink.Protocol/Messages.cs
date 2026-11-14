@@ -35,6 +35,22 @@ public sealed record AuthResultMessage(
 /// <summary>Client → host while pairing. The PIN shown on the host.</summary>
 public sealed record PairPinMessage(string Pin);
 
+/// <summary>Host → client. Describes the video that follows; sent before the first VideoFrame and whenever it changes.</summary>
+public sealed record DisplayConfigMessage(
+    string Codec,
+    int Width,
+    int Height,
+    int FramesPerSecond,
+    int BitrateKbps,
+    string DisplayName);
+
+/// <summary>
+/// Host → client. One encoded picture. Binary payload, not JSON:
+/// byte 0 flags (bit 0 = key frame), bytes 1–8 timestamp in microseconds
+/// (int64 little-endian), then the H.264 access unit in Annex B format.
+/// </summary>
+public sealed record VideoFrameMessage(bool IsKeyFrame, long TimestampMicroseconds, ReadOnlyMemory<byte> Data);
+
 /// <summary>Either direction. Sent before a clean close.</summary>
 public sealed record GoodbyeMessage(string Reason);
 

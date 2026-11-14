@@ -391,6 +391,71 @@ public class HostServerTests
         Assert.Equal(AuthStatus.PairingRequired, (await again.HandshakeAsync("New Tablet", token)).Status);
     }
 
+    // Video
+
+    [Fact]
+    public async Task Session_ReceivesDisplayConfig_ThenFramesStartingWithAKeyFrame()
+    {
+        var source = new FakeScreenSource();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(source, StreamSettings.Default));
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+
+        var config = MessageCodec.DecodeDisplayConfig((await client.ReceiveAsync(MessageType.DisplayConfig))!.Value.Span);
+        Assert.Equal(new DisplayConfigMessage("h264", 1280, 720, 30, 6000, "Fake display"), config);
+
+        var stream = source.Opened.Last();
+        stream.Push(isKey: true);
+        stream.Push(isKey: false);
+        var first = MessageCodec.DecodeVideoFrame((await client.ReceiveAsync(MessageType.VideoFrame))!.Value);
+        var second = MessageCodec.DecodeVideoFrame((await client.ReceiveAsync(MessageType.VideoFrame))!.Value);
+
+        Assert.True(first.IsKeyFrame);
+        Assert.False(second.IsKeyFrame);
+        Assert.Equal(new byte[] { 0, 0, 0, 1, 0x65, 0x88 }, first.Data.ToArray());
+        Assert.True(second.TimestampMicroseconds > first.TimestampMicroseconds);
+        Assert.True(host.Server.FramesSent >= 2);
+    }
+
+    [Fact]
+    public async Task ClientKeyFrameRequest_ReachesTheEncoder()
+    {
+        var source = new FakeScreenSource();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(source, StreamSettings.Default));
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.DisplayConfig);
+        var stream = source.Opened.Last();
+        var before = stream.KeyFrameRequests;
+
+        await client.SendAsync(MessageType.KeyFrameRequest, []);
+
+        await host.WaitForAsync(() => stream.KeyFrameRequests > before);
+    }
+
+    [Fact]
+    public async Task StreamStops_WhenTheLastClientLeaves()
+    {
+        var source = new FakeScreenSource();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(source, StreamSettings.Default));
+        var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.DisplayConfig);
+
+        await client.SendAsync(MessageType.Goodbye, MessageCodec.EncodeGoodbye(new GoodbyeMessage("user_disconnect")));
+        await client.DisposeAsync();
+
+        await host.WaitForAsync(() => source.Opened.All(s => s.Disposed));
+    }
+
+    [Fact]
+    public async Task VideoFailure_IsReported_AndTheSessionStaysUp()
+    {
+        await using var host = await TestHost.StartAsync(video: new StreamHub(new FakeScreenSource { Fail = true }, StreamSettings.Default));
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.VideoUnavailable && a.Detail == "No GPU");
+        await client.SendAsync(MessageType.Ping, new byte[8]);
+        Assert.NotNull(await client.ReceiveAsync(MessageType.Pong));
+    }
+
     private sealed class FailingDiscovery : IDiscoveryService
     {
         public Task AdvertiseAsync(string hostName, int port, CancellationToken cancellationToken) =>
@@ -426,12 +491,15 @@ public class HostServerTests
 
         public HostServer Server { get; }
 
-        public static async Task<TestHost> StartAsync(Func<HostServerOptions, HostServerOptions>? configure = null, IDiscoveryService? discovery = null)
+        public static async Task<TestHost> StartAsync(
+            Func<HostServerOptions, HostServerOptions>? configure = null,
+            IDiscoveryService? discovery = null,
+            StreamHub? video = null)
         {
             var directory = Path.Combine(Path.GetTempPath(), "spacelink-tests", Guid.NewGuid().ToString("N"));
             var trust = new JsonFileTrustStore(Path.Combine(directory, "trust.json"));
             var options = new HostServerOptions("Test Host") { Port = 0, PingInterval = TimeSpan.FromMilliseconds(50) };
-            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, trust, configure?.Invoke(options) ?? options), directory);
+            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, trust, configure?.Invoke(options) ?? options, video), directory);
             await host.Server.StartAsync(CancellationToken.None);
             return host;
         }
@@ -479,6 +547,8 @@ public class HostServerTests
             });
             return pending;
         }
+
+        public Task WaitForAsync(Func<bool> condition) => WaitUntilAsync(condition);
 
         public Task WaitForActivityAsync(Func<HostActivity, bool> match) => WaitUntilAsync(() =>
         {

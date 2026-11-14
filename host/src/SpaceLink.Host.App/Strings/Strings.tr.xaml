@@ -179,4 +179,6 @@
     <s:String x:Key="S.PairReason.too_many_attempts">Çok fazla yanlış PIN; eşleştirme bir dakikalığına kapatıldı.</s:String>
     <s:String x:Key="S.PairReason.pairing_timeout">Süre doldu.</s:String>
     <s:String x:Key="S.PairReason.cooldown">Eşleştirme geçici olarak kapalıydı.</s:String>
+    <s:String x:Key="S.Act.VideoUnavailable">Görüntü Gönderilemedi</s:String>
+    <s:String x:Key="S.Dash.EncoderIdle">İzleyen yokken boşta</s:String>
 </ResourceDictionary>

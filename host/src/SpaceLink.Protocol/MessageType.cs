@@ -18,4 +18,5 @@ public enum MessageType : byte
     Auth = 9,
     AuthResult = 10,
     PairPin = 11,
+    KeyFrameRequest = 12,
 }

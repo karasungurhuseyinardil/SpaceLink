@@ -68,14 +68,12 @@
             <Border Style="{StaticResource Card}" Margin="8,0">
                 <StackPanel>
                     <DockPanel>
-                        <ContentControl DockPanel.Dock="Right" Style="{StaticResource SoonBadge}" />
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE964;" Foreground="{StaticResource Primary}" />
                         <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dash.Encoder}" />
                     </DockPanel>
-                    <StackPanel Style="{StaticResource Unavailable}">
-                        <TextBlock Style="{StaticResource MonoValue}" FontSize="34" Text="—" Margin="0,14,0,10" />
-                        <Border Style="{StaticResource Divider}" Margin="0,0,0,10" />
-                        <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dash.NotAvailable}" />
-                    </StackPanel>
+                    <TextBlock Style="{StaticResource HeadlineMd}" Text="{Binding EncoderText}" Margin="0,14,0,10" MinHeight="44" TextTrimming="CharacterEllipsis" />
+                    <Border Style="{StaticResource Divider}" Margin="0,0,0,10" />
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding StreamFormatText}" />
                 </StackPanel>
             </Border>
         </UniformGrid>

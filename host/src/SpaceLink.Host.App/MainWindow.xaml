@@ -143,10 +143,10 @@
                                 </TextBlock>
                             </StackPanel>
                             <Border Width="1" Background="{StaticResource Hairline}" />
-                            <!-- Frame rate and bitrate have no source until video exists. -->
-                            <TextBlock Style="{StaticResource Label}" Text="— FPS" Margin="12,7" Opacity="0.45" />
+                            <!-- Per viewer, over the last second. -->
+                            <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Secondary}" Text="{Binding StreamFps}" Margin="12,7" />
                             <Border Width="1" Background="{StaticResource Hairline}" />
-                            <TextBlock Style="{StaticResource Label}" Text="— Mbps" Margin="12,7" Opacity="0.45" />
+                            <TextBlock Style="{StaticResource Label}" Text="{Binding StreamMbps}" Margin="12,7" />
                         </StackPanel>
                     </Border>
 

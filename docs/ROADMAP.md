@@ -34,7 +34,7 @@ Capture one physical display, hardware H.264 encode, stream, decode, and render 
 Steps:
 - **2a Pairing — done.** Protocol v2 (Auth, AuthResult, PairPin), PIN and host approval, per-client tokens, forgetting devices. Verified live: approval from the host window, PIN pairing with the PIN changing after use, wrong-PIN countdown and the 2-minute timeout.
 - **2b Host capture and encode — done.** Desktop Duplication on the GPU that drives the display, GPU scaling and NV12 conversion, Media Foundation H.264 (hardware first, software fallback), Baseline profile, CBR, key frames on request. Verified on this PC: Intel Quick Sync and the Microsoft software encoder both produce streams that Windows' own decoder decodes frame for frame; the primary display (1920x1080) streamed at 1280x720 and about 29 fps. Not yet: the mouse pointer is not drawn into the picture.
-- **2c Stream and render** (DisplayConfig and VideoFrame payloads; Android and Windows decoders, D18).
+- **2c Stream and render — host side done, clients in progress.** DisplayConfig, VideoFrame and KeyFrameRequest are specified and implemented on the host; `StreamHub` shares one capture between all viewers and lets a slow viewer skip to the next key frame. Verified end to end on this PC over loopback: a newly paired client received 720p at about 29 fps (about 3.6 Mbit/s) and Windows' decoder decoded every frame. Still to do: the Windows and Android client decoders (D18) and showing the picture.
 
 Acceptance:
 - [x] Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent

@@ -179,4 +179,6 @@
     <s:String x:Key="S.PairReason.too_many_attempts">Too many wrong PINs; pairing turned off for a minute.</s:String>
     <s:String x:Key="S.PairReason.pairing_timeout">Timed out.</s:String>
     <s:String x:Key="S.PairReason.cooldown">Pairing was temporarily off.</s:String>
+    <s:String x:Key="S.Act.VideoUnavailable">Screen Could Not Be Streamed</s:String>
+    <s:String x:Key="S.Dash.EncoderIdle">Idle while nobody watches</s:String>
 </ResourceDictionary>

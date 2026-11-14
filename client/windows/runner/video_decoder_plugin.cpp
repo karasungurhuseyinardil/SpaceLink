@@ -364,8 +364,39 @@ class VideoDecoderPlugin : public flutter::Plugin {
   std::unique_ptr<Decoder> decoder_;
 };
 
+// `spacelink/system`: keepScreenOn({on}) keeps the display awake while a
+// session is open (client/lib/platform/system_services.dart).
+class SystemPlugin : public flutter::Plugin {
+ public:
+  explicit SystemPlugin(flutter::PluginRegistrarWindows* registrar) {
+    channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+        registrar->messenger(), "spacelink/system",
+        &flutter::StandardMethodCodec::GetInstance());
+    channel_->SetMethodCallHandler([](const auto& call, auto result) {
+      if (call.method_name() != "keepScreenOn") {
+        result->NotImplemented();
+        return;
+      }
+      bool on = false;
+      if (const auto* args = std::get_if<flutter::EncodableMap>(call.arguments())) {
+        auto it = args->find(flutter::EncodableValue("on"));
+        if (it != args->end()) on = std::get<bool>(it->second);
+      }
+      // Per thread; this is the platform thread, which lives as long as the app.
+      SetThreadExecutionState(on ? (ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED) : ES_CONTINUOUS);
+      result->Success();
+    });
+  }
+
+  ~SystemPlugin() override { SetThreadExecutionState(ES_CONTINUOUS); }
+
+ private:
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
+};
+
 }  // namespace
 
 void RegisterVideoDecoderPlugin(flutter::PluginRegistrarWindows* registrar) {
   registrar->AddPlugin(std::make_unique<VideoDecoderPlugin>(registrar));
+  registrar->AddPlugin(std::make_unique<SystemPlugin>(registrar));
 }

@@ -8,11 +8,20 @@ import '../core/protocol_info.dart';
 import '../core/video/video_decoder.dart';
 import 'channel_video_decoder.dart';
 
+export 'network_diagnosis_native.dart';
+
 HostDiscovery createHostDiscovery() => _NsdHostDiscovery();
 
 /// Native decoders exist for Android and Windows; iOS and macOS come later.
 VideoDecoder createVideoDecoder() =>
     Platform.isAndroid || Platform.isWindows ? ChannelVideoDecoder() : const UnsupportedVideoDecoder();
+
+/// Name of the platform decoder [createVideoDecoder] uses, or null.
+String? videoDecoderName() => Platform.isAndroid
+    ? 'Android MediaCodec'
+    : Platform.isWindows
+    ? 'Windows Media Foundation'
+    : null;
 
 /// Network name of this device, or null when the OS gives nothing useful
 /// (Android and iOS report "localhost").
@@ -38,10 +47,7 @@ class _NsdHostDiscovery implements HostDiscovery {
     if (_discovery != null) {
       return;
     }
-    final discovery = await nsd.startDiscovery(
-      ProtocolInfo.mdnsServiceType,
-      ipLookupType: nsd.IpLookupType.any,
-    );
+    final discovery = await nsd.startDiscovery(ProtocolInfo.mdnsServiceType, ipLookupType: nsd.IpLookupType.any);
     _discovery = discovery;
     discovery.addListener(_publish);
     _publish();
@@ -69,11 +75,7 @@ class _NsdHostDiscovery implements HostDiscovery {
     if (port == null || address == null) {
       return null; // Not resolved yet.
     }
-    return DiscoveredHost(
-      name: service.name ?? address,
-      address: address,
-      port: port,
-    );
+    return DiscoveredHost(name: service.name ?? address, address: address, port: port);
   }
 
   /// Prefers IPv4: link-local IPv6 needs a scope id that a URI cannot carry,

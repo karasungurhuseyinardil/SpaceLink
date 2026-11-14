@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../../core/protocol_info.dart';
+import '../../core/settings/client_settings.dart';
 import '../../l10n/app_localizations.dart';
+import '../../platform/system_services.dart';
 import '../../ui/sl_theme.dart';
-import '../../ui/sl_widgets.dart';
 import '../connection/connection_controller.dart';
 import '../connection/connection_progress_screen.dart';
 import '../connection/discover_screen.dart';
 import '../display/connected_screen.dart';
+import '../history/history_screen.dart';
 import '../pairing/pin_entry_screen.dart';
+import '../performance/performance_screen.dart';
 import '../settings/settings_screen.dart';
+import '../usb/usb_guide_screen.dart';
 
 /// Root of the client UI. Chooses between the tabbed home, the connection
-/// progress screen and the connected screen from the controller's state.
+/// progress screen and the connected screen from the controller's state, and
+/// keeps the display awake during a session when the user wants that.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.controller, required this.locale});
+  const AppShell({super.key, required this.controller, required this.settings, required this.locale});
 
   final ConnectionController controller;
+  final ClientSettings settings;
   final ValueNotifier<Locale?> locale;
 
   @override
@@ -24,12 +31,52 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _tab = 0;
+  bool? _awake;
 
   @override
   void initState() {
     super.initState();
     widget.controller.startDiscovery();
+    widget.controller.addListener(_updateAwake);
+    widget.settings.addListener(_updateAwake);
   }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_updateAwake);
+    widget.settings.removeListener(_updateAwake);
+    if (_awake ?? false) {
+      ScreenAwake.set(false);
+    }
+    super.dispose();
+  }
+
+  void _updateAwake() {
+    final awake = widget.controller.status == ConnectionStatus.connected && widget.settings.keepScreenOn;
+    if (awake != _awake) {
+      _awake = awake;
+      ScreenAwake.set(awake);
+    }
+  }
+
+  void _openUsbGuide(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (guideContext) => UsbGuideScreen(
+        onConnectLoopback: () {
+          Navigator.of(guideContext).pop();
+          connectTo(
+            context,
+            widget.controller,
+            Uri(scheme: 'ws', host: '127.0.0.1', port: ProtocolInfo.defaultPort, path: '/'),
+            name: 'USB (adb)',
+          );
+        },
+      ),
+    ),
+  );
+
+  void _connectRecent(BuildContext context, RecentHost host) =>
+      connectTo(context, widget.controller, host.uri, name: host.name);
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +85,7 @@ class _AppShellState extends State<AppShell> {
       builder: (context, _) {
         final controller = widget.controller;
         if (controller.status == ConnectionStatus.connected) {
-          return ConnectedScreen(controller: controller);
+          return ConnectedScreen(controller: controller, settings: widget.settings);
         }
         if (controller.status == ConnectionStatus.pairing) {
           return PinEntryScreen(controller: controller);
@@ -59,10 +106,20 @@ class _AppShellState extends State<AppShell> {
         child: IndexedStack(
           index: _tab,
           children: [
-            DiscoverScreen(controller: widget.controller),
-            _SoonPage(icon: Icons.history, title: l.tabHistory, body: l.historyBody),
-            _SoonPage(icon: Icons.insights, title: l.tabPerformance, body: l.performanceBody),
-            SettingsScreen(controller: widget.controller, locale: widget.locale),
+            DiscoverScreen(
+              controller: widget.controller,
+              settings: widget.settings,
+              onOpenUsbGuide: () => _openUsbGuide(context),
+              onConnectRecent: (host) => _connectRecent(context, host),
+            ),
+            HistoryScreen(settings: widget.settings, onConnect: (host) => _connectRecent(context, host)),
+            PerformanceScreen(controller: widget.controller, onFindHost: () => setState(() => _tab = 0)),
+            SettingsScreen(
+              controller: widget.controller,
+              settings: widget.settings,
+              locale: widget.locale,
+              onOpenUsbGuide: () => _openUsbGuide(context),
+            ),
           ],
         ),
       ),
@@ -83,43 +140,4 @@ class _AppShellState extends State<AppShell> {
       ),
     );
   }
-}
-
-/// A tab whose feature is not built: title, what it will hold, and a badge.
-class _SoonPage extends StatelessWidget {
-  const _SoonPage({required this.icon, required this.title, required this.body});
-
-  final IconData icon;
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 720),
-      child: ListView(
-        padding: const EdgeInsets.all(SlSpace.gutter),
-        children: [
-          Text(title, style: SlText.headlineLg),
-          const SizedBox(height: SlSpace.gutter),
-          SlCard(
-            padding: const EdgeInsets.all(SlSpace.margin),
-            child: Column(
-              children: [
-                Unavailable(child: SlIconBox(icon, size: 56)),
-                const SizedBox(height: SlSpace.lg),
-                const SoonBadge(),
-                const SizedBox(height: SlSpace.md),
-                Text(
-                  body,
-                  style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

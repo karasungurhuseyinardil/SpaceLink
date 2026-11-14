@@ -10,8 +10,8 @@
   "tabHistory": "History",
   "tabPerformance": "Performance",
   "tabSettings": "Settings",
-  "historyBody": "Computers you have connected to will be listed here for one-tap reconnect.",
-  "performanceBody": "Latency, frame rate and bitrate graphs will appear here once screen streaming is available.",
+  "historyBody": "Computers this device connected to. Tap Connect to reconnect.",
+  "performanceBody": "Connect to a computer to see live latency, frame rate and bitrate graphs.",
   "clientVersionLine": "v{version} Client",
   "@clientVersionLine": {
     "placeholders": {
@@ -24,7 +24,7 @@
   "scanUnsupported": "No auto search",
   "scanFailed": "Search failed",
   "usbTitle": "Direct cable link",
-  "usbBody": "Connecting over a USB cable is not supported yet. Use Wi-Fi or the local network.",
+  "usbBody": "Connect over a USB cable with USB tethering or adb port forwarding.",
   "qrTitle": "Scan QR Code",
   "qrSubtitle": "Pair quickly from the monitor",
   "qrAction": "Open Camera",
@@ -36,7 +36,6 @@
   "manualHostLabel": "Host IP / Computer Name",
   "manualPortLabel": "Port",
   "manualInvalid": "Enter an address like 192.168.1.20",
-  "pinLabel": "Pairing PIN (shown on the host)",
   "hostsTitle": "Discovered Windows Computers",
   "hostsReadyCount": "{count} Ready",
   "@hostsReadyCount": {
@@ -52,14 +51,12 @@
   "hostSubtitle": "SpaceLink Host",
   "hostReady": "Ready & Listening",
   "tipsTitle": "Second Screen Tips",
-  "tipsBody": "Once connected, this device is linked to your Windows computer. Showing the desktop here as a second monitor arrives in a later version.",
+  "tipsBody": "Once connected, this device shows the screen of your Windows computer. Choose which monitor is streamed and the quality in SpaceLink Host.",
   "wideEyebrow": "Connection hub",
   "wideHeadline": "Connect to Your Windows Computer",
   "capabilitiesTitle": "Client Capabilities & Compatibility",
   "capabilityDecoder": "H.264 hardware decoder",
-  "capabilityInput": "Mouse & keyboard input",
   "recentTitle": "Recently Connected Computers",
-  "recentBody": "Computers you have connected to will be listed here.",
   "notVisibleTitle": "Host not showing up?",
   "notVisibleBody": "Make sure the computer is on and SpaceLink Host is running. Check that its firewall allows TCP port {port} on the local network.",
   "@notVisibleBody": {
@@ -80,7 +77,6 @@
   "connectingSubtitle": "Opening the link to the host",
   "stepHandshake": "Connection and handshake",
   "stepInProgress": "In progress",
-  "stepEncryption": "End-to-end encryption",
   "stepVideo": "Screen stream",
   "cancelConnect": "Stop Connecting",
   "problemOfflineTitle": "Could Not Connect / Host Offline",
@@ -148,9 +144,7 @@
       }
     }
   },
-  "noVideoYet": "Showing the screen in a browser arrives in a later version.",
-  "inputMouse": "Mouse",
-  "inputPen": "Pen",
+  "noVideoYet": "This browser cannot decode the screen stream. Use the Windows or Android app.",
   "pairingTitle": "Device Pairing",
   "pairingSubtitle": "Host search channel",
   "pairingSoonBody": "Pairing by QR code is not available yet. When you connect to a new computer from the list or by address, it asks for the PIN shown on that computer.",
@@ -162,30 +156,15 @@
   "settingsTitle": "Settings",
   "settingsApp": "Application",
   "settingsLanguage": "Language",
-  "settingsLanguageHelp": "Applies until the app is closed; the system language is used at start.",
+  "settingsLanguageHelp": "Saved on this device. System follows the device language.",
   "languageSystem": "System",
   "settingsDeviceName": "Device name",
   "settingsDeviceNameHelp": "Shown on the host when connected.",
   "settingsVersion": "Version",
   "settingsProtocol": "Protocol",
   "settingsQuality": "Display & Stream Quality",
-  "settingsResolution": "Resolution scale",
-  "settingsResolutionHelp": "Resolution the host renders for this device.",
-  "settingsFrameRate": "Target frame rate",
-  "settingsFrameRateHelp": "Frames per second of the stream.",
-  "settingsLowLatency": "Low latency mode",
-  "settingsLowLatencyHelp": "Prefers responsiveness over image quality.",
-  "settingsBattery": "Battery saver",
-  "settingsBatteryHelp": "Lowers frame rate to reduce heat and power use.",
-  "settingsInput": "Input & Interaction",
-  "settingsTouch": "Touch screen (direct touch)",
-  "settingsTouchHelp": "A tap clicks at the point you touch.",
-  "settingsTrackpad": "Virtual trackpad",
-  "settingsTrackpadHelp": "Move the pointer with relative motion.",
-  "settingsStylus": "Stylus pressure",
-  "settingsStylusHelp": "Send pen pressure to the host.",
   "settingsWakelock": "Keep screen on",
-  "settingsWakelockHelp": "Prevents sleep while connected.",
+  "settingsWakelockHelp": "Keeps this display from sleeping while connected.",
   "settingsUsb": "USB Direct Connection Guide",
   "pinScreenSubtitle": "Enter the 6-digit code shown in SpaceLink Host on {host}.",
   "@pinScreenSubtitle": {
@@ -208,5 +187,112 @@
   "pairTooManyBody": "Too many wrong codes. Pairing is off on the computer for a minute; try again after that.",
   "pairTimeoutBody": "Pairing timed out. Try again and enter the code within two minutes.",
   "pairCooldownBody": "Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute.",
-  "videoWaiting": "Waiting for the host's screen…"
+  "videoWaiting": "Waiting for the host's screen…",
+  "historyEmpty": "No computers yet. Computers you connect to appear here.",
+  "historyRemove": "Remove from history",
+  "agoNow": "just now",
+  "agoMinutes": "{count} min ago",
+  "@agoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agoHours": "{count} h ago",
+  "@agoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agoDays": "{count} d ago",
+  "@agoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "perfLive": "Live",
+  "perfLastSession": "Last session",
+  "perfNotConnected": "Not connected",
+  "perfFindHost": "Find a Computer",
+  "perfLatency": "Latency (round trip)",
+  "perfFrameRate": "Frame rate",
+  "perfBitrate": "Video bitrate",
+  "perfHost": "Computer",
+  "perfResolution": "Stream",
+  "perfTarget": "Target bitrate",
+  "perfDuration": "Session time",
+  "perfFrames": "Pictures shown",
+  "perfData": "Video received",
+  "perfDecoder": "Decoder",
+  "perfDecoderNone": "Not available",
+  "usbGuideTitle": "USB Connection",
+  "usbGuideIntro": "SpaceLink Host listens on every network connection of the computer, so a USB cable works once it carries a network link. Pick one of the two ways below.",
+  "usbTetherTitle": "USB tethering",
+  "usbRecommended": "Recommended",
+  "usbTetherBody": "The cable becomes a small private network between the phone and the computer. Works without Wi-Fi.",
+  "usbTetherStep1": "Connect the device to the computer with a USB cable.",
+  "usbTetherStep2Android": "On the phone open Settings > Network & internet > Hotspot & tethering and turn on USB tethering.",
+  "usbTetherStep2Ios": "On the iPhone or iPad turn on Settings > Personal Hotspot, then choose to trust the computer.",
+  "usbTetherStep3": "Return to Discover: the computer appears in the list within a few seconds. Connect to it as usual.",
+  "usbAdbTitle": "adb port forwarding",
+  "usbAdbBody": "For Android devices with USB debugging on. The phone reaches the computer through the cable on 127.0.0.1.",
+  "usbAdbStep1": "Turn on Developer options > USB debugging and allow the computer when the phone asks.",
+  "usbAdbStep2": "On the computer, with Android platform tools installed, run:",
+  "usbAdbStep3": "Then connect here. Run the command again after reconnecting the cable.",
+  "usbAdbConnect": "Connect to 127.0.0.1:{port}",
+  "@usbAdbConnect": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "usbFirewallNote": "Windows may treat the USB network as a new public network. If the computer does not show up, open SpaceLink Host > Settings and add the firewall rule.",
+  "diagnosisTitle": "Network Diagnosis",
+  "diagnosisAgain": "Run Again",
+  "diagnosisSameNetwork": "Same local network",
+  "diagnosisResolve": "Address found",
+  "diagnosisPort": "Port open",
+  "diagnosisWebSocket": "SpaceLink answers",
+  "diagnosisOk": "OK",
+  "diagnosisFail": "FAIL",
+  "diagnosisAdviceNetwork": "This device is not on the same network range as the computer. Connect both to the same Wi-Fi, or use USB.",
+  "diagnosisAdviceResolve": "The computer name could not be resolved. Enter its IP address shown in SpaceLink Host instead.",
+  "diagnosisAdvicePort": "Nothing accepts connections on this port. Check that SpaceLink Host is running and that its firewall rule is added (SpaceLink Host > Settings).",
+  "diagnosisAdviceWebSocket": "The port is open but SpaceLink did not answer. Another program may be using this port.",
+  "diagnosisAdviceOk": "Every check passed. Try connecting again.",
+  "stepAuth": "Identity and pairing",
+  "stepQueued": "Next",
+  "pinAfterConnect": "If this device is new to the computer, the PIN shown in SpaceLink Host is asked after you connect.",
+  "capabilityDecoderMissing": "Not available in this browser",
+  "capabilityDiscovery": "Automatic computer search",
+  "capabilityDiscoveryMissing": "Enter the address by hand",
+  "capabilityAvailable": "Available",
+  "capabilityWakelockMissing": "Not available on this platform",
+  "orientationAuto": "Auto rotate",
+  "orientationLandscape": "Landscape",
+  "orientationPortrait": "Portrait",
+  "pictureOptions": "Picture",
+  "pictureFitTitle": "Picture fit",
+  "pictureFitHelp": "Fit shows the whole screen; Fill uses the whole display and crops the edges.",
+  "pictureFitContain": "Fit",
+  "pictureFitCover": "Fill",
+  "settingsStreamOnHost": "Resolution, frame rate and bitrate",
+  "settingsStreamOnHostHelp": "Chosen on the computer in SpaceLink Host > Settings > Stream & Performance; one stream serves every device.",
+  "settingsConnection": "Connection",
+  "settingsClearHistory": "Connection history",
+  "settingsClearHistoryHelp": "{count} computers saved on this device.",
+  "@settingsClearHistoryHelp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsClear": "Clear"
 }

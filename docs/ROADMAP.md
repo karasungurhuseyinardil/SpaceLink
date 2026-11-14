@@ -66,10 +66,10 @@ Acceptance:
 - [x] Design system (colors, Inter + JetBrains Mono, spacing, shapes) applied to host and client
 - [x] All 13 designed screens exist and are reachable; unbuilt parts are disabled and tagged "Soon", with no sample data
 - [x] Turkish and English, switchable at runtime
-- [ ] Each "Soon" section switched on as its feature lands (milestones 2, 3, 4, 6, pairing)
+- [ ] Each "Soon" section switched on as its feature lands. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android, iOS), real client capabilities, and a saved language. Left: QR pairing, input, encryption, web video. Virtual displays were removed from the UI by decision (milestone 6).
 - [ ] Host and client screens match the approved designs in full (possible only once the features exist)
 
-Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths. Not verified: Android on a device.
+Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths; the client's Performance view and History against a live host. Not verified: Android on a device (keep screen on, orientation lock, USB tethering).
 
 ## 6. Extended desktop
 

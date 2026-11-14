@@ -161,13 +161,13 @@ abstract class AppLocalizations {
   /// No description provided for @historyBody.
   ///
   /// In en, this message translates to:
-  /// **'Computers you have connected to will be listed here for one-tap reconnect.'**
+  /// **'Computers this device connected to. Tap Connect to reconnect.'**
   String get historyBody;
 
   /// No description provided for @performanceBody.
   ///
   /// In en, this message translates to:
-  /// **'Latency, frame rate and bitrate graphs will appear here once screen streaming is available.'**
+  /// **'Connect to a computer to see live latency, frame rate and bitrate graphs.'**
   String get performanceBody;
 
   /// No description provided for @clientVersionLine.
@@ -203,7 +203,7 @@ abstract class AppLocalizations {
   /// No description provided for @usbBody.
   ///
   /// In en, this message translates to:
-  /// **'Connecting over a USB cable is not supported yet. Use Wi-Fi or the local network.'**
+  /// **'Connect over a USB cable with USB tethering or adb port forwarding.'**
   String get usbBody;
 
   /// No description provided for @qrTitle.
@@ -272,12 +272,6 @@ abstract class AppLocalizations {
   /// **'Enter an address like 192.168.1.20'**
   String get manualInvalid;
 
-  /// No description provided for @pinLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Pairing PIN (shown on the host)'**
-  String get pinLabel;
-
   /// No description provided for @hostsTitle.
   ///
   /// In en, this message translates to:
@@ -329,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipsBody.
   ///
   /// In en, this message translates to:
-  /// **'Once connected, this device is linked to your Windows computer. Showing the desktop here as a second monitor arrives in a later version.'**
+  /// **'Once connected, this device shows the screen of your Windows computer. Choose which monitor is streamed and the quality in SpaceLink Host.'**
   String get tipsBody;
 
   /// No description provided for @wideEyebrow.
@@ -356,23 +350,11 @@ abstract class AppLocalizations {
   /// **'H.264 hardware decoder'**
   String get capabilityDecoder;
 
-  /// No description provided for @capabilityInput.
-  ///
-  /// In en, this message translates to:
-  /// **'Mouse & keyboard input'**
-  String get capabilityInput;
-
   /// No description provided for @recentTitle.
   ///
   /// In en, this message translates to:
   /// **'Recently Connected Computers'**
   String get recentTitle;
-
-  /// No description provided for @recentBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Computers you have connected to will be listed here.'**
-  String get recentBody;
 
   /// No description provided for @notVisibleTitle.
   ///
@@ -409,12 +391,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In progress'**
   String get stepInProgress;
-
-  /// No description provided for @stepEncryption.
-  ///
-  /// In en, this message translates to:
-  /// **'End-to-end encryption'**
-  String get stepEncryption;
 
   /// No description provided for @stepVideo.
   ///
@@ -533,20 +509,8 @@ abstract class AppLocalizations {
   /// No description provided for @noVideoYet.
   ///
   /// In en, this message translates to:
-  /// **'Showing the screen in a browser arrives in a later version.'**
+  /// **'This browser cannot decode the screen stream. Use the Windows or Android app.'**
   String get noVideoYet;
-
-  /// No description provided for @inputMouse.
-  ///
-  /// In en, this message translates to:
-  /// **'Mouse'**
-  String get inputMouse;
-
-  /// No description provided for @inputPen.
-  ///
-  /// In en, this message translates to:
-  /// **'Pen'**
-  String get inputPen;
 
   /// No description provided for @pairingTitle.
   ///
@@ -617,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLanguageHelp.
   ///
   /// In en, this message translates to:
-  /// **'Applies until the app is closed; the system language is used at start.'**
+  /// **'Saved on this device. System follows the device language.'**
   String get settingsLanguageHelp;
 
   /// No description provided for @languageSystem.
@@ -656,96 +620,6 @@ abstract class AppLocalizations {
   /// **'Display & Stream Quality'**
   String get settingsQuality;
 
-  /// No description provided for @settingsResolution.
-  ///
-  /// In en, this message translates to:
-  /// **'Resolution scale'**
-  String get settingsResolution;
-
-  /// No description provided for @settingsResolutionHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Resolution the host renders for this device.'**
-  String get settingsResolutionHelp;
-
-  /// No description provided for @settingsFrameRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Target frame rate'**
-  String get settingsFrameRate;
-
-  /// No description provided for @settingsFrameRateHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Frames per second of the stream.'**
-  String get settingsFrameRateHelp;
-
-  /// No description provided for @settingsLowLatency.
-  ///
-  /// In en, this message translates to:
-  /// **'Low latency mode'**
-  String get settingsLowLatency;
-
-  /// No description provided for @settingsLowLatencyHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Prefers responsiveness over image quality.'**
-  String get settingsLowLatencyHelp;
-
-  /// No description provided for @settingsBattery.
-  ///
-  /// In en, this message translates to:
-  /// **'Battery saver'**
-  String get settingsBattery;
-
-  /// No description provided for @settingsBatteryHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Lowers frame rate to reduce heat and power use.'**
-  String get settingsBatteryHelp;
-
-  /// No description provided for @settingsInput.
-  ///
-  /// In en, this message translates to:
-  /// **'Input & Interaction'**
-  String get settingsInput;
-
-  /// No description provided for @settingsTouch.
-  ///
-  /// In en, this message translates to:
-  /// **'Touch screen (direct touch)'**
-  String get settingsTouch;
-
-  /// No description provided for @settingsTouchHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'A tap clicks at the point you touch.'**
-  String get settingsTouchHelp;
-
-  /// No description provided for @settingsTrackpad.
-  ///
-  /// In en, this message translates to:
-  /// **'Virtual trackpad'**
-  String get settingsTrackpad;
-
-  /// No description provided for @settingsTrackpadHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Move the pointer with relative motion.'**
-  String get settingsTrackpadHelp;
-
-  /// No description provided for @settingsStylus.
-  ///
-  /// In en, this message translates to:
-  /// **'Stylus pressure'**
-  String get settingsStylus;
-
-  /// No description provided for @settingsStylusHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Send pen pressure to the host.'**
-  String get settingsStylusHelp;
-
   /// No description provided for @settingsWakelock.
   ///
   /// In en, this message translates to:
@@ -755,7 +629,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsWakelockHelp.
   ///
   /// In en, this message translates to:
-  /// **'Prevents sleep while connected.'**
+  /// **'Keeps this display from sleeping while connected.'**
   String get settingsWakelockHelp;
 
   /// No description provided for @settingsUsb.
@@ -811,6 +685,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for the host\'s screen…'**
   String get videoWaiting;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No computers yet. Computers you connect to appear here.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from history'**
+  String get historyRemove;
+
+  /// No description provided for @agoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get agoNow;
+
+  /// No description provided for @agoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String agoMinutes(int count);
+
+  /// No description provided for @agoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h ago'**
+  String agoHours(int count);
+
+  /// No description provided for @agoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} d ago'**
+  String agoDays(int count);
+
+  /// No description provided for @perfLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get perfLive;
+
+  /// No description provided for @perfLastSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Last session'**
+  String get perfLastSession;
+
+  /// No description provided for @perfNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get perfNotConnected;
+
+  /// No description provided for @perfFindHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a Computer'**
+  String get perfFindHost;
+
+  /// No description provided for @perfLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency (round trip)'**
+  String get perfLatency;
+
+  /// No description provided for @perfFrameRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame rate'**
+  String get perfFrameRate;
+
+  /// No description provided for @perfBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Video bitrate'**
+  String get perfBitrate;
+
+  /// No description provided for @perfHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer'**
+  String get perfHost;
+
+  /// No description provided for @perfResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream'**
+  String get perfResolution;
+
+  /// No description provided for @perfTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target bitrate'**
+  String get perfTarget;
+
+  /// No description provided for @perfDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Session time'**
+  String get perfDuration;
+
+  /// No description provided for @perfFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures shown'**
+  String get perfFrames;
+
+  /// No description provided for @perfData.
+  ///
+  /// In en, this message translates to:
+  /// **'Video received'**
+  String get perfData;
+
+  /// No description provided for @perfDecoder.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoder'**
+  String get perfDecoder;
+
+  /// No description provided for @perfDecoderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get perfDecoderNone;
+
+  /// No description provided for @usbGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'USB Connection'**
+  String get usbGuideTitle;
+
+  /// No description provided for @usbGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'SpaceLink Host listens on every network connection of the computer, so a USB cable works once it carries a network link. Pick one of the two ways below.'**
+  String get usbGuideIntro;
+
+  /// No description provided for @usbTetherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'USB tethering'**
+  String get usbTetherTitle;
+
+  /// No description provided for @usbRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get usbRecommended;
+
+  /// No description provided for @usbTetherBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The cable becomes a small private network between the phone and the computer. Works without Wi-Fi.'**
+  String get usbTetherBody;
+
+  /// No description provided for @usbTetherStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the device to the computer with a USB cable.'**
+  String get usbTetherStep1;
+
+  /// No description provided for @usbTetherStep2Android.
+  ///
+  /// In en, this message translates to:
+  /// **'On the phone open Settings > Network & internet > Hotspot & tethering and turn on USB tethering.'**
+  String get usbTetherStep2Android;
+
+  /// No description provided for @usbTetherStep2Ios.
+  ///
+  /// In en, this message translates to:
+  /// **'On the iPhone or iPad turn on Settings > Personal Hotspot, then choose to trust the computer.'**
+  String get usbTetherStep2Ios;
+
+  /// No description provided for @usbTetherStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to Discover: the computer appears in the list within a few seconds. Connect to it as usual.'**
+  String get usbTetherStep3;
+
+  /// No description provided for @usbAdbTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'adb port forwarding'**
+  String get usbAdbTitle;
+
+  /// No description provided for @usbAdbBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For Android devices with USB debugging on. The phone reaches the computer through the cable on 127.0.0.1.'**
+  String get usbAdbBody;
+
+  /// No description provided for @usbAdbStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Developer options > USB debugging and allow the computer when the phone asks.'**
+  String get usbAdbStep1;
+
+  /// No description provided for @usbAdbStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'On the computer, with Android platform tools installed, run:'**
+  String get usbAdbStep2;
+
+  /// No description provided for @usbAdbStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Then connect here. Run the command again after reconnecting the cable.'**
+  String get usbAdbStep3;
+
+  /// No description provided for @usbAdbConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to 127.0.0.1:{port}'**
+  String usbAdbConnect(int port);
+
+  /// No description provided for @usbFirewallNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows may treat the USB network as a new public network. If the computer does not show up, open SpaceLink Host > Settings and add the firewall rule.'**
+  String get usbFirewallNote;
+
+  /// No description provided for @diagnosisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Network Diagnosis'**
+  String get diagnosisTitle;
+
+  /// No description provided for @diagnosisAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Again'**
+  String get diagnosisAgain;
+
+  /// No description provided for @diagnosisSameNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Same local network'**
+  String get diagnosisSameNetwork;
+
+  /// No description provided for @diagnosisResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Address found'**
+  String get diagnosisResolve;
+
+  /// No description provided for @diagnosisPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port open'**
+  String get diagnosisPort;
+
+  /// No description provided for @diagnosisWebSocket.
+  ///
+  /// In en, this message translates to:
+  /// **'SpaceLink answers'**
+  String get diagnosisWebSocket;
+
+  /// No description provided for @diagnosisOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get diagnosisOk;
+
+  /// No description provided for @diagnosisFail.
+  ///
+  /// In en, this message translates to:
+  /// **'FAIL'**
+  String get diagnosisFail;
+
+  /// No description provided for @diagnosisAdviceNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is not on the same network range as the computer. Connect both to the same Wi-Fi, or use USB.'**
+  String get diagnosisAdviceNetwork;
+
+  /// No description provided for @diagnosisAdviceResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer name could not be resolved. Enter its IP address shown in SpaceLink Host instead.'**
+  String get diagnosisAdviceResolve;
+
+  /// No description provided for @diagnosisAdvicePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing accepts connections on this port. Check that SpaceLink Host is running and that its firewall rule is added (SpaceLink Host > Settings).'**
+  String get diagnosisAdvicePort;
+
+  /// No description provided for @diagnosisAdviceWebSocket.
+  ///
+  /// In en, this message translates to:
+  /// **'The port is open but SpaceLink did not answer. Another program may be using this port.'**
+  String get diagnosisAdviceWebSocket;
+
+  /// No description provided for @diagnosisAdviceOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Every check passed. Try connecting again.'**
+  String get diagnosisAdviceOk;
+
+  /// No description provided for @stepAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity and pairing'**
+  String get stepAuth;
+
+  /// No description provided for @stepQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get stepQueued;
+
+  /// No description provided for @pinAfterConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'If this device is new to the computer, the PIN shown in SpaceLink Host is asked after you connect.'**
+  String get pinAfterConnect;
+
+  /// No description provided for @capabilityDecoderMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available in this browser'**
+  String get capabilityDecoderMissing;
+
+  /// No description provided for @capabilityDiscovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic computer search'**
+  String get capabilityDiscovery;
+
+  /// No description provided for @capabilityDiscoveryMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address by hand'**
+  String get capabilityDiscoveryMissing;
+
+  /// No description provided for @capabilityAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get capabilityAvailable;
+
+  /// No description provided for @capabilityWakelockMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this platform'**
+  String get capabilityWakelockMissing;
+
+  /// No description provided for @orientationAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto rotate'**
+  String get orientationAuto;
+
+  /// No description provided for @orientationLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get orientationLandscape;
+
+  /// No description provided for @orientationPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get orientationPortrait;
+
+  /// No description provided for @pictureOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get pictureOptions;
+
+  /// No description provided for @pictureFitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture fit'**
+  String get pictureFitTitle;
+
+  /// No description provided for @pictureFitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit shows the whole screen; Fill uses the whole display and crops the edges.'**
+  String get pictureFitHelp;
+
+  /// No description provided for @pictureFitContain.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get pictureFitContain;
+
+  /// No description provided for @pictureFitCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get pictureFitCover;
+
+  /// No description provided for @settingsStreamOnHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution, frame rate and bitrate'**
+  String get settingsStreamOnHost;
+
+  /// No description provided for @settingsStreamOnHostHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen on the computer in SpaceLink Host > Settings > Stream & Performance; one stream serves every device.'**
+  String get settingsStreamOnHostHelp;
+
+  /// No description provided for @settingsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get settingsConnection;
+
+  /// No description provided for @settingsClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection history'**
+  String get settingsClearHistory;
+
+  /// No description provided for @settingsClearHistoryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} computers saved on this device.'**
+  String settingsClearHistoryHelp(int count);
+
+  /// No description provided for @settingsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get settingsClear;
 }
 
 class _AppLocalizationsDelegate

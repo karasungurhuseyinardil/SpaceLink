@@ -54,7 +54,14 @@ class ConnectionController extends ChangeNotifier {
     required this.clientName,
     required this.platform,
     VideoDecoder videoDecoder = const UnsupportedVideoDecoder(),
+    this.onConnected,
   }) : _decoder = videoDecoder;
+
+  /// Samples kept for the performance graphs: one per second.
+  static const historyLength = 60;
+
+  /// Called once a session is established, with the host's name and address.
+  final void Function(String hostName, Uri uri)? onConnected;
 
   final HostDiscovery _discovery;
   final HostConnector _connector;
@@ -74,7 +81,9 @@ class ConnectionController extends ChangeNotifier {
   StreamSubscription<DisplayConfigMessage>? _configSubscription;
   StreamSubscription<VideoFrameMessage>? _frameSubscription;
   Timer? _fpsTimer;
+  Timer? _statsTimer;
   int _framesThisSecond = 0;
+  int _bytesThisSecond = 0;
   DateTime _lastKeyFrameRequest = DateTime.fromMillisecondsSinceEpoch(0);
   int _decoderGeneration = 0;
   HostSession? _session;
@@ -119,6 +128,22 @@ class ConnectionController extends ChangeNotifier {
 
   /// Pictures shown in the last second.
   int? videoFps;
+
+  /// Video bitrate received in the last second, megabits per second.
+  double? videoMbps;
+
+  /// When the current session started.
+  DateTime? connectedSince;
+
+  /// Pictures shown and video bytes received during the current session.
+  int framesShown = 0;
+  int videoBytes = 0;
+
+  /// Last [historyLength] seconds: round-trip latency (ms, null before the
+  /// first measurement), pictures per second, megabits per second.
+  final List<double?> latencyHistory = [];
+  final List<double> fpsHistory = [];
+  final List<double> mbpsHistory = [];
 
   /// The host streams but this platform cannot decode yet (web).
   bool get videoUnsupported => !_decoder.isSupported;
@@ -187,9 +212,7 @@ class ConnectionController extends ChangeNotifier {
       session = await _connector(uri, hello, onPairing);
     } on ConnectionRejectedException catch (e) {
       if (attempt == _attempt) {
-        _toIdle(
-          ConnectRejected(reason: e.reason, hostMessage: e.message, hostProtocolVersion: e.hostProtocolVersion),
-        );
+        _toIdle(ConnectRejected(reason: e.reason, hostMessage: e.message, hostProtocolVersion: e.hostProtocolVersion));
       }
       return;
     } on ConnectionFailedException catch (e) {
@@ -209,7 +232,15 @@ class ConnectionController extends ChangeNotifier {
     _session = session;
     connectedHostName = session.hostName;
     latency = null;
+    connectedSince = DateTime.now();
+    framesShown = 0;
+    videoBytes = 0;
+    latencyHistory.clear();
+    fpsHistory.clear();
+    mbpsHistory.clear();
     status = ConnectionStatus.connected;
+    onConnected?.call(session.hostName, uri);
+    _statsTimer = Timer.periodic(const Duration(seconds: 1), (_) => _sample());
     _latencySubscription = session.latency.listen((value) {
       latency = value;
       _notify();
@@ -307,12 +338,15 @@ class ConnectionController extends ChangeNotifier {
     }
 
     _frameSubscription = session.videoFrames.listen((frame) async {
+      _bytesThisSecond += frame.data.length;
+      videoBytes += frame.data.length;
       if (textureId == null) {
         return; // Decoder not ready; it asks for a key frame once it is.
       }
       final accepted = await _decoder.decode(frame);
       if (accepted) {
         _framesThisSecond++;
+        framesShown++;
       } else {
         _requestKeyFrame(session);
       }
@@ -323,6 +357,23 @@ class ConnectionController extends ChangeNotifier {
       _framesThisSecond = 0;
       _notify();
     });
+  }
+
+  /// Once a second while connected: appends to the performance history.
+  void _sample() {
+    videoMbps = _bytesThisSecond * 8 / 1e6;
+    _bytesThisSecond = 0;
+    void push<T>(List<T> list, T value) {
+      list.add(value);
+      if (list.length > historyLength) {
+        list.removeAt(0);
+      }
+    }
+
+    push(latencyHistory, latency == null ? null : latency!.inMicroseconds / 1000);
+    push(fpsHistory, (videoFps ?? 0).toDouble());
+    push(mbpsHistory, videoMbps!);
+    _notify();
   }
 
   Future<void> _restartDecoder(HostSession session, DisplayConfigMessage config) async {
@@ -371,10 +422,19 @@ class ConnectionController extends ChangeNotifier {
     _framesThisSecond = 0;
   }
 
+  void _stopStats() {
+    _statsTimer?.cancel();
+    _statsTimer = null;
+    _bytesThisSecond = 0;
+    videoMbps = null;
+    connectedSince = null;
+  }
+
   void _toIdle(ConnectionProblem? reason) {
     unawaited(_latencySubscription?.cancel());
     _latencySubscription = null;
     _stopVideo();
+    _stopStats();
     _session = null;
     _clearPairing();
     connectedHostName = null;
@@ -396,6 +456,7 @@ class ConnectionController extends ChangeNotifier {
     unawaited(_hostsSubscription?.cancel());
     unawaited(_latencySubscription?.cancel());
     _stopVideo();
+    _stopStats();
     unawaited(_discovery.stop());
     _prompt?.cancel();
     unawaited(_session?.close());

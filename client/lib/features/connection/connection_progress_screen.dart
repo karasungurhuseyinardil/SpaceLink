@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/sl_theme.dart';
 import '../../ui/sl_widgets.dart';
 import 'connection_controller.dart';
+import 'diagnosis_sheet.dart';
 
 /// Shown while connecting and when an attempt or session has failed.
 /// Design: mobile-02-connecting-errors.
@@ -62,10 +63,7 @@ class ConnectionProgressScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Text(
-                          '${target.host}:${target.port}',
-                          style: SlText.mono(12, color: SlColors.secondary),
-                        ),
+                        Text('${target.host}:${target.port}', style: SlText.mono(12, color: SlColors.secondary)),
                       ],
                     ),
                   ),
@@ -122,13 +120,24 @@ class _Connecting extends StatelessWidget {
           const SizedBox(height: SlSpace.lg),
           const Divider(),
           const SizedBox(height: SlSpace.md),
-          _Step(index: 1, title: l.stepHandshake, state: SlBadge(l.stepInProgress, color: SlColors.secondary), active: true),
+          _Step(
+            index: 1,
+            title: l.stepHandshake,
+            state: SlBadge(l.stepInProgress, color: SlColors.secondary),
+            active: true,
+          ),
           const SizedBox(height: SlSpace.sm),
-          // Encryption and video do not exist yet; the steps are shown as the
-          // design has them, marked as not available.
-          _Step(index: 2, title: l.stepEncryption, state: const SoonBadge()),
+          _Step(
+            index: 2,
+            title: l.stepAuth,
+            state: SlBadge(l.stepQueued, color: SlColors.outline),
+          ),
           const SizedBox(height: SlSpace.sm),
-          _Step(index: 3, title: l.stepVideo, state: const SoonBadge()),
+          _Step(
+            index: 3,
+            title: l.stepVideo,
+            state: SlBadge(l.stepQueued, color: SlColors.outline),
+          ),
           const SizedBox(height: SlSpace.lg),
           SizedBox(
             width: double.infinity,
@@ -207,13 +216,7 @@ class _Problem extends StatelessWidget {
         true,
       ),
       // Cancelling clears the problem, so this case is not shown; listed for completeness.
-      ConnectFailed(kind: ConnectionFailure.cancelled) => (
-        Icons.close,
-        l.problemOfflineTitle,
-        '',
-        'CANCELLED',
-        true,
-      ),
+      ConnectFailed(kind: ConnectionFailure.cancelled) => (Icons.close, l.problemOfflineTitle, '', 'CANCELLED', true),
       ConnectFailed(kind: ConnectionFailure.notSpaceLink) => (
         Icons.help_outline,
         l.problemNotSpaceLinkTitle,
@@ -322,14 +325,13 @@ class _Problem extends StatelessWidget {
             spacing: SlSpace.sm,
             runSpacing: SlSpace.sm,
             children: [
-              // Network diagnosis from the design is not built.
-              Unavailable(
-                child: OutlinedButton.icon(
-                  onPressed: null,
+              if (target != null)
+                OutlinedButton.icon(
+                  key: const Key('diagnose'),
+                  onPressed: () => showDiagnosisSheet(context, target),
                   icon: const Icon(Icons.network_check, size: 18),
                   label: Text(l.diagnose),
                 ),
-              ),
               OutlinedButton.icon(
                 key: const Key('choose-other'),
                 onPressed: controller.dismissProblem,

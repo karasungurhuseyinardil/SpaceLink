@@ -2,23 +2,33 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_info.dart';
 import '../../core/protocol_info.dart';
+import '../../core/settings/client_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/sl_theme.dart';
 import '../../ui/sl_widgets.dart';
 import '../connection/connection_controller.dart';
+import '../display/connected_screen.dart';
 
 /// Settings. Design: mobile-05-settings-usb.
 ///
-/// Language and the device details are real. Stream quality, input modes
-/// and the USB guide depend on features that are not built; they are shown
-/// disabled.
+/// Stream quality (resolution, frame rate, bitrate) is chosen on the host,
+/// which encodes one stream for every client; this screen says so instead
+/// of offering controls the client cannot honour.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.controller, required this.locale});
+  const SettingsScreen({
+    super.key,
+    required this.controller,
+    required this.settings,
+    required this.locale,
+    required this.onOpenUsbGuide,
+  });
 
   final ConnectionController controller;
+  final ClientSettings settings;
 
   /// Null follows the system language.
   final ValueNotifier<Locale?> locale;
+  final VoidCallback onOpenUsbGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -72,77 +82,74 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   const Divider(),
-                  SlSettingRow(title: l.settingsVersion, trailing: Text(AppInfo.version, style: mono)),
+                  SlSettingRow(
+                    title: l.settingsVersion,
+                    trailing: Text(AppInfo.version, style: mono),
+                  ),
                   const Divider(),
-                  SlSettingRow(title: l.settingsProtocol, trailing: Text('v${ProtocolInfo.version}', style: mono)),
+                  SlSettingRow(
+                    title: l.settingsProtocol,
+                    trailing: Text('v${ProtocolInfo.version}', style: mono),
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: SlSpace.gutter),
 
-            _SoonSection(
-              icon: Icons.high_quality_outlined,
-              title: l.settingsQuality,
-              rows: [
-                (l.settingsResolution, l.settingsResolutionHelp),
-                (l.settingsFrameRate, l.settingsFrameRateHelp),
-                (l.settingsLowLatency, l.settingsLowLatencyHelp),
-                (l.settingsBattery, l.settingsBatteryHelp),
-              ],
+            SlCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SlSectionHeader(icon: Icons.high_quality_outlined, title: l.settingsQuality),
+                  const SizedBox(height: SlSpace.sm),
+                  PictureOptions(settings: settings),
+                  const Divider(),
+                  SlSettingRow(
+                    icon: Icons.desktop_windows_outlined,
+                    title: l.settingsStreamOnHost,
+                    description: l.settingsStreamOnHostHelp,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: SlSpace.gutter),
-            _SoonSection(
-              icon: Icons.touch_app_outlined,
-              title: l.settingsInput,
-              rows: [
-                (l.settingsTouch, l.settingsTouchHelp),
-                (l.settingsTrackpad, l.settingsTrackpadHelp),
-                (l.settingsStylus, l.settingsStylusHelp),
-                (l.settingsWakelock, l.settingsWakelockHelp),
-              ],
-            ),
-            const SizedBox(height: SlSpace.gutter),
-            _SoonSection(
-              icon: Icons.usb,
-              title: l.settingsUsb,
-              rows: [(l.usbTitle, l.usbBody)],
+
+            SlCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SlSectionHeader(icon: Icons.cable, title: l.settingsConnection),
+                  const SizedBox(height: SlSpace.sm),
+                  InkWell(
+                    key: const Key('settings-usb'),
+                    onTap: onOpenUsbGuide,
+                    child: SlSettingRow(
+                      icon: Icons.usb,
+                      title: l.settingsUsb,
+                      description: l.usbBody,
+                      trailing: const Icon(Icons.chevron_right, color: SlColors.outline),
+                    ),
+                  ),
+                  const Divider(),
+                  ListenableBuilder(
+                    listenable: settings,
+                    builder: (context, _) => SlSettingRow(
+                      icon: Icons.history,
+                      title: l.settingsClearHistory,
+                      description: l.settingsClearHistoryHelp(settings.recentHosts.length),
+                      trailing: TextButton(
+                        key: const Key('clear-history'),
+                        onPressed: settings.recentHosts.isEmpty ? null : settings.clearHistory,
+                        child: Text(l.settingsClear),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _SoonSection extends StatelessWidget {
-  const _SoonSection({required this.icon, required this.title, required this.rows});
-
-  final IconData icon;
-  final String title;
-  final List<(String, String)> rows;
-
-  @override
-  Widget build(BuildContext context) => SlCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SlSectionHeader(icon: icon, title: title, trailing: const SoonBadge()),
-        const SizedBox(height: SlSpace.sm),
-        Unavailable(
-          child: Column(
-            children: [
-              for (final (index, (rowTitle, rowHelp)) in rows.indexed) ...[
-                if (index > 0) const Divider(),
-                SlSettingRow(
-                  title: rowTitle,
-                  description: rowHelp,
-                  trailing: const Icon(Icons.chevron_right, color: SlColors.outline),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 }

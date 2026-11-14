@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import '../../core/app_info.dart';
 import '../../core/discovery/host_discovery.dart';
 import '../../core/protocol_info.dart';
+import '../../core/settings/client_settings.dart';
 import '../../l10n/app_localizations.dart';
+import '../../platform/platform_services.dart';
+import '../../platform/system_services.dart';
 import '../../ui/sl_theme.dart';
 import '../../ui/sl_widgets.dart';
+import '../history/history_screen.dart';
 import '../pairing/pairing_screen.dart';
 import 'connection_controller.dart';
 
@@ -15,21 +19,31 @@ const double wideLayoutBreakpoint = 900;
 /// Home: hosts found on the network and ways to connect.
 /// Designs: mobile-01-discovery-home (narrow), web-01-connect-discovery (wide).
 class DiscoverScreen extends StatelessWidget {
-  const DiscoverScreen({super.key, required this.controller});
+  const DiscoverScreen({
+    super.key,
+    required this.controller,
+    required this.settings,
+    required this.onOpenUsbGuide,
+    required this.onConnectRecent,
+  });
 
   final ConnectionController controller;
+  final ClientSettings settings;
+  final VoidCallback onOpenUsbGuide;
+  final void Function(RecentHost host) onConnectRecent;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth >= wideLayoutBreakpoint
-          ? _WideLayout(controller: controller)
-          : _NarrowLayout(controller: controller),
+          ? _WideLayout(controller: controller, settings: settings, onConnectRecent: onConnectRecent)
+          : _NarrowLayout(controller: controller, onOpenUsbGuide: onOpenUsbGuide),
     );
   }
 }
 
-void _connect(BuildContext context, ConnectionController controller, Uri uri, {String? name}) {
+/// Starts a connection, announcing this screen's size in physical pixels.
+void connectTo(BuildContext context, ConnectionController controller, Uri uri, {String? name}) {
   final size = View.of(context).physicalSize;
   controller.connect(uri, name: name, screenWidth: size.width.round(), screenHeight: size.height.round());
 }
@@ -58,7 +72,7 @@ Future<void> showManualAddressSheet(BuildContext context, ConnectionController c
           ManualAddressForm(
             onConnect: (uri) {
               Navigator.of(sheetContext).pop();
-              _connect(context, controller, uri);
+              connectTo(context, controller, uri);
             },
           ),
         ],
@@ -157,7 +171,10 @@ class _ManualAddressFormState extends State<ManualAddressForm> {
             Expanded(child: portField),
           ],
         ),
-        if (widget.wide) ...[const SizedBox(height: SlSpace.lg), const _PinRow()],
+        if (widget.wide) ...[
+          const SizedBox(height: SlSpace.md),
+          Text(l.pinAfterConnect, style: SlText.bodySm.copyWith(color: SlColors.onSurfaceVariant)),
+        ],
         const SizedBox(height: SlSpace.lg),
         FilledButton.icon(
           key: const Key('manual-connect'),
@@ -166,31 +183,6 @@ class _ManualAddressFormState extends State<ManualAddressForm> {
           label: Text(l.connect),
           style: widget.wide ? FilledButton.styleFrom(minimumSize: const Size(0, 52)) : null,
         ),
-      ],
-    );
-  }
-}
-
-/// Six PIN boxes from the web design. Pairing is not built.
-class _PinRow extends StatelessWidget {
-  const _PinRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(l.pinLabel, style: SlText.labelMd.copyWith(color: SlColors.onSurfaceVariant)),
-            ),
-            const SoonBadge(),
-          ],
-        ),
-        const SizedBox(height: SlSpace.sm),
-        const Unavailable(child: PinBoxes()),
       ],
     );
   }
@@ -254,7 +246,10 @@ class _HostList extends StatelessWidget {
     final hint = SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant);
 
     if (!controller.discoverySupported) {
-      return SlCard(color: SlColors.lowest, child: Text(l.hostsUnsupported, style: hint));
+      return SlCard(
+        color: SlColors.lowest,
+        child: Text(l.hostsUnsupported, style: hint),
+      );
     }
     if (controller.discoveryError case final error?) {
       return SlCard(
@@ -290,7 +285,10 @@ class _HostList extends StatelessWidget {
     return Column(
       children: [
         for (final host in controller.hosts) ...[
-          _HostCard(host: host, onConnect: () => _connect(context, controller, host.uri, name: host.name)),
+          _HostCard(
+            host: host,
+            onConnect: () => connectTo(context, controller, host.uri, name: host.name),
+          ),
           const SizedBox(height: SlSpace.md),
         ],
       ],
@@ -343,11 +341,7 @@ class _HostCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: SlSpace.sm),
-              FilledButton.icon(
-                onPressed: onConnect,
-                icon: const Icon(Icons.link, size: 18),
-                label: Text(l.connect),
-              ),
+              FilledButton.icon(onPressed: onConnect, icon: const Icon(Icons.link, size: 18), label: Text(l.connect)),
             ],
           ),
         ],
@@ -388,9 +382,10 @@ class _Header extends StatelessWidget {
 }
 
 class _NarrowLayout extends StatelessWidget {
-  const _NarrowLayout({required this.controller});
+  const _NarrowLayout({required this.controller, required this.onOpenUsbGuide});
 
   final ConnectionController controller;
+  final VoidCallback onOpenUsbGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -405,12 +400,14 @@ class _NarrowLayout extends StatelessWidget {
         const Divider(),
         const SizedBox(height: SlSpace.gutter),
 
-        // Direct cable link: not built.
+        // Direct cable link: a guide to USB tethering and adb port forwarding.
         SlCard(
+          key: const Key('usb-card'),
+          onTap: onOpenUsbGuide,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Unavailable(child: SlIconBox(Icons.usb, color: SlColors.secondary)),
+              const SlIconBox(Icons.usb, color: SlColors.secondary),
               const SizedBox(width: SlSpace.md),
               Expanded(
                 child: Column(
@@ -424,7 +421,7 @@ class _NarrowLayout extends StatelessWidget {
                             style: SlText.labelMd.copyWith(color: SlColors.secondary),
                           ),
                         ),
-                        const SoonBadge(),
+                        const Icon(Icons.chevron_right, size: 18, color: SlColors.secondary),
                       ],
                     ),
                     const SizedBox(height: SlSpace.xs),
@@ -570,9 +567,11 @@ class _ActionCard extends StatelessWidget {
 }
 
 class _WideLayout extends StatelessWidget {
-  const _WideLayout({required this.controller});
+  const _WideLayout({required this.controller, required this.settings, required this.onConnectRecent});
 
   final ConnectionController controller;
+  final ClientSettings settings;
+  final void Function(RecentHost host) onConnectRecent;
 
   @override
   Widget build(BuildContext context) {
@@ -593,7 +592,7 @@ class _WideLayout extends StatelessWidget {
                 trailing: const SlBadge('TCP / WebSocket'),
               ),
               const SizedBox(height: SlSpace.lg),
-              ManualAddressForm(wide: true, onConnect: (uri) => _connect(context, controller, uri)),
+              ManualAddressForm(wide: true, onConnect: (uri) => connectTo(context, controller, uri)),
             ],
           ),
         ),
@@ -619,22 +618,34 @@ class _WideLayout extends StatelessWidget {
     final right = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Decoder and input capability checks: nothing to report until video exists.
+        // What this client can do on this platform.
         SlCard(
           padding: const EdgeInsets.all(SlSpace.margin),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SlSectionHeader(icon: Icons.verified_user_outlined, title: l.capabilitiesTitle, trailing: const SoonBadge()),
+              SlSectionHeader(icon: Icons.verified_user_outlined, title: l.capabilitiesTitle),
               const SizedBox(height: SlSpace.md),
-              Unavailable(
-                child: Column(
-                  children: [
-                    _CapabilityRow(icon: Icons.memory, title: l.capabilityDecoder),
-                    const SizedBox(height: SlSpace.sm),
-                    _CapabilityRow(icon: Icons.mouse_outlined, title: l.capabilityInput),
-                  ],
-                ),
+              _CapabilityRow(
+                key: const Key('capability-decoder'),
+                icon: Icons.memory,
+                title: l.capabilityDecoder,
+                ok: !controller.videoUnsupported,
+                detail: controller.videoUnsupported ? l.capabilityDecoderMissing : (videoDecoderName() ?? ''),
+              ),
+              const SizedBox(height: SlSpace.sm),
+              _CapabilityRow(
+                icon: Icons.track_changes,
+                title: l.capabilityDiscovery,
+                ok: controller.discoverySupported,
+                detail: controller.discoverySupported ? 'mDNS / DNS-SD' : l.capabilityDiscoveryMissing,
+              ),
+              const SizedBox(height: SlSpace.sm),
+              _CapabilityRow(
+                icon: Icons.light_mode_outlined,
+                title: l.settingsWakelock,
+                ok: ScreenAwake.isSupported,
+                detail: ScreenAwake.isSupported ? l.capabilityAvailable : l.capabilityWakelockMissing,
               ),
             ],
           ),
@@ -645,9 +656,12 @@ class _WideLayout extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SlSectionHeader(icon: Icons.history, title: l.recentTitle, trailing: const SoonBadge()),
-              const SizedBox(height: SlSpace.sm),
-              Text(l.recentBody, style: muted),
+              SlSectionHeader(icon: Icons.history, title: l.recentTitle),
+              const SizedBox(height: SlSpace.md),
+              ListenableBuilder(
+                listenable: settings,
+                builder: (context, _) => RecentHostList(settings: settings, onConnect: onConnectRecent, limit: 3),
+              ),
             ],
           ),
         ),
@@ -710,10 +724,12 @@ class _WideLayout extends StatelessWidget {
 }
 
 class _CapabilityRow extends StatelessWidget {
-  const _CapabilityRow({required this.icon, required this.title});
+  const _CapabilityRow({super.key, required this.icon, required this.title, required this.ok, required this.detail});
 
   final IconData icon;
   final String title;
+  final bool ok;
+  final String detail;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -725,9 +741,22 @@ class _CapabilityRow extends StatelessWidget {
     ),
     child: Row(
       children: [
-        Icon(icon, size: 20, color: SlColors.tertiary),
+        Icon(icon, size: 20, color: ok ? SlColors.tertiary : SlColors.outline),
         const SizedBox(width: SlSpace.md),
-        Expanded(child: Text(title, style: SlText.bodyLg)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: SlText.bodyLg),
+              if (detail.isNotEmpty) Text(detail, style: SlText.labelSm.copyWith(color: SlColors.onSurfaceVariant)),
+            ],
+          ),
+        ),
+        Icon(
+          ok ? Icons.check_circle_outline : Icons.remove_circle_outline,
+          size: 18,
+          color: ok ? SlColors.tertiary : SlColors.outline,
+        ),
       ],
     ),
   );

@@ -40,11 +40,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyBody =>
-      'Daha önce bağlandığınız bilgisayarlar tek dokunuşla yeniden bağlanmak için burada listelenecek.';
+      'Bu cihazın bağlandığı bilgisayarlar. Yeniden bağlanmak için Bağlan\'a dokunun.';
 
   @override
   String get performanceBody =>
-      'Ekran aktarımı eklendiğinde gecikme, kare hızı ve aktarım grafikleri burada görünecek.';
+      'Canlı gecikme, kare hızı ve bit hızı grafiklerini görmek için bir bilgisayara bağlanın.';
 
   @override
   String clientVersionLine(String version) {
@@ -65,7 +65,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get usbBody =>
-      'USB kablo ile bağlantı henüz desteklenmiyor. Wi-Fi veya yerel ağı kullanın.';
+      'USB kabloyla USB tethering veya adb port yönlendirme ile bağlanın.';
 
   @override
   String get qrTitle => 'QR Kodu Tara';
@@ -102,9 +102,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get manualInvalid => '192.168.1.20 gibi bir adres girin';
 
   @override
-  String get pinLabel => 'Eşleşme PIN Kodu (Host Ekranında Görüntülenen)';
-
-  @override
   String get hostsTitle => 'Keşfedilen Windows Bilgisayarları';
 
   @override
@@ -134,7 +131,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get tipsBody =>
-      'Bağlantı kurulduğunda bu cihaz Windows bilgisayarınıza bağlanır. Masaüstünün burada ikinci monitör olarak gösterilmesi sonraki bir sürümde gelecek.';
+      'Bağlandığınızda bu cihaz Windows bilgisayarınızın ekranını gösterir. Hangi monitörün ve hangi kalitede yayınlanacağını SpaceLink Host\'ta seçin.';
 
   @override
   String get wideEyebrow => 'Bağlantı merkezi';
@@ -149,14 +146,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get capabilityDecoder => 'H.264 Donanım Çözücü';
 
   @override
-  String get capabilityInput => 'Fare & Klavye Girişi';
-
-  @override
   String get recentTitle => 'Son Bağlanılan Bilgisayarlar';
-
-  @override
-  String get recentBody =>
-      'Daha önce bağlandığınız bilgisayarlar burada listelenecek.';
 
   @override
   String get notVisibleTitle => 'Host Ağda Görünmüyor mu?';
@@ -179,9 +169,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get stepInProgress => 'İşleniyor';
-
-  @override
-  String get stepEncryption => 'Uçtan uca şifreleme';
 
   @override
   String get stepVideo => 'Görüntü akışı';
@@ -256,13 +243,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get noVideoYet =>
-      'Ekranın tarayıcıda gösterilmesi sonraki bir sürümde gelecek.';
-
-  @override
-  String get inputMouse => 'Fare';
-
-  @override
-  String get inputPen => 'Kalem';
+      'Bu tarayıcı ekran yayınını çözemiyor. Windows veya Android uygulamasını kullanın.';
 
   @override
   String get pairingTitle => 'Cihaz Eşleştirme';
@@ -301,7 +282,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsLanguageHelp =>
-      'Uygulama kapanana kadar geçerlidir; açılışta sistem dili kullanılır.';
+      'Bu cihazda saklanır. Sistem, cihazın dilini kullanır.';
 
   @override
   String get languageSystem => 'Sistem';
@@ -322,58 +303,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsQuality => 'Görüntü & Yayın Kalitesi';
 
   @override
-  String get settingsResolution => 'Çözünürlük Skalası';
-
-  @override
-  String get settingsResolutionHelp =>
-      'Host\'un bu cihaz için oluşturduğu çözünürlük.';
-
-  @override
-  String get settingsFrameRate => 'Hedef Kare Hızı';
-
-  @override
-  String get settingsFrameRateHelp => 'Akışın saniyedeki kare sayısı.';
-
-  @override
-  String get settingsLowLatency => 'Düşük Gecikme Modu';
-
-  @override
-  String get settingsLowLatencyHelp =>
-      'Görüntü kalitesi yerine tepki süresini öne alır.';
-
-  @override
-  String get settingsBattery => 'Pil Tasarrufu';
-
-  @override
-  String get settingsBatteryHelp =>
-      'Isınmayı ve güç tüketimini azaltmak için kare hızını düşürür.';
-
-  @override
-  String get settingsInput => 'Giriş ve Etkileşim Yöntemleri';
-
-  @override
-  String get settingsTouch => 'Dokunmatik Ekran (Doğrudan Dokunma)';
-
-  @override
-  String get settingsTouchHelp => 'Dokunduğunuz noktada tıklama yapılır.';
-
-  @override
-  String get settingsTrackpad => 'Sanal İzleme Dörtgeni (Trackpad Modu)';
-
-  @override
-  String get settingsTrackpadHelp => 'İmleci bağıl hareketle yönlendirin.';
-
-  @override
-  String get settingsStylus => 'Stylus & Kalem Basınç Algılama';
-
-  @override
-  String get settingsStylusHelp => 'Kalem basıncını host\'a iletir.';
-
-  @override
   String get settingsWakelock => 'Ekranı Açık Tut';
 
   @override
-  String get settingsWakelockHelp => 'Bağlıyken uyku moduna geçmeyi önler.';
+  String get settingsWakelockHelp =>
+      'Bağlıyken bu ekranın uyku moduna geçmesini engeller.';
 
   @override
   String get settingsUsb => 'USB Doğrudan Bağlantı Rehberi';
@@ -409,4 +343,249 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get videoWaiting => 'Host ekranı bekleniyor…';
+
+  @override
+  String get historyEmpty =>
+      'Henüz bilgisayar yok. Bağlandığınız bilgisayarlar burada görünür.';
+
+  @override
+  String get historyRemove => 'Geçmişten kaldır';
+
+  @override
+  String get agoNow => 'az önce';
+
+  @override
+  String agoMinutes(int count) {
+    return '$count dk önce';
+  }
+
+  @override
+  String agoHours(int count) {
+    return '$count sa önce';
+  }
+
+  @override
+  String agoDays(int count) {
+    return '$count gün önce';
+  }
+
+  @override
+  String get perfLive => 'Canlı';
+
+  @override
+  String get perfLastSession => 'Son oturum';
+
+  @override
+  String get perfNotConnected => 'Bağlı değil';
+
+  @override
+  String get perfFindHost => 'Bilgisayar Bul';
+
+  @override
+  String get perfLatency => 'Gecikme (gidiş-dönüş)';
+
+  @override
+  String get perfFrameRate => 'Kare hızı';
+
+  @override
+  String get perfBitrate => 'Video bit hızı';
+
+  @override
+  String get perfHost => 'Bilgisayar';
+
+  @override
+  String get perfResolution => 'Yayın';
+
+  @override
+  String get perfTarget => 'Hedef bit hızı';
+
+  @override
+  String get perfDuration => 'Oturum süresi';
+
+  @override
+  String get perfFrames => 'Gösterilen kare';
+
+  @override
+  String get perfData => 'Alınan video';
+
+  @override
+  String get perfDecoder => 'Çözücü';
+
+  @override
+  String get perfDecoderNone => 'Yok';
+
+  @override
+  String get usbGuideTitle => 'USB ile Bağlantı';
+
+  @override
+  String get usbGuideIntro =>
+      'SpaceLink Host bilgisayarın tüm ağ bağlantılarını dinler; bu yüzden USB kablosu bir ağ bağlantısı taşıdığında çalışır. Aşağıdaki iki yoldan birini seçin.';
+
+  @override
+  String get usbTetherTitle => 'USB tethering (USB ile internet paylaşımı)';
+
+  @override
+  String get usbRecommended => 'Önerilen';
+
+  @override
+  String get usbTetherBody =>
+      'Kablo, telefonla bilgisayar arasında küçük, özel bir ağa dönüşür. Wi-Fi olmadan çalışır.';
+
+  @override
+  String get usbTetherStep1 => 'Cihazı USB kablosuyla bilgisayara bağlayın.';
+
+  @override
+  String get usbTetherStep2Android =>
+      'Telefonda Ayarlar > Ağ ve internet > Hotspot ve tethering bölümünü açıp USB tethering\'i açın.';
+
+  @override
+  String get usbTetherStep2Ios =>
+      'iPhone veya iPad\'de Ayarlar > Kişisel Erişim Noktası\'nı açın, ardından bilgisayara güvenmeyi seçin.';
+
+  @override
+  String get usbTetherStep3 =>
+      'Keşfet\'e dönün: bilgisayar birkaç saniye içinde listede görünür. Her zamanki gibi bağlanın.';
+
+  @override
+  String get usbAdbTitle => 'adb port yönlendirme';
+
+  @override
+  String get usbAdbBody =>
+      'USB hata ayıklaması açık Android cihazlar için. Telefon, kablo üzerinden bilgisayara 127.0.0.1 adresiyle ulaşır.';
+
+  @override
+  String get usbAdbStep1 =>
+      'Geliştirici seçenekleri > USB hata ayıklama\'yı açın ve telefon sorduğunda bilgisayara izin verin.';
+
+  @override
+  String get usbAdbStep2 =>
+      'Bilgisayarda, Android platform araçları kuruluyken şunu çalıştırın:';
+
+  @override
+  String get usbAdbStep3 =>
+      'Sonra buradan bağlanın. Kabloyu yeniden takınca komutu tekrar çalıştırın.';
+
+  @override
+  String usbAdbConnect(int port) {
+    return '127.0.0.1:$port Adresine Bağlan';
+  }
+
+  @override
+  String get usbFirewallNote =>
+      'Windows, USB ağını yeni bir ortak ağ olarak görebilir. Bilgisayar görünmezse SpaceLink Host > Ayarlar\'dan güvenlik duvarı kuralını ekleyin.';
+
+  @override
+  String get diagnosisTitle => 'Ağ Teşhisi';
+
+  @override
+  String get diagnosisAgain => 'Tekrar Çalıştır';
+
+  @override
+  String get diagnosisSameNetwork => 'Aynı yerel ağ';
+
+  @override
+  String get diagnosisResolve => 'Adres bulundu';
+
+  @override
+  String get diagnosisPort => 'Port açık';
+
+  @override
+  String get diagnosisWebSocket => 'SpaceLink yanıt veriyor';
+
+  @override
+  String get diagnosisOk => 'TAMAM';
+
+  @override
+  String get diagnosisFail => 'HATA';
+
+  @override
+  String get diagnosisAdviceNetwork =>
+      'Bu cihaz bilgisayarla aynı ağ aralığında değil. İkisini aynı Wi-Fi ağına bağlayın veya USB kullanın.';
+
+  @override
+  String get diagnosisAdviceResolve =>
+      'Bilgisayar adı çözülemedi. Bunun yerine SpaceLink Host\'ta görünen IP adresini girin.';
+
+  @override
+  String get diagnosisAdvicePort =>
+      'Bu portta bağlantı kabul eden yok. SpaceLink Host\'un çalıştığını ve güvenlik duvarı kuralının eklendiğini kontrol edin (SpaceLink Host > Ayarlar).';
+
+  @override
+  String get diagnosisAdviceWebSocket =>
+      'Port açık ama SpaceLink yanıt vermedi. Bu portu başka bir program kullanıyor olabilir.';
+
+  @override
+  String get diagnosisAdviceOk =>
+      'Tüm kontroller geçti. Yeniden bağlanmayı deneyin.';
+
+  @override
+  String get stepAuth => 'Kimlik ve eşleşme';
+
+  @override
+  String get stepQueued => 'Sırada';
+
+  @override
+  String get pinAfterConnect =>
+      'Bu cihaz bilgisayar için yeniyse, bağlandıktan sonra SpaceLink Host\'ta görünen PIN sorulur.';
+
+  @override
+  String get capabilityDecoderMissing => 'Bu tarayıcıda yok';
+
+  @override
+  String get capabilityDiscovery => 'Otomatik bilgisayar arama';
+
+  @override
+  String get capabilityDiscoveryMissing => 'Adresi elle girin';
+
+  @override
+  String get capabilityAvailable => 'Kullanılabilir';
+
+  @override
+  String get capabilityWakelockMissing => 'Bu platformda yok';
+
+  @override
+  String get orientationAuto => 'Otomatik döndür';
+
+  @override
+  String get orientationLandscape => 'Yatay';
+
+  @override
+  String get orientationPortrait => 'Dikey';
+
+  @override
+  String get pictureOptions => 'Görüntü';
+
+  @override
+  String get pictureFitTitle => 'Görüntü yerleşimi';
+
+  @override
+  String get pictureFitHelp =>
+      'Sığdır tüm ekranı gösterir; Doldur tüm alanı kullanır ve kenarları kırpar.';
+
+  @override
+  String get pictureFitContain => 'Sığdır';
+
+  @override
+  String get pictureFitCover => 'Doldur';
+
+  @override
+  String get settingsStreamOnHost => 'Çözünürlük, kare hızı ve bit hızı';
+
+  @override
+  String get settingsStreamOnHostHelp =>
+      'Bilgisayarda SpaceLink Host > Ayarlar > Yayın ve Performans bölümünden seçilir; tek yayın tüm cihazlara gider.';
+
+  @override
+  String get settingsConnection => 'Bağlantı';
+
+  @override
+  String get settingsClearHistory => 'Bağlantı geçmişi';
+
+  @override
+  String settingsClearHistoryHelp(int count) {
+    return 'Bu cihazda kayıtlı $count bilgisayar.';
+  }
+
+  @override
+  String get settingsClear => 'Temizle';
 }

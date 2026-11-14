@@ -40,11 +40,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyBody =>
-      'Computers you have connected to will be listed here for one-tap reconnect.';
+      'Computers this device connected to. Tap Connect to reconnect.';
 
   @override
   String get performanceBody =>
-      'Latency, frame rate and bitrate graphs will appear here once screen streaming is available.';
+      'Connect to a computer to see live latency, frame rate and bitrate graphs.';
 
   @override
   String clientVersionLine(String version) {
@@ -65,7 +65,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usbBody =>
-      'Connecting over a USB cable is not supported yet. Use Wi-Fi or the local network.';
+      'Connect over a USB cable with USB tethering or adb port forwarding.';
 
   @override
   String get qrTitle => 'Scan QR Code';
@@ -102,9 +102,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualInvalid => 'Enter an address like 192.168.1.20';
 
   @override
-  String get pinLabel => 'Pairing PIN (shown on the host)';
-
-  @override
   String get hostsTitle => 'Discovered Windows Computers';
 
   @override
@@ -135,7 +132,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsBody =>
-      'Once connected, this device is linked to your Windows computer. Showing the desktop here as a second monitor arrives in a later version.';
+      'Once connected, this device shows the screen of your Windows computer. Choose which monitor is streamed and the quality in SpaceLink Host.';
 
   @override
   String get wideEyebrow => 'Connection hub';
@@ -150,14 +147,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capabilityDecoder => 'H.264 hardware decoder';
 
   @override
-  String get capabilityInput => 'Mouse & keyboard input';
-
-  @override
   String get recentTitle => 'Recently Connected Computers';
-
-  @override
-  String get recentBody =>
-      'Computers you have connected to will be listed here.';
 
   @override
   String get notVisibleTitle => 'Host not showing up?';
@@ -180,9 +170,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepInProgress => 'In progress';
-
-  @override
-  String get stepEncryption => 'End-to-end encryption';
 
   @override
   String get stepVideo => 'Screen stream';
@@ -257,13 +244,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noVideoYet =>
-      'Showing the screen in a browser arrives in a later version.';
-
-  @override
-  String get inputMouse => 'Mouse';
-
-  @override
-  String get inputPen => 'Pen';
+      'This browser cannot decode the screen stream. Use the Windows or Android app.';
 
   @override
   String get pairingTitle => 'Device Pairing';
@@ -302,7 +283,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLanguageHelp =>
-      'Applies until the app is closed; the system language is used at start.';
+      'Saved on this device. System follows the device language.';
 
   @override
   String get languageSystem => 'System';
@@ -323,58 +304,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsQuality => 'Display & Stream Quality';
 
   @override
-  String get settingsResolution => 'Resolution scale';
-
-  @override
-  String get settingsResolutionHelp =>
-      'Resolution the host renders for this device.';
-
-  @override
-  String get settingsFrameRate => 'Target frame rate';
-
-  @override
-  String get settingsFrameRateHelp => 'Frames per second of the stream.';
-
-  @override
-  String get settingsLowLatency => 'Low latency mode';
-
-  @override
-  String get settingsLowLatencyHelp =>
-      'Prefers responsiveness over image quality.';
-
-  @override
-  String get settingsBattery => 'Battery saver';
-
-  @override
-  String get settingsBatteryHelp =>
-      'Lowers frame rate to reduce heat and power use.';
-
-  @override
-  String get settingsInput => 'Input & Interaction';
-
-  @override
-  String get settingsTouch => 'Touch screen (direct touch)';
-
-  @override
-  String get settingsTouchHelp => 'A tap clicks at the point you touch.';
-
-  @override
-  String get settingsTrackpad => 'Virtual trackpad';
-
-  @override
-  String get settingsTrackpadHelp => 'Move the pointer with relative motion.';
-
-  @override
-  String get settingsStylus => 'Stylus pressure';
-
-  @override
-  String get settingsStylusHelp => 'Send pen pressure to the host.';
-
-  @override
   String get settingsWakelock => 'Keep screen on';
 
   @override
-  String get settingsWakelockHelp => 'Prevents sleep while connected.';
+  String get settingsWakelockHelp =>
+      'Keeps this display from sleeping while connected.';
 
   @override
   String get settingsUsb => 'USB Direct Connection Guide';
@@ -410,4 +344,249 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoWaiting => 'Waiting for the host\'s screen…';
+
+  @override
+  String get historyEmpty =>
+      'No computers yet. Computers you connect to appear here.';
+
+  @override
+  String get historyRemove => 'Remove from history';
+
+  @override
+  String get agoNow => 'just now';
+
+  @override
+  String agoMinutes(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String agoHours(int count) {
+    return '$count h ago';
+  }
+
+  @override
+  String agoDays(int count) {
+    return '$count d ago';
+  }
+
+  @override
+  String get perfLive => 'Live';
+
+  @override
+  String get perfLastSession => 'Last session';
+
+  @override
+  String get perfNotConnected => 'Not connected';
+
+  @override
+  String get perfFindHost => 'Find a Computer';
+
+  @override
+  String get perfLatency => 'Latency (round trip)';
+
+  @override
+  String get perfFrameRate => 'Frame rate';
+
+  @override
+  String get perfBitrate => 'Video bitrate';
+
+  @override
+  String get perfHost => 'Computer';
+
+  @override
+  String get perfResolution => 'Stream';
+
+  @override
+  String get perfTarget => 'Target bitrate';
+
+  @override
+  String get perfDuration => 'Session time';
+
+  @override
+  String get perfFrames => 'Pictures shown';
+
+  @override
+  String get perfData => 'Video received';
+
+  @override
+  String get perfDecoder => 'Decoder';
+
+  @override
+  String get perfDecoderNone => 'Not available';
+
+  @override
+  String get usbGuideTitle => 'USB Connection';
+
+  @override
+  String get usbGuideIntro =>
+      'SpaceLink Host listens on every network connection of the computer, so a USB cable works once it carries a network link. Pick one of the two ways below.';
+
+  @override
+  String get usbTetherTitle => 'USB tethering';
+
+  @override
+  String get usbRecommended => 'Recommended';
+
+  @override
+  String get usbTetherBody =>
+      'The cable becomes a small private network between the phone and the computer. Works without Wi-Fi.';
+
+  @override
+  String get usbTetherStep1 =>
+      'Connect the device to the computer with a USB cable.';
+
+  @override
+  String get usbTetherStep2Android =>
+      'On the phone open Settings > Network & internet > Hotspot & tethering and turn on USB tethering.';
+
+  @override
+  String get usbTetherStep2Ios =>
+      'On the iPhone or iPad turn on Settings > Personal Hotspot, then choose to trust the computer.';
+
+  @override
+  String get usbTetherStep3 =>
+      'Return to Discover: the computer appears in the list within a few seconds. Connect to it as usual.';
+
+  @override
+  String get usbAdbTitle => 'adb port forwarding';
+
+  @override
+  String get usbAdbBody =>
+      'For Android devices with USB debugging on. The phone reaches the computer through the cable on 127.0.0.1.';
+
+  @override
+  String get usbAdbStep1 =>
+      'Turn on Developer options > USB debugging and allow the computer when the phone asks.';
+
+  @override
+  String get usbAdbStep2 =>
+      'On the computer, with Android platform tools installed, run:';
+
+  @override
+  String get usbAdbStep3 =>
+      'Then connect here. Run the command again after reconnecting the cable.';
+
+  @override
+  String usbAdbConnect(int port) {
+    return 'Connect to 127.0.0.1:$port';
+  }
+
+  @override
+  String get usbFirewallNote =>
+      'Windows may treat the USB network as a new public network. If the computer does not show up, open SpaceLink Host > Settings and add the firewall rule.';
+
+  @override
+  String get diagnosisTitle => 'Network Diagnosis';
+
+  @override
+  String get diagnosisAgain => 'Run Again';
+
+  @override
+  String get diagnosisSameNetwork => 'Same local network';
+
+  @override
+  String get diagnosisResolve => 'Address found';
+
+  @override
+  String get diagnosisPort => 'Port open';
+
+  @override
+  String get diagnosisWebSocket => 'SpaceLink answers';
+
+  @override
+  String get diagnosisOk => 'OK';
+
+  @override
+  String get diagnosisFail => 'FAIL';
+
+  @override
+  String get diagnosisAdviceNetwork =>
+      'This device is not on the same network range as the computer. Connect both to the same Wi-Fi, or use USB.';
+
+  @override
+  String get diagnosisAdviceResolve =>
+      'The computer name could not be resolved. Enter its IP address shown in SpaceLink Host instead.';
+
+  @override
+  String get diagnosisAdvicePort =>
+      'Nothing accepts connections on this port. Check that SpaceLink Host is running and that its firewall rule is added (SpaceLink Host > Settings).';
+
+  @override
+  String get diagnosisAdviceWebSocket =>
+      'The port is open but SpaceLink did not answer. Another program may be using this port.';
+
+  @override
+  String get diagnosisAdviceOk => 'Every check passed. Try connecting again.';
+
+  @override
+  String get stepAuth => 'Identity and pairing';
+
+  @override
+  String get stepQueued => 'Next';
+
+  @override
+  String get pinAfterConnect =>
+      'If this device is new to the computer, the PIN shown in SpaceLink Host is asked after you connect.';
+
+  @override
+  String get capabilityDecoderMissing => 'Not available in this browser';
+
+  @override
+  String get capabilityDiscovery => 'Automatic computer search';
+
+  @override
+  String get capabilityDiscoveryMissing => 'Enter the address by hand';
+
+  @override
+  String get capabilityAvailable => 'Available';
+
+  @override
+  String get capabilityWakelockMissing => 'Not available on this platform';
+
+  @override
+  String get orientationAuto => 'Auto rotate';
+
+  @override
+  String get orientationLandscape => 'Landscape';
+
+  @override
+  String get orientationPortrait => 'Portrait';
+
+  @override
+  String get pictureOptions => 'Picture';
+
+  @override
+  String get pictureFitTitle => 'Picture fit';
+
+  @override
+  String get pictureFitHelp =>
+      'Fit shows the whole screen; Fill uses the whole display and crops the edges.';
+
+  @override
+  String get pictureFitContain => 'Fit';
+
+  @override
+  String get pictureFitCover => 'Fill';
+
+  @override
+  String get settingsStreamOnHost => 'Resolution, frame rate and bitrate';
+
+  @override
+  String get settingsStreamOnHostHelp =>
+      'Chosen on the computer in SpaceLink Host > Settings > Stream & Performance; one stream serves every device.';
+
+  @override
+  String get settingsConnection => 'Connection';
+
+  @override
+  String get settingsClearHistory => 'Connection history';
+
+  @override
+  String settingsClearHistoryHelp(int count) {
+    return '$count computers saved on this device.';
+  }
+
+  @override
+  String get settingsClear => 'Clear';
 }

@@ -4,17 +4,22 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacelink_client/app.dart';
+import 'package:spacelink_client/core/diagnosis/network_diagnosis.dart';
 import 'package:spacelink_client/core/discovery/host_discovery.dart';
 import 'package:spacelink_client/core/protocol/messages.dart';
 import 'package:spacelink_client/core/protocol_info.dart';
 import 'package:spacelink_client/core/session/host_connection.dart';
+import 'package:spacelink_client/core/settings/client_settings.dart';
 import 'package:spacelink_client/core/video/video_decoder.dart';
 import 'package:spacelink_client/features/connection/connection_controller.dart';
+import 'package:spacelink_client/features/connection/diagnosis_sheet.dart';
+import 'package:spacelink_client/l10n/app_localizations.dart';
 
 void main() {
   late _FakeDiscovery discovery;
   late _FakeSession session;
   late List<(Uri, HelloMessage)> attempts;
+  late ClientSettings settings;
 
   ConnectionController controllerWith(HostConnector connector) => ConnectionController(
     discovery: discovery,
@@ -25,6 +30,7 @@ void main() {
     clientId: 'client-1',
     clientName: 'Test client',
     platform: 'windows',
+    onConnected: settings.rememberHost,
   );
 
   /// Pumps the app in Turkish on a phone-sized (or given) surface.
@@ -37,7 +43,7 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(SpaceLinkApp(controller: controllerWith(connector), locale: locale));
+    await tester.pumpWidget(SpaceLinkApp(controller: controllerWith(connector), settings: settings, locale: locale));
     await tester.pump();
   }
 
@@ -63,7 +69,10 @@ void main() {
     discovery = _FakeDiscovery();
     session = _FakeSession();
     attempts = [];
+    settings = ClientSettings(MemoryClientSettingsStore());
   });
+
+  Finder navTab(String label) => find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
 
   testWidgets('home shows brand, scan state and starts discovery', (tester) async {
     await pumpApp(tester, (_, _, _) async => session);
@@ -185,6 +194,7 @@ void main() {
     expect(find.text('Bağlantı Kurulamadı / Host Çevrimdışı'), findsOneWidget);
     expect(find.textContaining('10.0.0.5:47800 adresine ulaşılamıyor'), findsOneWidget);
     expect(find.text('HATA_KODU: HOST_UNREACHABLE'), findsOneWidget);
+    expect(find.byKey(const Key('diagnose')), findsOneWidget);
 
     fail = false;
     await tester.tap(find.byKey(const Key('retry')));
@@ -209,8 +219,10 @@ void main() {
     expect(find.text('10.0.0.5 Bilgisayarına Bağlanılıyor…'), findsOneWidget);
     expect(find.text('1. Bağlantı ve el sıkışma'), findsOneWidget);
     expect(find.text('İşleniyor'), findsOneWidget);
-    // Encryption and video are not built: shown, marked as coming.
-    expect(find.text('Yakında'), findsNWidgets(2));
+    expect(find.text('2. Kimlik ve eşleşme'), findsOneWidget);
+    expect(find.text('3. Görüntü akışı'), findsOneWidget);
+    expect(find.text('Sırada'), findsNWidgets(2));
+    expect(find.text('Yakında'), findsNothing);
 
     await tester.tap(find.byKey(const Key('cancel-connect')));
     await tester.pump();
@@ -275,6 +287,7 @@ void main() {
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Discover'), findsOneWidget);
     expect(find.text('Arayüz Dili'), findsNothing);
+    expect(settings.languageCode, 'en');
   });
 
   testWidgets('wide screens use the two-column layout with an inline address form', (tester) async {
@@ -416,7 +429,14 @@ void main() {
       session.displayConfigController.add(config);
       await pumpEventQueue();
       session.displayConfigController.add(
-        const DisplayConfigMessage(codec: 'h264', width: 1920, height: 1080, framesPerSecond: 30, bitrateKbps: 12000, displayName: 'DISPLAY1'),
+        const DisplayConfigMessage(
+          codec: 'h264',
+          width: 1920,
+          height: 1080,
+          framesPerSecond: 30,
+          bitrateKbps: 12000,
+          displayName: 'DISPLAY1',
+        ),
       );
       await pumpEventQueue();
 
@@ -465,21 +485,198 @@ void main() {
     expect(ProtocolInfo.mdnsServiceType, '_spacelink._tcp');
   });
 
-  test('message type wire values are stable', () {
-    expect({for (final t in MessageType.values) t.name: t.wireValue}, {
-      'hello': 1,
-      'helloAck': 2,
-      'displayConfig': 3,
-      'videoFrame': 4,
-      'inputEvent': 5,
-      'ping': 6,
-      'pong': 7,
-      'goodbye': 8,
-      'auth': 9,
-      'authResult': 10,
-      'pairPin': 11,
-      'keyFrameRequest': 12,
+  testWidgets('remembers connected computers and reconnects from History', (tester) async {
+    await pumpApp(tester, (_, _, _) async => session);
+    await connectByAddress(tester, '10.0.0.5');
+    await tester.tap(find.byKey(const Key('disconnect')));
+    await settle(tester);
+
+    await tester.tap(navTab('Geçmiş'));
+    await settle(tester);
+    final card = find.byKey(const Key('recent-10.0.0.5:47800'));
+    expect(card, findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Test Host')), findsOneWidget);
+
+    await tester.tap(find.descendant(of: card, matching: find.text('Bağlan')));
+    await settle(tester);
+    expect(attempts, hasLength(2));
+    expect(attempts.last.$1.toString(), 'ws://10.0.0.5:47800/');
+  });
+
+  testWidgets('History can remove a computer and starts empty', (tester) async {
+    await settings.rememberHost('Office PC', Uri.parse('ws://10.0.0.9:47800/'));
+    await pumpApp(tester, (_, _, _) async => session);
+    await tester.tap(navTab('Geçmiş'));
+    await settle(tester);
+
+    expect(find.byKey(const Key('recent-10.0.0.9:47800')), findsOneWidget);
+    await tester.tap(find.byTooltip('Geçmişten kaldır'));
+    await settle(tester);
+    expect(find.byKey(const Key('recent-10.0.0.9:47800')), findsNothing);
+    expect(find.byKey(const Key('history-empty')), findsWidgets);
+    expect(settings.recentHosts, isEmpty);
+  });
+
+  testWidgets('Performance shows the idle state, then the last session', (tester) async {
+    await pumpApp(tester, (_, _, _) async => session);
+    await tester.tap(navTab('Performans'));
+    await settle(tester);
+    expect(find.byKey(const Key('perf-idle')), findsOneWidget);
+    await tester.tap(navTab('Keşfet'));
+    await settle(tester);
+
+    await connectByAddress(tester, '10.0.0.5');
+    session.latencyController.add(const Duration(microseconds: 2500));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    // Live, from the dock.
+    await tester.tap(find.byKey(const Key('dock-stats')));
+    await settle(tester);
+    expect(find.text('Canlı'), findsOneWidget);
+    expect(find.text('2.5 ms'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+
+    await tester.tap(find.byKey(const Key('disconnect')));
+    await settle(tester);
+    await tester.tap(navTab('Performans'));
+    await settle(tester);
+    expect(find.byKey(const Key('perf-idle')), findsNothing);
+    expect(find.text('Son oturum'), findsOneWidget);
+    expect(find.byKey(const Key('perf-latency')), findsOneWidget);
+  });
+
+  testWidgets('USB guide opens from home and connects through adb forwarding', (tester) async {
+    await pumpApp(tester, (_, _, _) async => session);
+
+    await tester.tap(find.byKey(const Key('usb-card')));
+    await settle(tester);
+    expect(find.text('USB ile Bağlantı'), findsOneWidget);
+    expect(find.text('adb reverse tcp:47800 tcp:47800'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('usb-loopback')));
+    await tester.tap(find.byKey(const Key('usb-loopback')));
+    await settle(tester);
+    expect(attempts.single.$1.toString(), 'ws://127.0.0.1:47800/');
+    expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
+  });
+
+  testWidgets('picture fit and keep-screen-on are set from the dock', (tester) async {
+    await pumpApp(tester, (_, _, _) async => session);
+    await connectByAddress(tester, '10.0.0.5');
+
+    await tester.tap(find.byKey(const Key('dock-picture')));
+    await settle(tester);
+    await tester.tap(find.text('Doldur'));
+    await settle(tester);
+    expect(settings.pictureFit, PictureFit.cover);
+
+    expect(settings.keepScreenOn, isTrue);
+    await tester.tap(find.byKey(const Key('keep-screen-on')));
+    await settle(tester);
+    expect(settings.keepScreenOn, isFalse);
+  });
+
+  testWidgets('no part of the home, history, performance or settings tabs is marked as coming', (tester) async {
+    await pumpApp(tester, (_, _, _) async => session);
+    for (final tab in ['Geçmiş', 'Performans', 'Ayarlar']) {
+      await tester.tap(navTab(tab));
+      await settle(tester);
+      expect(find.text('Yakında'), findsNothing, reason: tab);
+    }
+  });
+
+  testWidgets('network diagnosis lists each check and advises on the first failure', (tester) async {
+    Future<List<DiagnosisResult>> fake(Uri host) async => const [
+      DiagnosisResult(DiagnosisCheck.sameNetwork, ok: true, detail: '10.0.0.7'),
+      DiagnosisResult(DiagnosisCheck.resolve, ok: true, detail: '10.0.0.5'),
+      DiagnosisResult(DiagnosisCheck.port, ok: false, detail: 'Connection refused'),
+      DiagnosisResult(DiagnosisCheck.webSocket, ok: false),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: DiagnosisSheet(host: Uri.parse('ws://10.0.0.5:47800/'), diagnose: fake),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Same local network'), findsOneWidget);
+    expect(find.text('Connection refused'), findsOneWidget);
+    expect(find.text('FAIL'), findsNWidgets(2));
+    expect(find.textContaining('Nothing accepts connections on this port'), findsOneWidget);
+  });
+
+  group('client settings', () {
+    test('persist and load again', () async {
+      final store = MemoryClientSettingsStore();
+      final first = ClientSettings(store);
+      await first.setPictureFit(PictureFit.cover);
+      await first.setKeepScreenOn(false);
+      await first.rememberHost('A', Uri.parse('ws://10.0.0.1:47800/'));
+
+      final second = ClientSettings(store);
+      await second.load();
+      expect(second.pictureFit, PictureFit.cover);
+      expect(second.keepScreenOn, isFalse);
+      expect(second.recentHosts.single.name, 'A');
+      expect(second.recentHosts.single.uri.toString(), 'ws://10.0.0.1:47800/');
     });
+
+    test('keep one entry per address, newest first, at most ten', () async {
+      final s = ClientSettings(MemoryClientSettingsStore());
+      for (var i = 0; i < 12; i++) {
+        await s.rememberHost('PC $i', Uri.parse('ws://10.0.0.$i:47800/'));
+      }
+      await s.rememberHost('PC 5 renamed', Uri.parse('ws://10.0.0.5:47800/'));
+      expect(s.recentHosts, hasLength(ClientSettings.maxRecent));
+      expect(s.recentHosts.first.name, 'PC 5 renamed');
+      expect(s.recentHosts.where((h) => h.address == '10.0.0.5'), hasLength(1));
+    });
+
+    test('language is remembered; empty means follow the system', () async {
+      final store = MemoryClientSettingsStore();
+      await ClientSettings(store).setLanguage('tr');
+      final loaded = ClientSettings(store);
+      await loaded.load();
+      expect(loaded.languageCode, 'tr');
+      await loaded.setLanguage(null);
+      await loaded.load();
+      expect(loaded.languageCode, isNull);
+    });
+
+    test('unreadable stored history is ignored', () async {
+      final store = MemoryClientSettingsStore()..values['spacelink.recentHosts'] = 'not json';
+      final s = ClientSettings(store);
+      await s.load();
+      expect(s.recentHosts, isEmpty);
+      expect(s.keepScreenOn, isTrue);
+    });
+  });
+
+  test('message type wire values are stable', () {
+    expect(
+      {for (final t in MessageType.values) t.name: t.wireValue},
+      {
+        'hello': 1,
+        'helloAck': 2,
+        'displayConfig': 3,
+        'videoFrame': 4,
+        'inputEvent': 5,
+        'ping': 6,
+        'pong': 7,
+        'goodbye': 8,
+        'auth': 9,
+        'authResult': 10,
+        'pairPin': 11,
+        'keyFrameRequest': 12,
+      },
+    );
   });
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'core/app_info.dart';
 import 'core/session/credentials.dart';
 import 'core/session/host_connection.dart';
+import 'core/settings/client_settings.dart';
 import 'features/connection/connection_controller.dart';
 import 'features/shell/app_shell.dart';
 import 'l10n/app_localizations.dart';
@@ -11,13 +12,17 @@ import 'platform/platform_services.dart';
 import 'ui/sl_theme.dart';
 
 class SpaceLinkApp extends StatefulWidget {
-  const SpaceLinkApp({super.key, this.controller, this.credentials, this.locale});
+  const SpaceLinkApp({super.key, this.controller, this.credentials, this.settings, this.locale});
 
-  /// Supplied by tests; the app builds its own otherwise.
+  /// Supplied by tests; the app builds its own otherwise. Either way the app
+  /// disposes it when it goes away.
   final ConnectionController? controller;
 
   /// This client's identity and pairing tokens. Required unless [controller] is given.
   final CredentialStore? credentials;
+
+  /// Loaded client preferences; tests get an in-memory set when omitted.
+  final ClientSettings? settings;
 
   /// Initial language override; null follows the system language.
   final Locale? locale;
@@ -27,10 +32,13 @@ class SpaceLinkApp extends StatefulWidget {
 }
 
 class _SpaceLinkAppState extends State<SpaceLinkApp> {
-  late final ConnectionController _controller = widget.controller ?? _createController(widget.credentials!);
-  late final ValueNotifier<Locale?> _locale = ValueNotifier(widget.locale);
+  late final ClientSettings _settings = widget.settings ?? ClientSettings(MemoryClientSettingsStore());
+  late final ConnectionController _controller = widget.controller ?? _createController(widget.credentials!, _settings);
+  late final ValueNotifier<Locale?> _locale = ValueNotifier(
+    widget.locale ?? (_settings.languageCode == null ? null : Locale(_settings.languageCode!)),
+  )..addListener(() => _settings.setLanguage(_locale.value?.languageCode));
 
-  static ConnectionController _createController(CredentialStore credentials) {
+  static ConnectionController _createController(CredentialStore credentials, ClientSettings settings) {
     final platform = kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase();
     return ConnectionController(
       discovery: createHostDiscovery(),
@@ -40,6 +48,7 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
       clientName: deviceName() ?? _fallbackName(platform),
       platform: platform,
       videoDecoder: createVideoDecoder(),
+      onConnected: settings.rememberHost,
     );
   }
 
@@ -52,8 +61,9 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
 
   @override
   void dispose() {
-    if (widget.controller == null) {
-      _controller.dispose();
+    _controller.dispose();
+    if (widget.settings == null) {
+      _settings.dispose();
     }
     _locale.dispose();
     super.dispose();
@@ -70,7 +80,7 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AppShell(controller: _controller, locale: _locale),
+        home: AppShell(controller: _controller, settings: _settings, locale: _locale),
       ),
     );
   }

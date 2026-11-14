@@ -59,7 +59,7 @@ Dependency direction on the host is strictly downward: `Host.App → Windows →
   - Interfaces: `IDisplayProvider`, `IScreenCapturer`, `IVideoEncoder`, `ITransport`, `ITransportConnection`, `IDiscoveryService`.
   - `Session/HostServer`: accepts connections, runs the handshake, authenticates or pairs the client, keeps sessions alive with Ping/Pong, exposes the session list and an activity feed.
   - `Session/PairingCoordinator`: the current PIN (rotation, lockout) and the clients waiting to pair.
-  - `Security/JsonFileTrustStore`: host id and paired clients (token hashes) in `%AppData%\SpaceLink	rust.json`.
+  - `Security/JsonFileTrustStore`: host id and paired clients (token hashes) in `%AppData%\SpaceLink\trust.json`.
   - `Transport/WebSocketTransport`: the `ITransport` implementation. It lives here, not in `SpaceLink.Windows` as the milestone 0 draft showed, because it uses only portable .NET sockets; that also lets the tests run it over loopback.
 - **SpaceLink.Windows** (`net10.0-windows`): the only place Win32, WinRT, or Media Foundation code may live. Implements the Core interfaces that need the OS. Currently `Discovery/DnsSdDiscoveryService` (P/Invoke to `dnsapi.dll`).
 - **SpaceLink.Host.App** (`net10.0-windows`): WPF application; composes the above.

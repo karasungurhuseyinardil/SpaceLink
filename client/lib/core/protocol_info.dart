@@ -2,7 +2,7 @@
 /// host/src/SpaceLink.Protocol.
 abstract final class ProtocolInfo {
   /// Incremented on any incompatible wire change.
-  static const int version = 1;
+  static const int version = 2;
 
   /// Default TCP port the host listens on for WebSocket connections.
   static const int defaultPort = 47800;
@@ -21,7 +21,10 @@ enum MessageType {
   inputEvent(5),
   ping(6),
   pong(7),
-  goodbye(8);
+  goodbye(8),
+  auth(9),
+  authResult(10),
+  pairPin(11);
 
   const MessageType(this.wireValue);
 

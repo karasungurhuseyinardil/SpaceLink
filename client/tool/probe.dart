@@ -1,7 +1,10 @@
 // Connects to a running SpaceLink host with the client's real connection
 // code and prints the handshake result and a few latency samples.
 //
-//   dart run tool/probe.dart [ws://host:port] [--version N] [--samples N]
+//   dart run tool/probe.dart [ws://host:port] [--version N] [--samples N] [--pin PIN]
+//
+// The probe is a new, unpaired client each run. When the host asks to pair it
+// sends --pin if given, otherwise it waits for the host user to approve.
 //
 // Exit code: 0 connected, 2 rejected by host, 1 could not connect.
 // ignore_for_file: avoid_print
@@ -10,18 +13,22 @@ import 'dart:io';
 import 'package:spacelink_client/core/discovery/host_discovery.dart';
 import 'package:spacelink_client/core/protocol/messages.dart';
 import 'package:spacelink_client/core/protocol_info.dart';
+import 'package:spacelink_client/core/session/credentials.dart';
 import 'package:spacelink_client/core/session/host_connection.dart';
 
 Future<void> main(List<String> args) async {
   var address = '127.0.0.1';
   var version = ProtocolInfo.version;
   var samples = 3;
+  String? pin;
   for (var i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--version':
         version = int.parse(args[++i]);
       case '--samples':
         samples = int.parse(args[++i]);
+      case '--pin':
+        pin = args[++i];
       default:
         address = args[i];
     }
@@ -33,8 +40,10 @@ Future<void> main(List<String> args) async {
     exit(1);
   }
 
+  final credentials = MemoryCredentialStore();
   final hello = HelloMessage(
     protocolVersion: version,
+    clientId: credentials.clientId,
     clientName: 'probe (${Platform.localHostname})',
     platform: Platform.operatingSystem,
     screenWidth: 1920,
@@ -46,6 +55,16 @@ Future<void> main(List<String> args) async {
     final connection = await HostConnection.connect(
       uri,
       hello,
+      credentials: credentials,
+      onPairing: (prompt) async {
+        print('PAIRING_REQUIRED host="${prompt.hostName}" attempts=${prompt.attemptsLeft}');
+        if (pin == null) {
+          print('WAITING for approval on the host');
+          return;
+        }
+        final left = await prompt.submitPin(pin);
+        print(left == null ? 'PIN sent' : 'PIN_WRONG attemptsLeft=$left');
+      },
       pingInterval: const Duration(milliseconds: 500),
     );
     print('CONNECTED host="${connection.hostName}" uri=$uri');

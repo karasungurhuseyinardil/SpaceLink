@@ -563,7 +563,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingSoonBody.
   ///
   /// In en, this message translates to:
-  /// **'Pairing by QR code or PIN is not available yet. Connect by address for now.'**
+  /// **'Pairing by QR code is not available yet. When you connect to a new computer from the list or by address, it asks for the PIN shown on that computer.'**
   String get pairingSoonBody;
 
   /// No description provided for @pairingAlign.
@@ -763,6 +763,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'USB Direct Connection Guide'**
   String get settingsUsb;
+
+  /// No description provided for @pinScreenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code shown in SpaceLink Host on {host}.'**
+  String pinScreenSubtitle(String host);
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong code. {count} attempts left.'**
+  String pinWrong(int count);
+
+  /// No description provided for @pinOrApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Or approve this device on the computer, in SpaceLink Host > Connections.'**
+  String get pinOrApprove;
+
+  /// No description provided for @pairHostRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer turned this device down.'**
+  String get pairHostRejectedBody;
+
+  /// No description provided for @pairTooManyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Pairing is off on the computer for a minute; try again after that.'**
+  String get pairTooManyBody;
+
+  /// No description provided for @pairTimeoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing timed out. Try again and enter the code within two minutes.'**
+  String get pairTimeoutBody;
+
+  /// No description provided for @pairCooldownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute.'**
+  String get pairCooldownBody;
 }
 
 class _AppLocalizationsDelegate

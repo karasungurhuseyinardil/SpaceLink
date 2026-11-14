@@ -2,7 +2,7 @@
 
 Use another device as a second screen for a Windows PC.
 
-Current state: **milestone 1**. The host advertises itself on the network; clients find it or connect by address, complete the protocol handshake, and both sides show latency. Nothing is captured or streamed yet.
+Current state: **milestone 2, step 2a**. The host advertises itself on the network; clients find it or connect by address. A new device pairs once, with a PIN shown on the host or by approval on the host, and reconnects without asking afterwards. Both sides show latency. Nothing is captured or streamed yet.
 
 The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and English. Every designed screen is present; parts whose feature is not built are dimmed and tagged "Soon".
 
@@ -53,8 +53,9 @@ Check a running host from the command line (uses the client's own connection cod
 
 ```
 cd client
-dart run tool/probe.dart 192.168.1.20               # prints host name and latency
-dart run tool/probe.dart 192.168.1.20 --version 2   # shows the version-mismatch rejection
+dart run tool/probe.dart 192.168.1.20               # waits for approval on the host, then prints latency
+dart run tool/probe.dart 192.168.1.20 --pin 123456  # pairs with the PIN shown on the host
+dart run tool/probe.dart 192.168.1.20 --version 3   # shows the version-mismatch rejection
 ```
 
 The host listens on TCP port 47800. Allow it through Windows Firewall when asked, or other devices cannot connect.

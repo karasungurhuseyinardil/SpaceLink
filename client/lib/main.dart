@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'platform/prefs_credential_store.dart';
 
-void main() {
-  runApp(const SpaceLinkApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final credentials = await PrefsCredentialStore.load();
+  runApp(SpaceLinkApp(credentials: credentials));
 }

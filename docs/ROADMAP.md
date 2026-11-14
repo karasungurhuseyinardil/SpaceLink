@@ -27,15 +27,20 @@ Verified on real targets:
 - Android client on a Galaxy S10+ (Android 12) over home Wi-Fi: host listed by discovery, connected from the list; the host showed the phone at its Wi-Fi address with about 50 ms latency (weak signal, RSSI -73 dBm). This also passed through Windows Firewall from a second device.
 - Manual address from a browser and from the Android app.
 
-## 2. Mirror streaming
+## 2. Mirror streaming — in progress
 
 Capture one physical display, hardware H.264 encode, stream, decode, and render on Android and Windows clients.
 
+Steps:
+- **2a Pairing — done.** Protocol v2 (Auth, AuthResult, PairPin), PIN and host approval, per-client tokens, forgetting devices. Verified live: approval from the host window, PIN pairing with the PIN changing after use, wrong-PIN countdown and the 2-minute timeout.
+- **2b Host capture and encode** (DXGI Desktop Duplication + Media Foundation H.264, D17).
+- **2c Stream and render** (DisplayConfig and VideoFrame payloads; Android and Windows decoders, D18).
+
 Acceptance:
-- Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent (proposed addition, needs approval)
-- 1080p at 30 fps or better on local Wi-Fi
-- Measured glass-to-glass latency reported
-- Stream recovers after a dropped connection
+- [x] Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent
+- [ ] 1080p at 30 fps or better on local Wi-Fi
+- [ ] Measured glass-to-glass latency reported
+- [ ] Stream recovers after a dropped connection
 
 ## 3. Input back-channel
 

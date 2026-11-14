@@ -206,11 +206,47 @@ class _Problem extends StatelessWidget {
         'HOST_UNREACHABLE',
         true,
       ),
+      // Cancelling clears the problem, so this case is not shown; listed for completeness.
+      ConnectFailed(kind: ConnectionFailure.cancelled) => (
+        Icons.close,
+        l.problemOfflineTitle,
+        '',
+        'CANCELLED',
+        true,
+      ),
       ConnectFailed(kind: ConnectionFailure.notSpaceLink) => (
         Icons.help_outline,
         l.problemNotSpaceLinkTitle,
         l.problemNotSpaceLinkBody(address),
         'NOT_SPACELINK_HOST',
+        true,
+      ),
+      ConnectRejected(reason: PairingRejectReasons.hostRejected) => (
+        Icons.gpp_maybe_outlined,
+        l.problemRejectedTitle,
+        l.pairHostRejectedBody,
+        'PAIRING_REJECTED',
+        true,
+      ),
+      ConnectRejected(reason: PairingRejectReasons.tooManyAttempts) => (
+        Icons.gpp_maybe_outlined,
+        l.problemRejectedTitle,
+        l.pairTooManyBody,
+        'TOO_MANY_ATTEMPTS',
+        true,
+      ),
+      ConnectRejected(reason: PairingRejectReasons.timeout) => (
+        Icons.timer_off_outlined,
+        l.problemRejectedTitle,
+        l.pairTimeoutBody,
+        'PAIRING_TIMEOUT',
+        true,
+      ),
+      ConnectRejected(reason: PairingRejectReasons.cooldown) => (
+        Icons.timer_outlined,
+        l.problemRejectedTitle,
+        l.pairCooldownBody,
+        'PAIRING_COOLDOWN',
         true,
       ),
       ConnectRejected(reason: RejectReasons.versionMismatch, :final hostProtocolVersion) => (

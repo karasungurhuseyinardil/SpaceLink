@@ -7,6 +7,7 @@ import '../connection/connection_controller.dart';
 import '../connection/connection_progress_screen.dart';
 import '../connection/discover_screen.dart';
 import '../display/connected_screen.dart';
+import '../pairing/pin_entry_screen.dart';
 import '../settings/settings_screen.dart';
 
 /// Root of the client UI. Chooses between the tabbed home, the connection
@@ -38,6 +39,9 @@ class _AppShellState extends State<AppShell> {
         final controller = widget.controller;
         if (controller.status == ConnectionStatus.connected) {
           return ConnectedScreen(controller: controller);
+        }
+        if (controller.status == ConnectionStatus.pairing) {
+          return PinEntryScreen(controller: controller);
         }
         if (controller.status == ConnectionStatus.connecting || controller.problem != null) {
           return ConnectionProgressScreen(controller: controller);

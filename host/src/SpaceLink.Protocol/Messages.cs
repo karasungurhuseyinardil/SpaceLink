@@ -6,6 +6,7 @@ namespace SpaceLink.Protocol;
 /// <summary>Client → host. First message on every connection.</summary>
 public sealed record HelloMessage(
     int ProtocolVersion,
+    string ClientId,
     string ClientName,
     string Platform,
     int ScreenWidth,
@@ -16,9 +17,23 @@ public sealed record HelloMessage(
 public sealed record HelloAckMessage(
     bool Accepted,
     int ProtocolVersion,
+    string HostId,
     string HostName,
     string Reason,
     string Message);
+
+/// <summary>Client → host, after an accepting HelloAck. Empty token when the client holds none for this host.</summary>
+public sealed record AuthMessage(string Token);
+
+/// <summary>Host → client. Answer to Auth and to each PairPin, and the final pairing decision.</summary>
+public sealed record AuthResultMessage(
+    string Status,
+    string Token,
+    int AttemptsLeft,
+    string Reason);
+
+/// <summary>Client → host while pairing. The PIN shown on the host.</summary>
+public sealed record PairPinMessage(string Pin);
 
 /// <summary>Either direction. Sent before a clean close.</summary>
 public sealed record GoodbyeMessage(string Reason);
@@ -28,4 +43,29 @@ public static class RejectReasons
 {
     public const string None = "";
     public const string VersionMismatch = "version_mismatch";
+}
+
+/// <summary>Values for <see cref="AuthResultMessage.Status"/>.</summary>
+public static class AuthStatus
+{
+    /// <summary>Session open. Token is new when the client was just paired, empty otherwise.</summary>
+    public const string Ok = "ok";
+
+    /// <summary>The client is not trusted yet. It may send PairPin; the host user may also approve.</summary>
+    public const string PairingRequired = "pairing_required";
+
+    /// <summary>PairPin was wrong. AttemptsLeft says how many remain.</summary>
+    public const string WrongPin = "wrong_pin";
+
+    /// <summary>Pairing ended without success. Reason says why; the host closes the connection.</summary>
+    public const string Rejected = "rejected";
+}
+
+/// <summary>Values for <see cref="AuthResultMessage.Reason"/> when the status is <see cref="AuthStatus.Rejected"/>.</summary>
+public static class PairingRejectReasons
+{
+    public const string HostRejected = "host_rejected";
+    public const string TooManyAttempts = "too_many_attempts";
+    public const string Timeout = "pairing_timeout";
+    public const string Cooldown = "cooldown";
 }

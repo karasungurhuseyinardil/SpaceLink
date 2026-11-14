@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using SpaceLink.Core.Security;
 using SpaceLink.Protocol;
 
 namespace SpaceLink.Core.Session;
@@ -13,13 +14,26 @@ public sealed record HostServerOptions(string HostName)
 
     public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(2);
 
-    /// <summary>How long a new connection may take to send Hello.</summary>
+    /// <summary>How long a new connection may take to send Hello and then Auth.</summary>
     public TimeSpan HandshakeTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long an untrusted client may wait for a PIN or the host user's decision.</summary>
+    public TimeSpan PairingTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Wrong PINs a client may send before its request is dropped.</summary>
+    public int MaxPinAttempts { get; init; } = 5;
+
+    /// <summary>How long a PIN is valid before it is replaced.</summary>
+    public TimeSpan PinLifetime { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>No pairing at all for this long after a client used up its attempts.</summary>
+    public TimeSpan PairingLockout { get; init; } = TimeSpan.FromMinutes(1);
 }
 
 /// <summary>Snapshot of one connected client.</summary>
 public sealed record ClientSessionInfo(
     Guid Id,
+    string ClientId,
     string ClientName,
     string Platform,
     string RemoteEndpoint,
@@ -45,8 +59,20 @@ public enum HostActivityKind
     /// <summary>Hello carried another protocol version. Client and host versions are set.</summary>
     ClientRejectedVersion,
 
-    /// <summary>A connection sent no Hello in time.</summary>
+    /// <summary>A connection did not identify or authenticate itself in time.</summary>
     HandshakeTimeout,
+
+    /// <summary>An untrusted client asked to pair.</summary>
+    PairingRequested,
+
+    /// <summary>A client was paired. <see cref="HostActivity.Detail"/> is "pin" or "host".</summary>
+    Paired,
+
+    /// <summary>A pairing request failed. <see cref="HostActivity.Detail"/> is a <see cref="PairingRejectReasons"/> value.</summary>
+    PairingRejected,
+
+    /// <summary>A trusted client was removed. <see cref="HostActivity.ClientName"/> is set.</summary>
+    ClientForgotten,
 
     /// <summary>The peer broke the protocol. <see cref="HostActivity.Detail"/> says how.</summary>
     ProtocolError,
@@ -77,16 +103,29 @@ public sealed record HostActivity(HostActivityKind Kind, DateTimeOffset Time)
 }
 
 /// <summary>
-/// Accepts client connections, runs the Hello/HelloAck handshake, and keeps
-/// each session alive with Ping/Pong. Platform-neutral: transport and
-/// discovery are injected.
+/// Accepts client connections, runs the Hello/HelloAck handshake, authenticates
+/// or pairs the client, and keeps each session alive with Ping/Pong.
+/// Platform-neutral: transport, discovery and the trust store are injected.
 /// </summary>
-public sealed class HostServer(ITransport transport, IDiscoveryService? discovery, HostServerOptions options) : IAsyncDisposable
+public sealed class HostServer : IAsyncDisposable
 {
+    private readonly ITransport _transport;
+    private readonly IDiscoveryService? _discovery;
+    private readonly ITrustStore _trust;
+    private readonly HostServerOptions _options;
     private readonly ConcurrentDictionary<Guid, ClientSessionInfo> _sessions = new();
     private readonly ConcurrentDictionary<Guid, (ITransportConnection Connection, CancellationTokenSource End)> _live = new();
     private readonly CancellationTokenSource _shutdown = new();
     private Task? _acceptLoop;
+
+    public HostServer(ITransport transport, IDiscoveryService? discovery, ITrustStore trust, HostServerOptions options)
+    {
+        _transport = transport;
+        _discovery = discovery;
+        _trust = trust;
+        _options = options;
+        Pairing = new PairingCoordinator(options.PinLifetime, options.PairingLockout);
+    }
 
     /// <summary>Raised (on a thread-pool thread) whenever <see cref="Sessions"/> changes.</summary>
     public event Action? SessionsChanged;
@@ -96,10 +135,15 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
 
     public IReadOnlyCollection<ClientSessionInfo> Sessions => _sessions.Values.ToArray();
 
-    public string HostName => options.HostName;
+    /// <summary>Current PIN and waiting clients.</summary>
+    public PairingCoordinator Pairing { get; }
+
+    public ITrustStore Trust => _trust;
+
+    public string HostName => _options.HostName;
 
     /// <summary>Port being listened on. Valid after <see cref="StartAsync"/>.</summary>
-    public int Port => transport.Port;
+    public int Port => _transport.Port;
 
     /// <summary>True once the host is being advertised over mDNS.</summary>
     public bool IsAdvertising { get; private set; }
@@ -109,10 +153,10 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await transport.StartAsync(options.Port, cancellationToken).ConfigureAwait(false);
-        Report(HostActivityKind.Listening, a => a with { Port = transport.Port });
+        await _transport.StartAsync(_options.Port, cancellationToken).ConfigureAwait(false);
+        Report(HostActivityKind.Listening, a => a with { Port = _transport.Port });
 
-        if (discovery is null)
+        if (_discovery is null)
         {
             DiscoveryError = "Discovery is not available.";
         }
@@ -121,9 +165,9 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
             // Clients can still connect by address, so a discovery failure is not fatal.
             try
             {
-                await discovery.AdvertiseAsync(options.HostName, transport.Port, cancellationToken).ConfigureAwait(false);
+                await _discovery.AdvertiseAsync(_options.HostName, _transport.Port, cancellationToken).ConfigureAwait(false);
                 IsAdvertising = true;
-                Report(HostActivityKind.Advertising, a => a with { Detail = options.HostName });
+                Report(HostActivityKind.Advertising, a => a with { Detail = _options.HostName });
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
@@ -167,6 +211,27 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
         }
     }
 
+    /// <summary>
+    /// Stops trusting a client and ends its open sessions; it must pair again
+    /// to reconnect. Returns false when it was not trusted.
+    /// </summary>
+    public async Task<bool> ForgetAsync(string clientId)
+    {
+        var name = _trust.Clients.FirstOrDefault(c => c.ClientId == clientId)?.Name;
+        if (!_trust.Forget(clientId))
+        {
+            return false;
+        }
+
+        Report(HostActivityKind.ClientForgotten, a => a with { ClientName = name });
+        foreach (var session in _sessions.Values.Where(s => s.ClientId == clientId))
+        {
+            await DisconnectAsync(session.Id).ConfigureAwait(false);
+        }
+
+        return true;
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_shutdown.IsCancellationRequested)
@@ -180,12 +245,13 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
             await _acceptLoop.ConfigureAwait(false);
         }
 
-        if (discovery is not null)
+        if (_discovery is not null)
         {
-            await discovery.DisposeAsync().ConfigureAwait(false);
+            await _discovery.DisposeAsync().ConfigureAwait(false);
         }
 
-        await transport.DisposeAsync().ConfigureAwait(false);
+        await _transport.DisposeAsync().ConfigureAwait(false);
+        Pairing.Dispose();
         _shutdown.Dispose();
     }
 
@@ -200,7 +266,7 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
         var sessions = new ConcurrentDictionary<Task, bool>();
         try
         {
-            await foreach (var connection in transport.AcceptAsync(shutdown).ConfigureAwait(false))
+            await foreach (var connection in _transport.AcceptAsync(shutdown).ConfigureAwait(false))
             {
                 var task = Task.Run(() => RunSessionAsync(connection, shutdown), CancellationToken.None);
                 sessions[task] = true;
@@ -226,27 +292,63 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
         {
             await using (connection.ConfigureAwait(false))
             {
-                var messages = connection.ReceiveAsync(connectionEnd.Token).GetAsyncEnumerator(connectionEnd.Token);
-                await using (messages.ConfigureAwait(false))
+                var enumerator = connection.ReceiveAsync(connectionEnd.Token).GetAsyncEnumerator(connectionEnd.Token);
+                await using (enumerator.ConfigureAwait(false))
                 {
-                    session = await HandshakeAsync(connection, messages, connectionEnd, shutdown).ConfigureAwait(false);
-                    if (session is null)
+                    var reader = new MessageReader(enumerator);
+                    try
                     {
-                        return;
+                        connectionEnd.CancelAfter(_options.HandshakeTimeout);
+
+                        HelloMessage? hello;
+                        bool trusted;
+                        try
+                        {
+                            hello = await HandshakeAsync(connection, reader, shutdown).ConfigureAwait(false);
+                            trusted = hello is not null && await AuthenticateAsync(connection, reader, hello, connectionEnd, shutdown).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (!shutdown.IsCancellationRequested)
+                        {
+                            Report(HostActivityKind.HandshakeTimeout, a => a with { Endpoint = connection.RemoteEndpoint });
+                            return;
+                        }
+
+                        if (hello is null || !trusted)
+                        {
+                            return;
+                        }
+
+                        var connected = new ClientSessionInfo(
+                            Guid.NewGuid(),
+                            hello.ClientId,
+                            hello.ClientName,
+                            hello.Platform,
+                            connection.RemoteEndpoint,
+                            hello.ScreenWidth,
+                            hello.ScreenHeight,
+                            DateTimeOffset.Now,
+                            Latency: null);
+                        session = connected;
+                        _sessions[connected.Id] = connected;
+                        _live[connected.Id] = (connection, connectionEnd);
+                        SessionsChanged?.Invoke();
+                        Report(HostActivityKind.ClientConnected, a => a with
+                        {
+                            ClientName = connected.ClientName,
+                            Platform = connected.Platform,
+                            Endpoint = connected.RemoteEndpoint,
+                        });
+
+                        await RunConnectedAsync(connection, reader, connected, shutdown).ConfigureAwait(false);
                     }
-
-                    var connected = session;
-                    _sessions[connected.Id] = connected;
-                    _live[connected.Id] = (connection, connectionEnd);
-                    SessionsChanged?.Invoke();
-                    Report(HostActivityKind.ClientConnected, a => a with
+                    finally
                     {
-                        ClientName = connected.ClientName,
-                        Platform = connected.Platform,
-                        Endpoint = connected.RemoteEndpoint,
-                    });
-
-                    await RunConnectedAsync(connection, messages, connected, shutdown).ConfigureAwait(false);
+                        // A read may still be in flight (pairing ended while waiting
+                        // for a message). Stop it before the enumerator is disposed,
+                        // which an async iterator does not allow mid-read.
+                        await connectionEnd.CancelAsync().ConfigureAwait(false);
+                        await reader.AbandonAsync().ConfigureAwait(false);
+                    }
                 }
             }
         }
@@ -281,43 +383,25 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
         }
     }
 
-    /// <summary>Returns the new session, or null when the client was rejected or never said Hello.</summary>
-    private async Task<ClientSessionInfo?> HandshakeAsync(
-        ITransportConnection connection,
-        IAsyncEnumerator<(MessageType Type, ReadOnlyMemory<byte> Payload)> messages,
-        CancellationTokenSource connectionEnd,
-        CancellationToken shutdown)
+    /// <summary>Reads Hello and answers HelloAck. Returns null when the client was rejected or left.</summary>
+    private async Task<HelloMessage?> HandshakeAsync(ITransportConnection connection, MessageReader reader, CancellationToken shutdown)
     {
-        connectionEnd.CancelAfter(options.HandshakeTimeout);
-
-        bool received;
-        try
-        {
-            received = await messages.MoveNextAsync().ConfigureAwait(false);
-            connectionEnd.CancelAfter(Timeout.InfiniteTimeSpan);
-        }
-        catch (OperationCanceledException) when (!shutdown.IsCancellationRequested)
-        {
-            Report(HostActivityKind.HandshakeTimeout, a => a with { Endpoint = connection.RemoteEndpoint });
-            return null;
-        }
-
-        if (!received)
+        if (!await reader.NextAsync().ConfigureAwait(false))
         {
             return null;
         }
 
-        var (type, payload) = messages.Current;
+        var (type, payload) = reader.Take();
         if (type != MessageType.Hello)
         {
             throw new ProtocolException($"Expected Hello as first message, got type {(byte)type}.");
         }
 
         var hello = MessageCodec.DecodeHello(payload.Span);
-        if (hello.ProtocolVersion != options.ProtocolVersion)
+        if (hello.ProtocolVersion != _options.ProtocolVersion)
         {
-            var text = $"Host uses protocol v{options.ProtocolVersion}, client uses v{hello.ProtocolVersion}. Update SpaceLink on both devices to the same version.";
-            var reject = new HelloAckMessage(false, options.ProtocolVersion, options.HostName, RejectReasons.VersionMismatch, text);
+            var text = $"Host uses protocol v{_options.ProtocolVersion}, client uses v{hello.ProtocolVersion}. Update SpaceLink on both devices to the same version.";
+            var reject = new HelloAckMessage(false, _options.ProtocolVersion, _trust.HostId, _options.HostName, RejectReasons.VersionMismatch, text);
             await connection.SendAsync(MessageType.HelloAck, MessageCodec.EncodeHelloAck(reject), shutdown).ConfigureAwait(false);
             Report(HostActivityKind.ClientRejectedVersion, a => a with
             {
@@ -325,28 +409,187 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
                 Platform = hello.Platform,
                 Endpoint = connection.RemoteEndpoint,
                 ClientProtocolVersion = hello.ProtocolVersion,
-                HostProtocolVersion = options.ProtocolVersion,
+                HostProtocolVersion = _options.ProtocolVersion,
             });
             return null;
         }
 
-        var accept = new HelloAckMessage(true, options.ProtocolVersion, options.HostName, RejectReasons.None, "");
-        await connection.SendAsync(MessageType.HelloAck, MessageCodec.EncodeHelloAck(accept), shutdown).ConfigureAwait(false);
+        if (hello.ClientId.Length is 0 or > 128)
+        {
+            throw new ProtocolException("Hello.clientId must be 1 to 128 characters.");
+        }
 
-        return new ClientSessionInfo(
-            Guid.NewGuid(),
-            hello.ClientName,
-            hello.Platform,
-            connection.RemoteEndpoint,
-            hello.ScreenWidth,
-            hello.ScreenHeight,
-            DateTimeOffset.Now,
-            Latency: null);
+        var accept = new HelloAckMessage(true, _options.ProtocolVersion, _trust.HostId, _options.HostName, RejectReasons.None, "");
+        await connection.SendAsync(MessageType.HelloAck, MessageCodec.EncodeHelloAck(accept), shutdown).ConfigureAwait(false);
+        return hello;
+    }
+
+    /// <summary>
+    /// Reads Auth. A trusted client is let in at once; any other client is
+    /// paired by PIN or by the host user, or turned away.
+    /// </summary>
+    private async Task<bool> AuthenticateAsync(
+        ITransportConnection connection,
+        MessageReader reader,
+        HelloMessage hello,
+        CancellationTokenSource connectionEnd,
+        CancellationToken shutdown)
+    {
+        if (!await reader.NextAsync().ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        var (type, payload) = reader.Take();
+        if (type != MessageType.Auth)
+        {
+            throw new ProtocolException($"Expected Auth after HelloAck, got type {(byte)type}.");
+        }
+
+        // Identified: the handshake timeout no longer applies.
+        connectionEnd.CancelAfter(Timeout.InfiniteTimeSpan);
+
+        var auth = MessageCodec.DecodeAuth(payload.Span);
+        if (_trust.Verify(hello.ClientId, auth.Token))
+        {
+            _trust.Touch(hello.ClientId, hello.ClientName, hello.Platform);
+            await SendAuthResultAsync(connection, AuthStatus.Ok, shutdown).ConfigureAwait(false);
+            return true;
+        }
+
+        if (Pairing.IsLockedOut)
+        {
+            await RejectPairingAsync(connection, hello, PairingRejectReasons.Cooldown, shutdown).ConfigureAwait(false);
+            return false;
+        }
+
+        await SendAuthResultAsync(connection, AuthStatus.PairingRequired, shutdown, attemptsLeft: _options.MaxPinAttempts).ConfigureAwait(false);
+        var (requestId, decision) = Pairing.Add(hello.ClientName, hello.Platform, connection.RemoteEndpoint, hello.ScreenWidth, hello.ScreenHeight);
+        Report(HostActivityKind.PairingRequested, a => a with
+        {
+            ClientName = hello.ClientName,
+            Platform = hello.Platform,
+            Endpoint = connection.RemoteEndpoint,
+        });
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
+        var expired = Task.Delay(_options.PairingTimeout, timeout.Token);
+        try
+        {
+            var attemptsLeft = _options.MaxPinAttempts;
+            while (true)
+            {
+                var next = reader.NextAsync();
+                var first = await Task.WhenAny(next, decision, expired).ConfigureAwait(false);
+
+                if (first == expired)
+                {
+                    await expired.ConfigureAwait(false); // throws when shutting down
+                    await RejectPairingAsync(connection, hello, PairingRejectReasons.Timeout, shutdown).ConfigureAwait(false);
+                    return false;
+                }
+
+                if (first == decision)
+                {
+                    if (await decision.ConfigureAwait(false) == PairingDecision.Approved)
+                    {
+                        await CompletePairingAsync(connection, hello, "host", shutdown).ConfigureAwait(false);
+                        return true;
+                    }
+
+                    await RejectPairingAsync(connection, hello, PairingRejectReasons.HostRejected, shutdown).ConfigureAwait(false);
+                    return false;
+                }
+
+                if (!await next.ConfigureAwait(false))
+                {
+                    return false; // The client left.
+                }
+
+                var (messageType, messagePayload) = reader.Take();
+                switch (messageType)
+                {
+                    case MessageType.PairPin:
+                        var pin = MessageCodec.DecodePairPin(messagePayload.Span).Pin;
+                        if (Pairing.IsLockedOut)
+                        {
+                            await RejectPairingAsync(connection, hello, PairingRejectReasons.Cooldown, shutdown).ConfigureAwait(false);
+                            return false;
+                        }
+
+                        if (Pairing.Check(pin))
+                        {
+                            Pairing.Consumed();
+                            await CompletePairingAsync(connection, hello, "pin", shutdown).ConfigureAwait(false);
+                            return true;
+                        }
+
+                        if (--attemptsLeft == 0)
+                        {
+                            Pairing.LockOut();
+                            await RejectPairingAsync(connection, hello, PairingRejectReasons.TooManyAttempts, shutdown).ConfigureAwait(false);
+                            return false;
+                        }
+
+                        await SendAuthResultAsync(connection, AuthStatus.WrongPin, shutdown, attemptsLeft: attemptsLeft).ConfigureAwait(false);
+                        break;
+
+                    case MessageType.Goodbye:
+                        return false;
+
+                    default:
+                        // Anything else waits until the session is open.
+                        break;
+                }
+            }
+        }
+        finally
+        {
+            await timeout.CancelAsync().ConfigureAwait(false);
+            Pairing.Remove(requestId);
+        }
+    }
+
+    private async Task CompletePairingAsync(ITransportConnection connection, HelloMessage hello, string how, CancellationToken shutdown)
+    {
+        var token = _trust.Pair(hello.ClientId, hello.ClientName, hello.Platform);
+        await SendAuthResultAsync(connection, AuthStatus.Ok, shutdown, token: token).ConfigureAwait(false);
+        Report(HostActivityKind.Paired, a => a with
+        {
+            ClientName = hello.ClientName,
+            Platform = hello.Platform,
+            Endpoint = connection.RemoteEndpoint,
+            Detail = how,
+        });
+    }
+
+    private async Task RejectPairingAsync(ITransportConnection connection, HelloMessage hello, string reason, CancellationToken shutdown)
+    {
+        await SendAuthResultAsync(connection, AuthStatus.Rejected, shutdown, reason: reason).ConfigureAwait(false);
+        Report(HostActivityKind.PairingRejected, a => a with
+        {
+            ClientName = hello.ClientName,
+            Platform = hello.Platform,
+            Endpoint = connection.RemoteEndpoint,
+            Detail = reason,
+        });
+    }
+
+    private static Task SendAuthResultAsync(
+        ITransportConnection connection,
+        string status,
+        CancellationToken shutdown,
+        string token = "",
+        int attemptsLeft = 0,
+        string reason = "")
+    {
+        var message = new AuthResultMessage(status, token, attemptsLeft, reason);
+        return connection.SendAsync(MessageType.AuthResult, MessageCodec.EncodeAuthResult(message), shutdown).AsTask();
     }
 
     private async Task RunConnectedAsync(
         ITransportConnection connection,
-        IAsyncEnumerator<(MessageType Type, ReadOnlyMemory<byte> Payload)> messages,
+        MessageReader reader,
         ClientSessionInfo session,
         CancellationToken shutdown)
     {
@@ -356,9 +599,9 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
 
         try
         {
-            while (await messages.MoveNextAsync().ConfigureAwait(false))
+            while (await reader.NextAsync().ConfigureAwait(false))
             {
-                var (type, payload) = messages.Current;
+                var (type, payload) = reader.Take();
                 switch (type)
                 {
                     case MessageType.Ping:
@@ -397,7 +640,7 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
     {
         try
         {
-            using var timer = new PeriodicTimer(options.PingInterval);
+            using var timer = new PeriodicTimer(_options.PingInterval);
             var payload = new byte[MessageCodec.PingPayloadSize];
             do
             {
@@ -409,6 +652,43 @@ public sealed class HostServer(ITransport transport, IDiscoveryService? discover
         catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
         {
             // Session ended; the receive loop reports it.
+        }
+    }
+
+    /// <summary>
+    /// Wraps the receive enumerator so a read can be awaited alongside other
+    /// events (a pairing decision) and resumed later without starting a
+    /// second concurrent read.
+    /// </summary>
+    private sealed class MessageReader(IAsyncEnumerator<(MessageType Type, ReadOnlyMemory<byte> Payload)> inner)
+    {
+        private Task<bool>? _pending;
+
+        /// <summary>The read in progress, or a new one.</summary>
+        public Task<bool> NextAsync() => _pending ??= inner.MoveNextAsync().AsTask();
+
+        /// <summary>Waits for a read in flight to finish (the caller cancels it first) and discards its result.</summary>
+        public async Task AbandonAsync()
+        {
+            if (_pending is { } pending)
+            {
+                _pending = null;
+                try
+                {
+                    await pending.ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException or ProtocolException)
+                {
+                    // The connection is closing either way.
+                }
+            }
+        }
+
+        /// <summary>The message the completed read produced; the next call to <see cref="NextAsync"/> reads again.</summary>
+        public (MessageType Type, ReadOnlyMemory<byte> Payload) Take()
+        {
+            _pending = null;
+            return inner.Current;
         }
     }
 

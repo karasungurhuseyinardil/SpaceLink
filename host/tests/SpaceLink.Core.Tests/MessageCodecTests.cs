@@ -9,29 +9,63 @@ namespace SpaceLink.Core.Tests;
 /// </summary>
 public class MessageCodecTests
 {
-    private const string MismatchText = "Host uses protocol v1, client uses v2. Update SpaceLink on both devices to the same version.";
+    private const string ClientId = "3f2a9c1e5b7d4a608e1f2c3b4d5e6f70";
+    private const string HostId = "9d8c7b6a5f4e3d2c1b0a998877665544";
+    private const string Token = "q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c";
+    private const string MismatchText = "Host uses protocol v2, client uses v3. Update SpaceLink on both devices to the same version.";
 
     private static readonly Dictionary<string, byte[]> Fixtures = LoadFixtures();
 
-    private static readonly HelloMessage HelloAndroid = new(1, "Pixel 8", "android", 2400, 1080, ["h264"]);
-    private static readonly HelloMessage HelloUnicode = new(1, "Ardıl'ın \"Tablet\" ✓ 🚀", "ios", 2732, 2048, ["h264"]);
-    private static readonly HelloAckMessage AckAccepted = new(true, 1, "DESKTOP-ARDIL", "", "");
-    private static readonly HelloAckMessage AckMismatch = new(false, 1, "DESKTOP-ARDIL", RejectReasons.VersionMismatch, MismatchText);
+    private static readonly Dictionary<string, HelloMessage> Hellos = new()
+    {
+        ["hello_android"] = new(2, ClientId, "Pixel 8", "android", 2400, 1080, ["h264"]),
+        ["hello_unicode_name"] = new(2, ClientId, "Ardıl'ın \"Tablet\" ✓ 🚀", "ios", 2732, 2048, ["h264"]),
+    };
+
+    private static readonly Dictionary<string, HelloAckMessage> Acks = new()
+    {
+        ["hello_ack_accepted"] = new(true, 2, HostId, "DESKTOP-ARDIL", "", ""),
+        ["hello_ack_version_mismatch"] = new(false, 2, HostId, "DESKTOP-ARDIL", RejectReasons.VersionMismatch, MismatchText),
+    };
+
+    private static readonly Dictionary<string, AuthMessage> Auths = new()
+    {
+        ["auth_with_token"] = new(Token),
+        ["auth_without_token"] = new(""),
+    };
+
+    private static readonly Dictionary<string, AuthResultMessage> AuthResults = new()
+    {
+        ["auth_result_ok"] = new(AuthStatus.Ok, "", 0, ""),
+        ["auth_result_paired"] = new(AuthStatus.Ok, Token, 0, ""),
+        ["auth_result_pairing_required"] = new(AuthStatus.PairingRequired, "", 5, ""),
+        ["auth_result_wrong_pin"] = new(AuthStatus.WrongPin, "", 3, ""),
+        ["auth_result_rejected"] = new(AuthStatus.Rejected, "", 0, PairingRejectReasons.TooManyAttempts),
+    };
+
     private static readonly byte[] PingPayload = [1, 0, 0, 0, 0, 0, 0, 0];
+
+    public static TheoryData<string> HelloNames => [.. Hellos.Keys];
+
+    public static TheoryData<string> AckNames => [.. Acks.Keys];
+
+    public static TheoryData<string> AuthNames => [.. Auths.Keys];
+
+    public static TheoryData<string> AuthResultNames => [.. AuthResults.Keys];
 
     [Fact]
     public void EveryFixtureIsCoveredByATest()
     {
-        string[] covered = ["hello_android", "hello_unicode_name", "hello_ack_accepted", "hello_ack_version_mismatch", "ping", "pong", "goodbye"];
+        var covered = Hellos.Keys.Concat(Acks.Keys).Concat(Auths.Keys).Concat(AuthResults.Keys)
+            .Concat(["pair_pin", "ping", "pong", "goodbye"]);
         Assert.Equal(covered.Order(), Fixtures.Keys.Order());
     }
 
     [Theory]
-    [InlineData("hello_android")]
-    [InlineData("hello_unicode_name")]
+    [MemberData(nameof(HelloNames))]
     public void Hello_RoundTrips(string fixture)
     {
-        var expected = fixture == "hello_android" ? HelloAndroid : HelloUnicode;
+        var expected = Hellos[fixture];
 
         var (type, payload) = MessageCodec.DecodeFrame(Fixtures[fixture]);
         var decoded = MessageCodec.DecodeHello(payload.Span);
@@ -43,17 +77,54 @@ public class MessageCodecTests
     }
 
     [Theory]
-    [InlineData("hello_ack_accepted")]
-    [InlineData("hello_ack_version_mismatch")]
+    [MemberData(nameof(AckNames))]
     public void HelloAck_RoundTrips(string fixture)
     {
-        var expected = fixture == "hello_ack_accepted" ? AckAccepted : AckMismatch;
+        var expected = Acks[fixture];
 
         var (type, payload) = MessageCodec.DecodeFrame(Fixtures[fixture]);
 
         Assert.Equal(MessageType.HelloAck, type);
         Assert.Equal(expected, MessageCodec.DecodeHelloAck(payload.Span));
         Assert.Equal(Fixtures[fixture], MessageCodec.EncodeFrame(MessageType.HelloAck, MessageCodec.EncodeHelloAck(expected)));
+    }
+
+    [Theory]
+    [MemberData(nameof(AuthNames))]
+    public void Auth_RoundTrips(string fixture)
+    {
+        var expected = Auths[fixture];
+
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures[fixture]);
+
+        Assert.Equal(MessageType.Auth, type);
+        Assert.Equal(expected, MessageCodec.DecodeAuth(payload.Span));
+        Assert.Equal(Fixtures[fixture], MessageCodec.EncodeFrame(MessageType.Auth, MessageCodec.EncodeAuth(expected)));
+    }
+
+    [Theory]
+    [MemberData(nameof(AuthResultNames))]
+    public void AuthResult_RoundTrips(string fixture)
+    {
+        var expected = AuthResults[fixture];
+
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures[fixture]);
+
+        Assert.Equal(MessageType.AuthResult, type);
+        Assert.Equal(expected, MessageCodec.DecodeAuthResult(payload.Span));
+        Assert.Equal(Fixtures[fixture], MessageCodec.EncodeFrame(MessageType.AuthResult, MessageCodec.EncodeAuthResult(expected)));
+    }
+
+    [Fact]
+    public void PairPin_RoundTrips()
+    {
+        var expected = new PairPinMessage("042917");
+
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures["pair_pin"]);
+
+        Assert.Equal(MessageType.PairPin, type);
+        Assert.Equal(expected, MessageCodec.DecodePairPin(payload.Span));
+        Assert.Equal(Fixtures["pair_pin"], MessageCodec.EncodeFrame(MessageType.PairPin, MessageCodec.EncodePairPin(expected)));
     }
 
     [Theory]
@@ -99,7 +170,7 @@ public class MessageCodecTests
     [Fact]
     public void DecodeHello_IgnoresUnknownFields()
     {
-        var payload = """{"protocolVersion":1,"clientName":"x","platform":"web","screenWidth":1,"screenHeight":2,"codecs":[],"future":true}"""u8;
+        var payload = """{"protocolVersion":2,"clientId":"c","clientName":"x","platform":"web","screenWidth":1,"screenHeight":2,"codecs":[],"future":true}"""u8;
 
         Assert.Equal("x", MessageCodec.DecodeHello(payload).ClientName);
     }
@@ -107,14 +178,23 @@ public class MessageCodecTests
     [Theory]
     [InlineData("not json")]
     [InlineData("null")]
-    [InlineData("""{"protocolVersion":1}""")]
-    [InlineData("""{"protocolVersion":1,"clientName":null,"platform":"web","screenWidth":1,"screenHeight":2,"codecs":[]}""")]
-    [InlineData("""{"protocolVersion":"1","clientName":"x","platform":"web","screenWidth":1,"screenHeight":2,"codecs":[]}""")]
+    [InlineData("""{"protocolVersion":2}""")]
+    [InlineData("""{"protocolVersion":2,"clientId":"c","clientName":null,"platform":"web","screenWidth":1,"screenHeight":2,"codecs":[]}""")]
+    [InlineData("""{"protocolVersion":"2","clientId":"c","clientName":"x","platform":"web","screenWidth":1,"screenHeight":2,"codecs":[]}""")]
+    [InlineData("""{"protocolVersion":2,"clientName":"x","platform":"web","screenWidth":1,"screenHeight":2,"codecs":[]}""")]
     public void DecodeHello_RejectsMalformedPayload(string json)
     {
         var payload = System.Text.Encoding.UTF8.GetBytes(json);
 
         Assert.Throws<ProtocolException>(() => MessageCodec.DecodeHello(payload));
+    }
+
+    [Theory]
+    [InlineData("""{"status":"ok"}""")]
+    [InlineData("""{"status":"ok","token":"","attemptsLeft":"0","reason":""}""")]
+    public void DecodeAuthResult_RejectsMalformedPayload(string json)
+    {
+        Assert.Throws<ProtocolException>(() => MessageCodec.DecodeAuthResult(System.Text.Encoding.UTF8.GetBytes(json)));
     }
 
     [Theory]

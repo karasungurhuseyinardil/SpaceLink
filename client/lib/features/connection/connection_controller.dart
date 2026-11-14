@@ -7,7 +7,7 @@ import '../../core/protocol/messages.dart';
 import '../../core/protocol_info.dart';
 import '../../core/session/host_connection.dart';
 
-enum ConnectionStatus { idle, connecting, connected }
+enum ConnectionStatus { idle, connecting, pairing, connected }
 
 /// Why there is no session: the last attempt failed, or the last session
 /// ended without the user asking. Presented by the UI in the user's language.
@@ -22,11 +22,11 @@ class ConnectFailed extends ConnectionProblem {
   final ConnectionFailure kind;
 }
 
-/// The host answered Hello with a rejection.
+/// The host turned the client away (protocol version, or pairing).
 class ConnectRejected extends ConnectionProblem {
   const ConnectRejected({required this.reason, required this.hostMessage, required this.hostProtocolVersion});
 
-  /// One of [RejectReasons].
+  /// One of [RejectReasons] or [PairingRejectReasons].
   final String reason;
 
   /// The host's own explanation (English); shown for reasons this client
@@ -43,17 +43,22 @@ class SessionEnded extends ConnectionProblem {
 }
 
 /// State behind the connection screens: discovered hosts, the attempt in
-/// progress, the current session with its latency, and the last problem.
+/// progress (including pairing), the current session with its latency, and
+/// the last problem.
 class ConnectionController extends ChangeNotifier {
   ConnectionController({
     required this._discovery,
     required this._connector,
+    required this.clientId,
     required this.clientName,
     required this.platform,
   });
 
   final HostDiscovery _discovery;
   final HostConnector _connector;
+
+  /// Stable identifier this installation announces to hosts.
+  final String clientId;
 
   /// Name this device announces to hosts.
   final String clientName;
@@ -64,6 +69,7 @@ class ConnectionController extends ChangeNotifier {
   StreamSubscription<List<DiscoveredHost>>? _hostsSubscription;
   StreamSubscription<Duration>? _latencySubscription;
   HostSession? _session;
+  PairingPrompt? _prompt;
   int _attempt = 0;
   int _screenWidth = 0;
   int _screenHeight = 0;
@@ -85,6 +91,16 @@ class ConnectionController extends ChangeNotifier {
   /// Name the host reported in HelloAck.
   String? connectedHostName;
   Duration? latency;
+
+  /// While pairing: the host's name, and how many wrong PINs remain.
+  String? pairingHostName;
+  int pinAttemptsLeft = 0;
+
+  /// While pairing: the last PIN entered was wrong.
+  bool lastPinWrong = false;
+
+  /// While pairing: a PIN is on its way to the host.
+  bool pinPending = false;
 
   /// Why the last attempt failed or the last session ended; null when fine.
   ConnectionProblem? problem;
@@ -123,6 +139,7 @@ class ConnectionController extends ChangeNotifier {
 
     final hello = HelloMessage(
       protocolVersion: ProtocolInfo.version,
+      clientId: clientId,
       clientName: clientName,
       platform: platform,
       screenWidth: screenWidth,
@@ -130,9 +147,23 @@ class ConnectionController extends ChangeNotifier {
       codecs: const ['h264'],
     );
 
+    void onPairing(PairingPrompt prompt) {
+      if (attempt != _attempt || _disposed) {
+        prompt.cancel();
+        return;
+      }
+      _prompt = prompt;
+      pairingHostName = prompt.hostName;
+      pinAttemptsLeft = prompt.attemptsLeft;
+      lastPinWrong = false;
+      pinPending = false;
+      status = ConnectionStatus.pairing;
+      _notify();
+    }
+
     final HostSession session;
     try {
-      session = await _connector(uri, hello);
+      session = await _connector(uri, hello, onPairing);
     } on ConnectionRejectedException catch (e) {
       if (attempt == _attempt) {
         _toIdle(
@@ -142,7 +173,7 @@ class ConnectionController extends ChangeNotifier {
       return;
     } on ConnectionFailedException catch (e) {
       if (attempt == _attempt) {
-        _toIdle(ConnectFailed(e.kind));
+        _toIdle(e.kind == ConnectionFailure.cancelled ? null : ConnectFailed(e.kind));
       }
       return;
     }
@@ -153,6 +184,7 @@ class ConnectionController extends ChangeNotifier {
       return;
     }
 
+    _clearPairing();
     _session = session;
     connectedHostName = session.hostName;
     latency = null;
@@ -171,6 +203,29 @@ class ConnectionController extends ChangeNotifier {
     _notify();
   }
 
+  /// Sends the PIN shown on the host. A wrong PIN updates [pinAttemptsLeft];
+  /// a right one completes the connection.
+  Future<void> submitPin(String pin) async {
+    final prompt = _prompt;
+    if (prompt == null || pinPending) {
+      return;
+    }
+    pinPending = true;
+    lastPinWrong = false;
+    _notify();
+
+    final attemptsLeft = await prompt.submitPin(pin);
+    if (!identical(_prompt, prompt)) {
+      return; // Paired, rejected or cancelled meanwhile.
+    }
+    pinPending = false;
+    if (attemptsLeft != null) {
+      pinAttemptsLeft = attemptsLeft;
+      lastPinWrong = true;
+    }
+    _notify();
+  }
+
   /// Tries [target] again after a problem.
   Future<void> retry() async {
     final uri = target;
@@ -179,10 +234,11 @@ class ConnectionController extends ChangeNotifier {
     }
   }
 
-  /// Abandons the attempt in progress.
+  /// Abandons the attempt in progress, including pairing.
   void cancel() {
-    if (status == ConnectionStatus.connecting) {
+    if (status == ConnectionStatus.connecting || status == ConnectionStatus.pairing) {
       _attempt++;
+      _prompt?.cancel();
       _toIdle(null);
       target = null;
       targetName = null;
@@ -209,10 +265,19 @@ class ConnectionController extends ChangeNotifier {
     await session.close();
   }
 
+  void _clearPairing() {
+    _prompt = null;
+    pairingHostName = null;
+    pinAttemptsLeft = 0;
+    lastPinWrong = false;
+    pinPending = false;
+  }
+
   void _toIdle(ConnectionProblem? reason) {
     unawaited(_latencySubscription?.cancel());
     _latencySubscription = null;
     _session = null;
+    _clearPairing();
     connectedHostName = null;
     latency = null;
     status = ConnectionStatus.idle;
@@ -232,6 +297,7 @@ class ConnectionController extends ChangeNotifier {
     unawaited(_hostsSubscription?.cancel());
     unawaited(_latencySubscription?.cancel());
     unawaited(_discovery.stop());
+    _prompt?.cancel();
     unawaited(_session?.close());
     super.dispose();
   }

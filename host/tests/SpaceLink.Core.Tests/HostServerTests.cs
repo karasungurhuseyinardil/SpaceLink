@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
+using SpaceLink.Core.Security;
 using SpaceLink.Core.Session;
 using SpaceLink.Core.Transport;
 using SpaceLink.Protocol;
@@ -8,30 +9,28 @@ using SpaceLink.Protocol;
 namespace SpaceLink.Core.Tests;
 
 /// <summary>
-/// Runs the real <see cref="HostServer"/> and <see cref="WebSocketTransport"/>
-/// over loopback against .NET's own WebSocket client.
+/// Runs the real <see cref="HostServer"/>, <see cref="WebSocketTransport"/> and
+/// <see cref="JsonFileTrustStore"/> over loopback against .NET's own WebSocket client.
 /// </summary>
 public class HostServerTests
 {
     private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
 
+    // Handshake and session
+
     [Fact]
-    public async Task Handshake_AcceptsMatchingVersion_AndListsSession()
+    public async Task Handshake_AnswersWithHostIdentity()
     {
         await using var host = await TestHost.StartAsync();
         await using var client = await TestClient.ConnectAsync(host.Server.Port);
 
         await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
-        var ack = MessageCodec.DecodeHelloAck((await client.ReceiveAsync(MessageType.HelloAck))!.Value.Span);
+        var ack = await client.ReceiveHelloAckAsync();
 
         Assert.True(ack.Accepted);
         Assert.Equal(ProtocolInfo.Version, ack.ProtocolVersion);
         Assert.Equal("Test Host", ack.HostName);
-
-        var session = Assert.Single(await host.WaitForSessionsAsync(1));
-        Assert.Equal("Pixel 8", session.ClientName);
-        Assert.Equal("android", session.Platform);
-        Assert.Equal(2400, session.ScreenWidth);
+        Assert.Equal(host.Server.Trust.HostId, ack.HostId);
     }
 
     [Fact]
@@ -41,14 +40,13 @@ public class HostServerTests
         await using var client = await TestClient.ConnectAsync(host.Server.Port);
 
         await client.SendHelloAsync(ProtocolInfo.Version + 1, "Old Tablet");
-        var ack = MessageCodec.DecodeHelloAck((await client.ReceiveAsync(MessageType.HelloAck))!.Value.Span);
+        var ack = await client.ReceiveHelloAckAsync();
 
         Assert.False(ack.Accepted);
         Assert.Equal(RejectReasons.VersionMismatch, ack.Reason);
         Assert.Contains($"v{ProtocolInfo.Version}", ack.Message);
         Assert.Contains($"v{ProtocolInfo.Version + 1}", ack.Message);
 
-        // Host closes the connection after rejecting and never lists a session.
         Assert.Null(await client.ReceiveAsync(MessageType.Ping));
         Assert.Empty(host.Server.Sessions);
         await host.WaitForActivityAsync(a =>
@@ -59,12 +57,23 @@ public class HostServerTests
     }
 
     [Fact]
+    public async Task TrustedClient_IsListedAsSession()
+    {
+        await using var host = await TestHost.StartAsync();
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+
+        var session = Assert.Single(await host.WaitForSessionsAsync(1));
+        Assert.Equal("Pixel 8", session.ClientName);
+        Assert.Equal("android", session.Platform);
+        Assert.Equal(TestClient.DefaultClientId, session.ClientId);
+        Assert.Equal(2400, session.ScreenWidth);
+    }
+
+    [Fact]
     public async Task ClientPing_IsAnsweredWithSamePayload()
     {
         await using var host = await TestHost.StartAsync();
-        await using var client = await TestClient.ConnectAsync(host.Server.Port);
-        await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
-        await client.ReceiveAsync(MessageType.HelloAck);
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
 
         byte[] payload = [9, 8, 7, 6, 5, 4, 3, 2];
         await client.SendAsync(MessageType.Ping, payload);
@@ -77,25 +86,20 @@ public class HostServerTests
     public async Task HostPing_AnsweredByClient_ProducesLatency()
     {
         await using var host = await TestHost.StartAsync();
-        await using var client = await TestClient.ConnectAsync(host.Server.Port);
-        await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
-        await client.ReceiveAsync(MessageType.HelloAck);
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
 
         var ping = await client.ReceiveAsync(MessageType.Ping);
         await client.SendAsync(MessageType.Pong, ping!.Value.ToArray());
 
         var sessions = await host.WaitForSessionsAsync(1, s => s.Latency is not null);
-        var latency = Assert.Single(sessions).Latency!.Value;
-        Assert.InRange(latency, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Assert.InRange(Assert.Single(sessions).Latency!.Value, TimeSpan.Zero, TimeSpan.FromSeconds(5));
     }
 
     [Fact]
-    public async Task Disconnect_RemovesSession()
+    public async Task Goodbye_RemovesSession()
     {
         await using var host = await TestHost.StartAsync();
-        var client = await TestClient.ConnectAsync(host.Server.Port);
-        await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
-        await client.ReceiveAsync(MessageType.HelloAck);
+        var client = await host.ConnectTrustedAsync("Pixel 8");
         await host.WaitForSessionsAsync(1);
 
         await client.SendAsync(MessageType.Goodbye, MessageCodec.EncodeGoodbye(new GoodbyeMessage("user_disconnect")));
@@ -108,9 +112,7 @@ public class HostServerTests
     public async Task DisconnectAsync_SaysGoodbye_AndRemovesSession()
     {
         await using var host = await TestHost.StartAsync();
-        await using var client = await TestClient.ConnectAsync(host.Server.Port);
-        await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
-        await client.ReceiveAsync(MessageType.HelloAck);
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
         var session = Assert.Single(await host.WaitForSessionsAsync(1));
 
         Assert.True(await host.Server.DisconnectAsync(session.Id));
@@ -123,23 +125,25 @@ public class HostServerTests
     }
 
     [Fact]
-    public async Task Start_ReportsListeningAndAdvertising()
-    {
-        await using var host = await TestHost.StartAsync(discovery: new WorkingDiscovery());
-
-        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.Listening && a.Port == host.Server.Port);
-        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.Advertising && a.Detail == "Test Host");
-        Assert.True(host.Server.IsAdvertising);
-        Assert.Null(host.Server.DiscoveryError);
-    }
-
-    [Fact]
     public async Task SilentConnection_IsClosedAfterHandshakeTimeout()
     {
         await using var host = await TestHost.StartAsync(o => o with { HandshakeTimeout = TimeSpan.FromMilliseconds(200) });
         await using var client = await TestClient.ConnectAsync(host.Server.Port);
 
         Assert.Null(await client.ReceiveAsync(MessageType.HelloAck));
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.HandshakeTimeout);
+    }
+
+    [Fact]
+    public async Task ClientThatNeverSendsAuth_IsClosedAfterHandshakeTimeout()
+    {
+        await using var host = await TestHost.StartAsync(o => o with { HandshakeTimeout = TimeSpan.FromMilliseconds(300) });
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+
+        await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
+        await client.ReceiveHelloAckAsync();
+
+        Assert.Null(await client.ReceiveAsync(MessageType.AuthResult));
         await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.HandshakeTimeout);
     }
 
@@ -156,12 +160,24 @@ public class HostServerTests
     }
 
     [Fact]
-    public async Task UnknownMessageType_IsIgnored()
+    public async Task MessageOtherThanAuth_AfterHelloAck_ClosesConnection()
     {
         await using var host = await TestHost.StartAsync();
         await using var client = await TestClient.ConnectAsync(host.Server.Port);
         await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
-        await client.ReceiveAsync(MessageType.HelloAck);
+        await client.ReceiveHelloAckAsync();
+
+        await client.SendAsync(MessageType.Ping, new byte[8]);
+
+        Assert.Null(await client.ReceiveAsync(MessageType.Pong));
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.ProtocolError);
+    }
+
+    [Fact]
+    public async Task UnknownMessageType_IsIgnored()
+    {
+        await using var host = await TestHost.StartAsync();
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
 
         await client.SendAsync((MessageType)200, new byte[] { 1, 2, 3 });
         await client.SendAsync(MessageType.Ping, new byte[8]);
@@ -192,10 +208,187 @@ public class HostServerTests
 
         await client.SendHelloAsync(ProtocolInfo.Version, "Pixel 8");
 
-        Assert.NotNull(await client.ReceiveAsync(MessageType.HelloAck));
+        Assert.True((await client.ReceiveHelloAckAsync()).Accepted);
         Assert.Equal("mDNS is switched off", host.Server.DiscoveryError);
         Assert.False(host.Server.IsAdvertising);
         await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.DiscoveryUnavailable && a.Detail == "mDNS is switched off");
+    }
+
+    [Fact]
+    public async Task Start_ReportsListeningAndAdvertising()
+    {
+        await using var host = await TestHost.StartAsync(discovery: new WorkingDiscovery());
+
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.Listening && a.Port == host.Server.Port);
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.Advertising && a.Detail == "Test Host");
+        Assert.True(host.Server.IsAdvertising);
+        Assert.Null(host.Server.DiscoveryError);
+    }
+
+    // Pairing
+
+    [Fact]
+    public async Task UnknownClient_MustPair_AndIsListedAsPending()
+    {
+        await using var host = await TestHost.StartAsync();
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+
+        var result = await client.HandshakeAsync("New Tablet", token: "");
+
+        Assert.Equal(AuthStatus.PairingRequired, result.Status);
+        Assert.Equal(5, result.AttemptsLeft);
+        var pending = Assert.Single(await host.WaitForPendingAsync(1));
+        Assert.Equal("New Tablet", pending.ClientName);
+        Assert.Empty(host.Server.Sessions);
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.PairingRequested && a.ClientName == "New Tablet");
+    }
+
+    [Fact]
+    public async Task CorrectPin_PairsClient_IssuesToken_AndChangesPin()
+    {
+        await using var host = await TestHost.StartAsync();
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("New Tablet", token: "");
+        var pin = host.Server.Pairing.CurrentPin;
+
+        await client.SendPinAsync(pin);
+        var result = await client.ReceiveAuthResultAsync();
+
+        Assert.Equal(AuthStatus.Ok, result.Status);
+        Assert.NotEmpty(result.Token);
+        Assert.NotEqual(pin, host.Server.Pairing.CurrentPin);
+        Assert.Single(await host.WaitForSessionsAsync(1));
+        await host.WaitForPendingAsync(0);
+        Assert.Single(host.Server.Trust.Clients);
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.Paired && a.Detail == "pin");
+    }
+
+    [Fact]
+    public async Task IssuedToken_AuthenticatesLaterConnections_WithoutPairing()
+    {
+        await using var host = await TestHost.StartAsync();
+        var token = await host.PairAsync("New Tablet");
+
+        await using var again = await TestClient.ConnectAsync(host.Server.Port);
+        var result = await again.HandshakeAsync("New Tablet", token);
+
+        Assert.Equal(AuthStatus.Ok, result.Status);
+        Assert.Empty(result.Token);
+        Assert.Empty(host.Server.Pairing.Pending);
+    }
+
+    [Fact]
+    public async Task Token_IsBoundToItsClientId()
+    {
+        await using var host = await TestHost.StartAsync();
+        var token = await host.PairAsync("New Tablet");
+
+        await using var other = await TestClient.ConnectAsync(host.Server.Port);
+        var result = await other.HandshakeAsync("Impostor", token, clientId: "someone-else");
+
+        Assert.Equal(AuthStatus.PairingRequired, result.Status);
+    }
+
+    [Fact]
+    public async Task WrongPins_CountDown_ThenLockOutPairingForEveryone()
+    {
+        await using var host = await TestHost.StartAsync(o => o with { MaxPinAttempts = 2 });
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("Guesser", token: "");
+        var pin = host.Server.Pairing.CurrentPin;
+        var wrong = pin == "000000" ? "111111" : "000000";
+
+        await client.SendPinAsync(wrong);
+        var first = await client.ReceiveAuthResultAsync();
+        await client.SendPinAsync(wrong);
+        var second = await client.ReceiveAuthResultAsync();
+
+        Assert.Equal((AuthStatus.WrongPin, 1), (first.Status, first.AttemptsLeft));
+        Assert.Equal((AuthStatus.Rejected, PairingRejectReasons.TooManyAttempts), (second.Status, second.Reason));
+        Assert.NotEqual(pin, host.Server.Pairing.CurrentPin);
+        Assert.True(host.Server.Pairing.IsLockedOut);
+
+        await using var next = await TestClient.ConnectAsync(host.Server.Port);
+        var locked = await next.HandshakeAsync("Next", token: "", clientId: "next");
+        Assert.Equal((AuthStatus.Rejected, PairingRejectReasons.Cooldown), (locked.Status, locked.Reason));
+    }
+
+    [Fact]
+    public async Task HostApproval_PairsClient()
+    {
+        await using var host = await TestHost.StartAsync();
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("New Tablet", token: "");
+        var pending = Assert.Single(await host.WaitForPendingAsync(1));
+
+        Assert.True(host.Server.Pairing.Approve(pending.Id));
+        var result = await client.ReceiveAuthResultAsync();
+
+        Assert.Equal(AuthStatus.Ok, result.Status);
+        Assert.NotEmpty(result.Token);
+        Assert.Single(await host.WaitForSessionsAsync(1));
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.Paired && a.Detail == "host");
+    }
+
+    [Fact]
+    public async Task HostRejection_TurnsClientAway()
+    {
+        await using var host = await TestHost.StartAsync();
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("New Tablet", token: "");
+        var pending = Assert.Single(await host.WaitForPendingAsync(1));
+
+        Assert.True(host.Server.Pairing.Reject(pending.Id));
+        var result = await client.ReceiveAuthResultAsync();
+
+        Assert.Equal((AuthStatus.Rejected, PairingRejectReasons.HostRejected), (result.Status, result.Reason));
+        Assert.Null(await client.ReceiveAsync(MessageType.Ping));
+        await host.WaitForPendingAsync(0);
+        Assert.Empty(host.Server.Trust.Clients);
+    }
+
+    [Fact]
+    public async Task PairingRequest_TimesOut()
+    {
+        await using var host = await TestHost.StartAsync(o => o with { PairingTimeout = TimeSpan.FromMilliseconds(300) });
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("Slow", token: "");
+
+        var result = await client.ReceiveAuthResultAsync();
+
+        Assert.Equal((AuthStatus.Rejected, PairingRejectReasons.Timeout), (result.Status, result.Reason));
+        await host.WaitForPendingAsync(0);
+    }
+
+    [Fact]
+    public async Task ClientLeavingWhilePairing_RemovesRequest()
+    {
+        await using var host = await TestHost.StartAsync();
+        var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("Leaver", token: "");
+        await host.WaitForPendingAsync(1);
+
+        await client.DisposeAsync();
+
+        await host.WaitForPendingAsync(0);
+    }
+
+    [Fact]
+    public async Task ForgetAsync_EndsSession_AndRequiresPairingAgain()
+    {
+        await using var host = await TestHost.StartAsync();
+        var token = await host.PairAsync("New Tablet");
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("New Tablet", token);
+        await host.WaitForSessionsAsync(1);
+
+        Assert.True(await host.Server.ForgetAsync(TestClient.DefaultClientId));
+
+        Assert.NotNull(await client.ReceiveAsync(MessageType.Goodbye));
+        await host.WaitForSessionsAsync(0);
+        await host.WaitForActivityAsync(a => a.Kind == HostActivityKind.ClientForgotten && a.ClientName == "New Tablet");
+        await using var again = await TestClient.ConnectAsync(host.Server.Port);
+        Assert.Equal(AuthStatus.PairingRequired, (await again.HandshakeAsync("New Tablet", token)).Status);
     }
 
     private sealed class FailingDiscovery : IDiscoveryService
@@ -216,10 +409,12 @@ public class HostServerTests
     private sealed class TestHost : IAsyncDisposable
     {
         private readonly List<HostActivity> _log = [];
+        private readonly string _directory;
 
-        private TestHost(HostServer server)
+        private TestHost(HostServer server, string directory)
         {
             Server = server;
+            _directory = directory;
             server.Activity += activity =>
             {
                 lock (_log)
@@ -233,10 +428,34 @@ public class HostServerTests
 
         public static async Task<TestHost> StartAsync(Func<HostServerOptions, HostServerOptions>? configure = null, IDiscoveryService? discovery = null)
         {
+            var directory = Path.Combine(Path.GetTempPath(), "spacelink-tests", Guid.NewGuid().ToString("N"));
+            var trust = new JsonFileTrustStore(Path.Combine(directory, "trust.json"));
             var options = new HostServerOptions("Test Host") { Port = 0, PingInterval = TimeSpan.FromMilliseconds(50) };
-            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, configure?.Invoke(options) ?? options));
+            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, trust, configure?.Invoke(options) ?? options), directory);
             await host.Server.StartAsync(CancellationToken.None);
             return host;
+        }
+
+        /// <summary>Pairs a client by PIN and returns its token; that connection is closed again.</summary>
+        public async Task<string> PairAsync(string name, string clientId = TestClient.DefaultClientId)
+        {
+            await using var client = await TestClient.ConnectAsync(Server.Port);
+            await client.HandshakeAsync(name, token: "", clientId);
+            await client.SendPinAsync(Server.Pairing.CurrentPin);
+            var result = await client.ReceiveAuthResultAsync();
+            Assert.Equal(AuthStatus.Ok, result.Status);
+            await client.SendAsync(MessageType.Goodbye, MessageCodec.EncodeGoodbye(new GoodbyeMessage("user_disconnect")));
+            await WaitForSessionsAsync(0);
+            return result.Token;
+        }
+
+        /// <summary>A connected client with an open session.</summary>
+        public async Task<TestClient> ConnectTrustedAsync(string name)
+        {
+            var token = await PairAsync(name);
+            var client = await TestClient.ConnectAsync(Server.Port);
+            Assert.Equal(AuthStatus.Ok, (await client.HandshakeAsync(name, token)).Status);
+            return client;
         }
 
         public async Task<IReadOnlyCollection<ClientSessionInfo>> WaitForSessionsAsync(int count, Func<ClientSessionInfo, bool>? all = null)
@@ -250,6 +469,17 @@ public class HostServerTests
             return sessions;
         }
 
+        public async Task<IReadOnlyList<PendingPairing>> WaitForPendingAsync(int count)
+        {
+            IReadOnlyList<PendingPairing> pending = [];
+            await WaitUntilAsync(() =>
+            {
+                pending = Server.Pairing.Pending;
+                return pending.Count == count;
+            });
+            return pending;
+        }
+
         public Task WaitForActivityAsync(Func<HostActivity, bool> match) => WaitUntilAsync(() =>
         {
             lock (_log)
@@ -258,7 +488,18 @@ public class HostServerTests
             }
         });
 
-        public ValueTask DisposeAsync() => Server.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            await Server.DisposeAsync();
+            try
+            {
+                Directory.Delete(_directory, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Leftover temp files are harmless.
+            }
+        }
 
         private static async Task WaitUntilAsync(Func<bool> condition)
         {
@@ -273,6 +514,8 @@ public class HostServerTests
 
     private sealed class TestClient(ClientWebSocket socket) : IAsyncDisposable
     {
+        public const string DefaultClientId = "client-1";
+
         public static async Task<TestClient> ConnectAsync(int port)
         {
             var socket = new ClientWebSocket();
@@ -280,8 +523,34 @@ public class HostServerTests
             return new TestClient(socket);
         }
 
-        public Task SendHelloAsync(int version, string name) =>
-            SendAsync(MessageType.Hello, MessageCodec.EncodeHello(new HelloMessage(version, name, "android", 2400, 1080, ["h264"])));
+        public Task SendHelloAsync(int version, string name, string clientId = DefaultClientId) =>
+            SendAsync(MessageType.Hello, MessageCodec.EncodeHello(new HelloMessage(version, clientId, name, "android", 2400, 1080, ["h264"])));
+
+        public async Task<HelloAckMessage> ReceiveHelloAckAsync()
+        {
+            var payload = await ReceiveAsync(MessageType.HelloAck);
+            Assert.True(payload is not null, "Connection closed before HelloAck.");
+            return MessageCodec.DecodeHelloAck(payload.Value.Span);
+        }
+
+        /// <summary>Hello, HelloAck, Auth, first AuthResult.</summary>
+        public async Task<AuthResultMessage> HandshakeAsync(string name, string token, string clientId = DefaultClientId)
+        {
+            await SendHelloAsync(ProtocolInfo.Version, name, clientId);
+            Assert.True((await ReceiveHelloAckAsync()).Accepted);
+            await SendAsync(MessageType.Auth, MessageCodec.EncodeAuth(new AuthMessage(token)));
+            return await ReceiveAuthResultAsync();
+        }
+
+        public Task SendPinAsync(string pin) =>
+            SendAsync(MessageType.PairPin, MessageCodec.EncodePairPin(new PairPinMessage(pin)));
+
+        public async Task<AuthResultMessage> ReceiveAuthResultAsync()
+        {
+            var payload = await ReceiveAsync(MessageType.AuthResult);
+            Assert.True(payload is not null, "Connection closed before AuthResult.");
+            return MessageCodec.DecodeAuthResult(payload.Value.Span);
+        }
 
         public Task SendAsync(MessageType type, byte[] payload) =>
             socket.SendAsync(MessageCodec.EncodeFrame(type, payload), WebSocketMessageType.Binary, true, CancellationToken.None).WaitAsync(TestTimeout);

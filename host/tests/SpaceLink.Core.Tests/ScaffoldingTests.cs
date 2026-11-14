@@ -9,7 +9,7 @@ public class ScaffoldingTests
     public void ProtocolConstants_MatchSpec()
     {
         // Values documented in docs/PROTOCOL.md and mirrored in the Dart client.
-        Assert.Equal(1, ProtocolInfo.Version);
+        Assert.Equal(2, ProtocolInfo.Version);
         Assert.Equal(47800, ProtocolInfo.DefaultPort);
         Assert.Equal("_spacelink._tcp", ProtocolInfo.MdnsServiceType);
     }
@@ -23,6 +23,9 @@ public class ScaffoldingTests
     [InlineData(MessageType.Ping, 6)]
     [InlineData(MessageType.Pong, 7)]
     [InlineData(MessageType.Goodbye, 8)]
+    [InlineData(MessageType.Auth, 9)]
+    [InlineData(MessageType.AuthResult, 10)]
+    [InlineData(MessageType.PairPin, 11)]
     public void MessageType_WireValuesAreStable(MessageType type, byte expected)
     {
         Assert.Equal(expected, (byte)type);
@@ -31,7 +34,7 @@ public class ScaffoldingTests
     [Fact]
     public void MessageType_HasNoUndocumentedMembers()
     {
-        Assert.Equal(8, Enum.GetValues<MessageType>().Length);
+        Assert.Equal(11, Enum.GetValues<MessageType>().Length);
     }
 
     [Theory]

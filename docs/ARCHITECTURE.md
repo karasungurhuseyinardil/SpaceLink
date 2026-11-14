@@ -1,6 +1,6 @@
 # SpaceLink Architecture
 
-Status: **draft, pending review**. Written during milestone 0 from the decisions taken at project start; updated in milestone 1 (D10 to D12, transport location).
+Status: **approved** (2026-11-14). Written during milestone 0 from the decisions taken at project start; updated in milestone 1 (D10 to D12, transport location).
 
 ## Goal
 
@@ -21,13 +21,17 @@ Use another device as a second screen for a Windows PC over the local network. T
 | D9 | Protocol | Versioned; one spec in `PROTOCOL.md`, implemented independently in C# and Dart | No cross-language code generation dependency |
 | D10 | Envelope | One type byte + payload per WebSocket binary message; control payloads are JSON restricted to integers, booleans and strings; Ping/Pong are 8 opaque bytes | Debuggable, no schema tooling, and both languages can emit identical bytes for shared fixtures. Video payloads will be binary |
 | D11 | Host networking | WebSocket server on `TcpListener` with a hand-written HTTP upgrade; mDNS through Windows `DnsServiceRegister` | No third-party packages, no administrator rights or URL reservation |
-| D12 | Client packages | `web_socket_channel` (WebSocket on all targets including web), `nsd` (mDNS through each OS's own service) | Only two direct dependencies; both needed for the approved targets |
+| D12 | Client packages | `web_socket_channel` (WebSocket on all targets including web), `nsd` (mDNS through each OS's own service), `shared_preferences` (pairing tokens, added with D16) | Each needed for the approved targets |
 
 | D13 | UI | Google Stitch designs in `designs/stitch/` ("Obsidian Telemetry" design system). Every designed screen exists; a part whose feature is not built is shown dimmed with a "Soon" tag and never shows sample data | Requested: all screens as skeletons, no fake data |
 | D14 | Languages | Turkish and English. Client: Flutter `gen-l10n` with ARB files. Host: one XAML resource dictionary per language, read with `DynamicResource` | Requested. Both switch at runtime; both follow the system language at start |
 | D15 | Events as data | Core reports what happened as typed values (`HostActivity`, `ConnectionFailure`, `SessionEnd`), not text; the UI turns them into the user's language | Needed for D14; keeps Core free of UI strings |
 
-D10 to D15 were taken during implementation and are pending review. Changing any decision requires explicit approval.
+| D16 | Pairing | New clients pair by entering a 6-digit PIN shown on the host, or by host-user approval; the host then issues a per-client token (stored hashed on the host, per host on the client). Protocol v2 | Approved before milestone 2: no screen content may flow to unknown devices |
+| D17 | Host video (milestone 2) | DXGI Desktop Duplication for capture, Media Foundation hardware H.264 encoder, through the Vortice.Direct3D11 / Vortice.DXGI / Vortice.MediaFoundation packages in `SpaceLink.Windows` only | Approved: thin MIT-licensed wrappers, far less interop code than hand-written COM |
+| D18 | Client video (milestone 2) | Platform decoders, no packages: Android MediaCodec, Windows Media Foundation, each rendering into a Flutter texture; web WebCodecs in milestone 4 | Approved: lowest latency and full control of a pushed raw stream |
+
+D10 to D15 were taken during implementation and approved on 2026-11-14 together with D16 to D18. Changing any decision requires explicit approval.
 
 ## Components
 
@@ -53,7 +57,9 @@ Dependency direction on the host is strictly downward: `Host.App → Windows →
 - **SpaceLink.Protocol** (`net10.0`): protocol version, message types, message records, and `MessageCodec` (envelope and payload encoding). No platform dependency.
 - **SpaceLink.Core** (`net10.0`): platform-neutral interfaces and logic.
   - Interfaces: `IDisplayProvider`, `IScreenCapturer`, `IVideoEncoder`, `ITransport`, `ITransportConnection`, `IDiscoveryService`.
-  - `Session/HostServer`: accepts connections, runs the handshake, keeps sessions alive with Ping/Pong, exposes the session list and a status log.
+  - `Session/HostServer`: accepts connections, runs the handshake, authenticates or pairs the client, keeps sessions alive with Ping/Pong, exposes the session list and an activity feed.
+  - `Session/PairingCoordinator`: the current PIN (rotation, lockout) and the clients waiting to pair.
+  - `Security/JsonFileTrustStore`: host id and paired clients (token hashes) in `%AppData%\SpaceLink	rust.json`.
   - `Transport/WebSocketTransport`: the `ITransport` implementation. It lives here, not in `SpaceLink.Windows` as the milestone 0 draft showed, because it uses only portable .NET sockets; that also lets the tests run it over loopback.
 - **SpaceLink.Windows** (`net10.0-windows`): the only place Win32, WinRT, or Media Foundation code may live. Implements the Core interfaces that need the OS. Currently `Discovery/DnsSdDiscoveryService` (P/Invoke to `dnsapi.dll`).
 - **SpaceLink.Host.App** (`net10.0-windows`): WPF application; composes the above.
@@ -68,7 +74,8 @@ Dependency direction on the host is strictly downward: `Host.App → Windows →
 
 - `lib/core/`: pure Dart, no Flutter imports, platform-neutral.
   - `protocol/`: messages and `MessageCodec`.
-  - `session/host_connection.dart`: WebSocket session (handshake, Ping/Pong, latency).
+  - `session/host_connection.dart`: WebSocket session (handshake, authentication, pairing prompt, Ping/Pong, latency).
+  - `session/credentials.dart`: `CredentialStore` (client id, tokens per host). The persistent implementation, on `shared_preferences`, is `lib/platform/prefs_credential_store.dart`.
   - `discovery/host_discovery.dart`: the `HostDiscovery` interface and address parsing.
 - `lib/ui/`: design system. `sl_theme.dart` (tokens, `ThemeData`), `sl_widgets.dart` (card, badge, "Soon" badge, `Unavailable` wrapper, …).
 - `lib/l10n/`: `app_en.arb` (template) and `app_tr.arb`; `flutter gen-l10n` writes `app_localizations*.dart` next to them.
@@ -126,7 +133,7 @@ Which parts are live today:
 
 ## Open points
 
-- **No pairing, authorization or encryption yet.** Any device on the network can complete a handshake. This must be designed before milestone 2 sends screen content. See `PROTOCOL.md`.
+- **No encryption.** Pairing keeps unknown devices out, but anyone who can read the network traffic can read the PIN, tokens and, later, the screen. See "Security" in `PROTOCOL.md`.
 - The language choice is not saved; both apps start in the system language. Saving it needs a settings store, which does not exist yet.
 - The host UI has no automated tests (its project targets Windows and is not referenced by the test project). It was checked by running it.
 - Building the client on Windows needs Windows Developer Mode switched on (Flutter plugins use symlinks).

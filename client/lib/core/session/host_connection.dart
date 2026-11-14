@@ -6,8 +6,10 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../protocol/codec.dart';
 import '../protocol/messages.dart';
 import '../protocol_info.dart';
+import 'credentials.dart';
 
-/// The host answered Hello with a rejection.
+/// The host turned the client away: at HelloAck (protocol version) or while
+/// pairing (rejected, too many wrong PINs, timed out, pairing locked).
 class ConnectionRejectedException implements Exception {
   const ConnectionRejectedException({
     required this.reason,
@@ -15,10 +17,10 @@ class ConnectionRejectedException implements Exception {
     required this.hostProtocolVersion,
   });
 
-  /// One of [RejectReasons].
+  /// One of [RejectReasons] or [PairingRejectReasons].
   final String reason;
 
-  /// Human-readable explanation, suitable for display.
+  /// English explanation from the host, for reasons the client does not know.
   final String message;
   final int hostProtocolVersion;
 
@@ -36,6 +38,9 @@ enum ConnectionFailure {
 
   /// Something answered, but not as a SpaceLink host.
   notSpaceLink,
+
+  /// The user abandoned the attempt (while pairing).
+  cancelled,
 }
 
 /// The host could not be reached or did not complete the handshake.
@@ -84,21 +89,49 @@ abstract interface class HostSession {
   Future<void> close();
 }
 
-/// Opens a session. Throws [ConnectionRejectedException] or
-/// [ConnectionFailedException].
-typedef HostConnector = Future<HostSession> Function(Uri uri, HelloMessage hello);
+/// Offered while the host waits for this client to pair. The user enters the
+/// PIN shown on the host, or the host user approves; either way the pending
+/// connect call completes.
+abstract interface class PairingPrompt {
+  String get hostName;
 
-/// WebSocket session with a SpaceLink host: handshake, then Ping/Pong.
-/// Pure Dart; works on every platform including web.
+  /// Wrong PINs allowed before the host drops the request.
+  int get attemptsLeft;
+
+  /// Sends a PIN. Completes with the attempts left when it was wrong, or
+  /// with null when the host answered otherwise (the connect call then
+  /// reports whether pairing succeeded).
+  Future<int?> submitPin(String pin);
+
+  /// Abandons pairing; the connect call fails with [ConnectionFailure.cancelled].
+  void cancel();
+}
+
+typedef PairingHandler = void Function(PairingPrompt prompt);
+
+/// Opens a session, pairing first when the host asks for it. Throws
+/// [ConnectionRejectedException] or [ConnectionFailedException].
+typedef HostConnector = Future<HostSession> Function(Uri uri, HelloMessage hello, PairingHandler onPairing);
+
+enum _Stage { helloAck, auth, session }
+
+/// WebSocket session with a SpaceLink host: handshake, authentication or
+/// pairing, then Ping/Pong. Pure Dart; works on every platform including web.
 class HostConnection implements HostSession {
-  HostConnection._(this._channel, this._pingInterval);
+  HostConnection._(this._channel, this._pingInterval) {
+    // Completed with an error when the connection dies; nobody awaits it if
+    // that happens before Hello was sent.
+    _helloAck.future.ignore();
+  }
 
   final WebSocketChannel _channel;
   final Duration _pingInterval;
   final _latency = StreamController<Duration>.broadcast();
   final _closed = Completer<SessionEnd>();
-  final _handshake = Completer<HelloAckMessage>();
+  final _helloAck = Completer<HelloAckMessage>();
+  final _authResults = StreamController<AuthResultMessage>();
   final _pingClock = Stopwatch();
+  _Stage _stage = _Stage.helloAck;
   StreamSubscription<Object?>? _subscription;
   Timer? _pingTimer;
   int _pingId = 0;
@@ -116,36 +149,69 @@ class HostConnection implements HostSession {
   static Future<HostConnection> connect(
     Uri uri,
     HelloMessage hello, {
+    required CredentialStore credentials,
+    required PairingHandler onPairing,
     Duration handshakeTimeout = const Duration(seconds: 5),
+    Duration pairingTimeout = const Duration(minutes: 3),
     Duration pingInterval = const Duration(seconds: 2),
   }) async {
     final channel = WebSocketChannel.connect(uri);
     final connection = HostConnection._(channel, pingInterval);
+    final results = StreamIterator(connection._authResults.stream);
     try {
       await channel.ready.timeout(handshakeTimeout);
       connection._listen();
-      channel.sink.add(
-        MessageCodec.encodeFrame(
-          MessageType.hello,
-          MessageCodec.encodeHello(hello),
-        ),
-      );
-      final ack = await connection._handshake.future.timeout(handshakeTimeout);
+      connection._send(MessageType.hello, MessageCodec.encodeHello(hello));
+
+      final ack = await connection._helloAck.future.timeout(handshakeTimeout);
       if (!ack.accepted) {
         throw ConnectionRejectedException(
           reason: ack.reason,
-          message: ack.message.isNotEmpty
-              ? ack.message
-              : 'The host refused the connection (${ack.reason}).',
+          message: ack.message.isNotEmpty ? ack.message : 'The host refused the connection (${ack.reason}).',
           hostProtocolVersion: ack.protocolVersion,
         );
       }
       connection.hostName = ack.hostName;
-      connection._startPinging();
-      return connection;
+
+      final heldToken = credentials.tokenFor(ack.hostId);
+      connection._stage = _Stage.auth;
+      connection._send(MessageType.auth, MessageCodec.encodeAuth(AuthMessage(token: heldToken ?? '')));
+
+      var result = await _nextResult(results, handshakeTimeout);
+      if (result.status == AuthStatus.pairingRequired) {
+        if (heldToken != null) {
+          // The host no longer knows this client (it was forgotten there).
+          await credentials.removeToken(ack.hostId);
+        }
+        final prompt = _Prompt(connection, ack.hostName, result.attemptsLeft);
+        onPairing(prompt);
+        result = await prompt._waitForOutcome(results).timeout(pairingTimeout);
+      }
+
+      switch (result.status) {
+        case AuthStatus.ok:
+          if (result.token.isNotEmpty) {
+            await credentials.saveToken(ack.hostId, result.token);
+          }
+          connection._stage = _Stage.session;
+          connection._startPinging();
+          return connection;
+        case AuthStatus.rejected:
+          throw ConnectionRejectedException(
+            reason: result.reason,
+            message: 'The host turned the pairing request down (${result.reason}).',
+            hostProtocolVersion: ack.protocolVersion,
+          );
+        default:
+          throw ProtocolException('Unexpected authentication status "${result.status}".');
+      }
     } on ConnectionRejectedException {
       connection._shutDown(SessionEnd.hostEnded);
       rethrow;
+    } on _Cancelled {
+      connection._sayGoodbye();
+      connection._shutDown(SessionEnd.userDisconnected);
+      throw const ConnectionFailedException(ConnectionFailure.cancelled, 'Pairing was cancelled.');
     } on TimeoutException {
       connection._shutDown(SessionEnd.connectionLost);
       throw ConnectionFailedException(
@@ -165,7 +231,18 @@ class HostConnection implements HostSession {
         ConnectionFailure.unreachable,
         'Cannot connect to ${uri.host}:${uri.port}. Check the address and that SpaceLink Host is running. ($e)',
       );
+    } finally {
+      unawaited(results.cancel());
     }
+  }
+
+  /// Next AuthResult, or an error when the connection ended first.
+  static Future<AuthResultMessage> _nextResult(StreamIterator<AuthResultMessage> results, Duration? timeout) async {
+    final next = timeout == null ? results.moveNext() : results.moveNext().timeout(timeout);
+    if (!await next) {
+      throw const ProtocolException('connection closed during authentication');
+    }
+    return results.current;
   }
 
   @override
@@ -173,28 +250,24 @@ class HostConnection implements HostSession {
     if (_closed.isCompleted) {
       return;
     }
-    _channel.sink.add(
-      MessageCodec.encodeFrame(
-        MessageType.goodbye,
-        MessageCodec.encodeGoodbye(
-          const GoodbyeMessage(reason: 'user_disconnect'),
-        ),
-      ),
-    );
+    _sayGoodbye();
     _shutDown(SessionEnd.userDisconnected);
   }
+
+  void _send(MessageType type, List<int> payload) => _channel.sink.add(MessageCodec.encodeFrame(type, payload));
+
+  void _sayGoodbye() =>
+      _send(MessageType.goodbye, MessageCodec.encodeGoodbye(const GoodbyeMessage(reason: 'user_disconnect')));
 
   void _listen() {
     _subscription = _channel.stream.listen(
       _onMessage,
       onError: (Object error) {
-        _failHandshake(error);
+        _fail(error);
         _shutDown(SessionEnd.connectionLost);
       },
       onDone: () {
-        _failHandshake(
-          const ProtocolException('connection closed before HelloAck'),
-        );
+        _fail(const ProtocolException('connection closed during the handshake'));
         _shutDown(SessionEnd.hostClosed);
       },
     );
@@ -203,41 +276,38 @@ class HostConnection implements HostSession {
   void _onMessage(Object? message) {
     try {
       if (message is! List<int>) {
-        throw const ProtocolException(
-          'Text WebSocket frames are not part of the protocol.',
-        );
+        throw const ProtocolException('Text WebSocket frames are not part of the protocol.');
       }
-      final frame = MessageCodec.decodeFrame(
-        message is Uint8List ? message : Uint8List.fromList(message),
-      );
+      final frame = MessageCodec.decodeFrame(message is Uint8List ? message : Uint8List.fromList(message));
 
-      if (!_handshake.isCompleted) {
-        if (frame.type != MessageType.helloAck) {
-          throw const ProtocolException(
-            'Expected HelloAck as first message.',
-          );
-        }
-        _handshake.complete(MessageCodec.decodeHelloAck(frame.payload));
-        return;
-      }
-
-      switch (frame.type) {
-        case MessageType.ping:
-          MessageCodec.validatePingPayload(frame.payload);
-          _channel.sink.add(
-            MessageCodec.encodeFrame(MessageType.pong, frame.payload),
-          );
-        case MessageType.pong:
-          MessageCodec.validatePingPayload(frame.payload);
-          _onPong(frame.payload);
-        case MessageType.goodbye:
-          _shutDown(SessionEnd.hostEnded);
-        default:
-          // Unknown or not-yet-handled types are ignored (forward compatibility).
-          break;
+      switch (_stage) {
+        case _Stage.helloAck:
+          if (frame.type != MessageType.helloAck) {
+            throw const ProtocolException('Expected HelloAck as first message.');
+          }
+          _helloAck.complete(MessageCodec.decodeHelloAck(frame.payload));
+        case _Stage.auth:
+          if (frame.type == MessageType.authResult) {
+            _authResults.add(MessageCodec.decodeAuthResult(frame.payload));
+          }
+        // Anything else before the session opens is ignored.
+        case _Stage.session:
+          switch (frame.type) {
+            case MessageType.ping:
+              MessageCodec.validatePingPayload(frame.payload);
+              _send(MessageType.pong, frame.payload);
+            case MessageType.pong:
+              MessageCodec.validatePingPayload(frame.payload);
+              _onPong(frame.payload);
+            case MessageType.goodbye:
+              _shutDown(SessionEnd.hostEnded);
+            default:
+              // Unknown or not-yet-handled types are ignored (forward compatibility).
+              break;
+          }
       }
     } on ProtocolException catch (e) {
-      _failHandshake(e);
+      _fail(e);
       _shutDown(SessionEnd.protocolError);
     }
   }
@@ -251,15 +321,12 @@ class HostConnection implements HostSession {
     // Payload is opaque to the host. A 32-bit counter keeps this web-safe
     // (JavaScript has no 64-bit integers).
     _pingId = (_pingId + 1) & 0xFFFFFFFF;
-    final payload = ByteData(MessageCodec.pingPayloadSize)
-      ..setUint32(0, _pingId, Endian.little);
+    final payload = ByteData(MessageCodec.pingPayloadSize)..setUint32(0, _pingId, Endian.little);
     _awaitingPong = true;
     _pingClock
       ..reset()
       ..start();
-    _channel.sink.add(
-      MessageCodec.encodeFrame(MessageType.ping, payload.buffer.asUint8List()),
-    );
+    _send(MessageType.ping, payload.buffer.asUint8List());
   }
 
   void _onPong(Uint8List payload) {
@@ -270,9 +337,14 @@ class HostConnection implements HostSession {
     }
   }
 
-  void _failHandshake(Object error) {
-    if (!_handshake.isCompleted) {
-      _handshake.completeError(error);
+  /// Ends whatever handshake step is waiting.
+  void _fail(Object error) {
+    if (!_helloAck.isCompleted) {
+      _helloAck.completeError(error);
+    }
+    if (!_authResults.isClosed) {
+      _authResults.addError(error);
+      unawaited(_authResults.close());
     }
   }
 
@@ -282,9 +354,68 @@ class HostConnection implements HostSession {
     }
     _closed.complete(reason);
     _pingTimer?.cancel();
+    _fail(const ProtocolException('connection closed'));
     unawaited(_subscription?.cancel());
     // Closing can fail or hang if the socket never opened; nothing to do then.
     unawaited(_channel.sink.close().catchError((Object _) {}));
     unawaited(_latency.close());
+  }
+}
+
+class _Cancelled implements Exception {
+  const _Cancelled();
+}
+
+class _Prompt implements PairingPrompt {
+  _Prompt(this._connection, this.hostName, this.attemptsLeft);
+
+  final HostConnection _connection;
+  final _cancelled = Completer<void>();
+  Completer<int?>? _pinAnswer;
+
+  @override
+  final String hostName;
+
+  @override
+  int attemptsLeft;
+
+  @override
+  Future<int?> submitPin(String pin) {
+    final answer = _pinAnswer ??= Completer<int?>();
+    _connection._send(MessageType.pairPin, MessageCodec.encodePairPin(PairPinMessage(pin: pin)));
+    return answer.future;
+  }
+
+  @override
+  void cancel() {
+    if (!_cancelled.isCompleted) {
+      _cancelled.complete();
+    }
+  }
+
+  /// Reads AuthResults until pairing succeeds or fails, answering each PIN.
+  Future<AuthResultMessage> _waitForOutcome(StreamIterator<AuthResultMessage> results) async {
+    try {
+      while (true) {
+        final next = HostConnection._nextResult(results, null);
+        final result = await Future.any([next, _cancelled.future.then<AuthResultMessage>((_) => throw const _Cancelled())]);
+        if (result.status == AuthStatus.wrongPin) {
+          attemptsLeft = result.attemptsLeft;
+          _answer(result.attemptsLeft);
+          continue;
+        }
+        return result;
+      }
+    } finally {
+      _answer(null);
+    }
+  }
+
+  void _answer(int? value) {
+    final answer = _pinAnswer;
+    _pinAnswer = null;
+    if (answer != null && !answer.isCompleted) {
+      answer.complete(value);
+    }
   }
 }

@@ -16,10 +16,11 @@ void main() {
 
   ConnectionController controllerWith(HostConnector connector) => ConnectionController(
     discovery: discovery,
-    connector: (uri, hello) {
+    connector: (uri, hello, onPairing) {
       attempts.add((uri, hello));
-      return connector(uri, hello);
+      return connector(uri, hello, onPairing);
     },
+    clientId: 'client-1',
     clientName: 'Test client',
     platform: 'windows',
   );
@@ -63,7 +64,7 @@ void main() {
   });
 
   testWidgets('home shows brand, scan state and starts discovery', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
 
     expect(find.text('SpaceLink'), findsOneWidget);
     expect(find.text('Ağ Taranıyor…'), findsOneWidget);
@@ -72,7 +73,7 @@ void main() {
   });
 
   testWidgets('lists discovered hosts and connects on tap', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
     discovery.emit(const [DiscoveredHost(name: 'DESKTOP-ARDIL', address: '192.168.1.20', port: 47800)]);
     await tester.pump();
 
@@ -86,6 +87,7 @@ void main() {
     final (uri, hello) = attempts.single;
     expect(uri.toString(), 'ws://192.168.1.20:47800/');
     expect(hello.protocolVersion, ProtocolInfo.version);
+    expect(hello.clientId, 'client-1');
     expect(hello.clientName, 'Test client');
     expect(hello.screenWidth, 420);
     expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
@@ -93,7 +95,7 @@ void main() {
   });
 
   testWidgets('connects by typed address, shows latency, and disconnects', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
 
     await connectByAddress(tester, '10.0.0.5', port: '5000');
     expect(attempts.single.$1.toString(), 'ws://10.0.0.5:5000/');
@@ -110,7 +112,7 @@ void main() {
   });
 
   testWidgets('a full address in the host field overrides the port field', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
 
     await connectByAddress(tester, '10.0.0.5:6000');
 
@@ -118,7 +120,7 @@ void main() {
   });
 
   testWidgets('rejects an unusable typed address without connecting', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
 
     await connectByAddress(tester, '');
 
@@ -129,10 +131,10 @@ void main() {
   testWidgets('explains a version mismatch in the user language, without retry', (tester) async {
     await pumpApp(
       tester,
-      (_, _) async => throw const ConnectionRejectedException(
+      (_, _, _) async => throw const ConnectionRejectedException(
         reason: RejectReasons.versionMismatch,
-        message: 'Host uses protocol v2, client uses v1.',
-        hostProtocolVersion: 2,
+        message: 'Host uses protocol v3, client uses v2.',
+        hostProtocolVersion: 3,
       ),
     );
 
@@ -140,7 +142,7 @@ void main() {
 
     expect(find.text('İzin Reddedildi'), findsOneWidget);
     expect(
-      find.text("Host protokol v2, bu uygulama v1 kullanıyor. İki cihazda da SpaceLink'i aynı sürüme güncelleyin."),
+      find.text("Host protokol v3, bu uygulama v2 kullanıyor. İki cihazda da SpaceLink'i aynı sürüme güncelleyin."),
       findsOneWidget,
     );
     expect(find.text('HATA_KODU: VERSION_MISMATCH'), findsOneWidget);
@@ -154,7 +156,7 @@ void main() {
   testWidgets('shows the host message for a rejection reason it does not know', (tester) async {
     await pumpApp(
       tester,
-      (_, _) async => throw const ConnectionRejectedException(
+      (_, _, _) async => throw const ConnectionRejectedException(
         reason: 'too_many_clients',
         message: 'The host already has four clients.',
         hostProtocolVersion: 1,
@@ -169,7 +171,7 @@ void main() {
 
   testWidgets('offers retry when the host is unreachable', (tester) async {
     var fail = true;
-    await pumpApp(tester, (_, _) async {
+    await pumpApp(tester, (_, _, _) async {
       if (fail) {
         throw const ConnectionFailedException(ConnectionFailure.unreachable, 'refused');
       }
@@ -193,7 +195,7 @@ void main() {
 
   testWidgets('shows the connecting steps and can cancel', (tester) async {
     final pending = Completer<HostSession>();
-    await pumpApp(tester, (_, _) => pending.future);
+    await pumpApp(tester, (_, _, _) => pending.future);
 
     await tester.tap(find.byKey(const Key('manual-card')));
     await settle(tester);
@@ -222,7 +224,7 @@ void main() {
   });
 
   testWidgets('shows why the session ended when the host goes away', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
     await connectByAddress(tester, '10.0.0.5');
 
     session.closedCompleter.complete(SessionEnd.hostClosed);
@@ -235,7 +237,7 @@ void main() {
 
   testWidgets('explains manual entry where discovery is unsupported', (tester) async {
     discovery.supported = false;
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
 
     expect(find.textContaining('Tarayıcıda otomatik arama kullanılamaz'), findsOneWidget);
     expect(find.text('Otomatik arama yok'), findsOneWidget);
@@ -243,7 +245,7 @@ void main() {
   });
 
   testWidgets('pairing screen is reachable, marked as coming, and leads to manual entry', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
 
     await tester.tap(find.byKey(const Key('qr-card')));
     await settle(tester);
@@ -258,7 +260,7 @@ void main() {
   });
 
   testWidgets('language can be switched in settings', (tester) async {
-    await pumpApp(tester, (_, _) async => session);
+    await pumpApp(tester, (_, _, _) async => session);
 
     await tester.tap(find.text('Ayarlar'));
     await settle(tester);
@@ -274,7 +276,7 @@ void main() {
   });
 
   testWidgets('wide screens use the two-column layout with an inline address form', (tester) async {
-    await pumpApp(tester, (_, _) async => session, size: const Size(1400, 1200), locale: const Locale('en'));
+    await pumpApp(tester, (_, _, _) async => session, size: const Size(1400, 1200), locale: const Locale('en'));
 
     expect(find.text('Connect to Your Windows Computer'), findsOneWidget);
     expect(find.byKey(const Key('manual-card')), findsNothing);
@@ -287,8 +289,81 @@ void main() {
     expect(find.text('Connected to Test Host'), findsOneWidget);
   });
 
+  group('pairing', () {
+    /// A connector that asks to pair, then completes with whatever [prompt] decides.
+    HostConnector pairingConnector(_FakePrompt prompt) => (_, _, onPairing) {
+      onPairing(prompt);
+      return prompt.outcome.future;
+    };
+
+    testWidgets('asks for the PIN and connects when it is right', (tester) async {
+      final prompt = _FakePrompt(correctPin: '424242', session: session);
+      await pumpApp(tester, pairingConnector(prompt));
+      await connectByAddress(tester, '10.0.0.5');
+
+      expect(find.text('Cihaz Eşleştirme'), findsOneWidget);
+      expect(find.textContaining('Test Host üzerindeki SpaceLink Host'), findsOneWidget);
+      expect(find.textContaining('Bağlantılar sayfasından onaylayın'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('pin-input')), '000000');
+      await settle(tester);
+      expect(prompt.received, ['000000']);
+      expect(find.text('Kod yanlış. Kalan deneme: 4.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('pin-input')), '424242');
+      await settle(tester);
+
+      expect(prompt.received, ['000000', '424242']);
+      expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
+    });
+
+    testWidgets('connects when the host approves, without a PIN', (tester) async {
+      final prompt = _FakePrompt(correctPin: '424242', session: session);
+      await pumpApp(tester, pairingConnector(prompt));
+      await connectByAddress(tester, '10.0.0.5');
+      expect(find.text('Cihaz Eşleştirme'), findsOneWidget);
+
+      prompt.outcome.complete(session);
+      await settle(tester);
+
+      expect(prompt.received, isEmpty);
+      expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
+    });
+
+    testWidgets('explains when the host turns the request down', (tester) async {
+      final prompt = _FakePrompt(correctPin: '424242', session: session);
+      await pumpApp(tester, pairingConnector(prompt));
+      await connectByAddress(tester, '10.0.0.5');
+
+      prompt.outcome.completeError(
+        const ConnectionRejectedException(
+          reason: PairingRejectReasons.tooManyAttempts,
+          message: 'too many',
+          hostProtocolVersion: 2,
+        ),
+      );
+      await settle(tester);
+
+      expect(find.textContaining('Çok fazla yanlış kod girildi'), findsOneWidget);
+      expect(find.text('HATA_KODU: TOO_MANY_ATTEMPTS'), findsOneWidget);
+      expect(find.byKey(const Key('retry')), findsOneWidget);
+    });
+
+    testWidgets('cancelling returns home without an error', (tester) async {
+      final prompt = _FakePrompt(correctPin: '424242', session: session);
+      await pumpApp(tester, pairingConnector(prompt));
+      await connectByAddress(tester, '10.0.0.5');
+
+      await tester.tap(find.byKey(const Key('pairing-cancel')));
+      await settle(tester);
+
+      expect(prompt.cancelled, isTrue);
+      expect(find.byKey(const Key('manual-card')), findsOneWidget);
+    });
+  });
+
   test('protocol constants match docs/PROTOCOL.md', () {
-    expect(ProtocolInfo.version, 1);
+    expect(ProtocolInfo.version, 2);
     expect(ProtocolInfo.defaultPort, 47800);
     expect(ProtocolInfo.mdnsServiceType, '_spacelink._tcp');
   });
@@ -303,6 +378,9 @@ void main() {
       'ping': 6,
       'pong': 7,
       'goodbye': 8,
+      'auth': 9,
+      'authResult': 10,
+      'pairPin': 11,
     });
   });
 }
@@ -346,4 +424,40 @@ class _FakeSession implements HostSession {
 
   @override
   Future<void> close() async => closeCalled = true;
+}
+
+class _FakePrompt implements PairingPrompt {
+  _FakePrompt({required this.correctPin, required this.session});
+
+  final String correctPin;
+  final HostSession session;
+  final received = <String>[];
+
+  // Lazy so the future is created inside the test's zone.
+  late final outcome = Completer<HostSession>();
+  bool cancelled = false;
+
+  @override
+  String get hostName => 'Test Host';
+
+  @override
+  int attemptsLeft = 5;
+
+  @override
+  Future<int?> submitPin(String pin) async {
+    received.add(pin);
+    if (pin == correctPin) {
+      outcome.complete(session);
+      return null;
+    }
+    return --attemptsLeft;
+  }
+
+  @override
+  void cancel() {
+    cancelled = true;
+    if (!outcome.isCompleted) {
+      outcome.completeError(const ConnectionFailedException(ConnectionFailure.cancelled, 'cancelled'));
+    }
+  }
 }

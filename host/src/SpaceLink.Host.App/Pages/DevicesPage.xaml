@@ -84,6 +84,58 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- Paired devices, connected or not -->
+                <Border Style="{StaticResource Card}" Margin="0,4,0,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8F1;" Foreground="{StaticResource Primary}" FontSize="18" Margin="0,0,10,0" />
+                            <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Dev.Registered}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Dev.NoRegistered}"
+                                   Visibility="{Binding HasTrusted, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+                        <ItemsControl ItemsSource="{Binding TrustedDevices}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="0,12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource IconBox}" Margin="0,0,14,0">
+                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="18" HorizontalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Style="{StaticResource BodyLg}" FontWeight="Medium" Text="{Binding Name}" />
+                                                    <ContentControl x:Name="State" Style="{StaticResource Badge}" Foreground="{StaticResource Outline}" Margin="10,0,0,0"
+                                                                    Content="{DynamicResource S.Offline}" />
+                                                </StackPanel>
+                                                <TextBlock Style="{StaticResource Label}" Text="{Binding Detail}" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Style="{StaticResource DangerButton}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                    Command="{Binding DataContext.ForgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding ClientId}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" Foreground="{StaticResource Error}" FontSize="12" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{DynamicResource S.Dev.ForgetShort}" Foreground="{StaticResource Error}" FontWeight="Medium" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                                            <Setter TargetName="State" Property="Foreground" Value="{StaticResource Tertiary}" />
+                                            <Setter TargetName="State" Property="Content" Value="{DynamicResource S.Dev.Connected}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
             <!-- Detail and security panel -->
@@ -160,10 +212,25 @@
                         <Border Style="{StaticResource FieldBox}" Margin="0,0,0,8">
                             <TextBlock Style="{StaticResource BodyLg}" Text="{DynamicResource S.Dev.Trust}" VerticalAlignment="Center" />
                         </Border>
-                        <Border Background="{StaticResource ErrorSurface}" BorderBrush="#66FFB4AB" BorderThickness="1" CornerRadius="4" Padding="12">
-                            <TextBlock Text="{DynamicResource S.Dev.Forget}" Foreground="{StaticResource Error}" FontWeight="Medium" HorizontalAlignment="Center" />
-                        </Border>
                     </StackPanel>
+
+                    <Border Background="{StaticResource ErrorSurface}" BorderBrush="#66FFB4AB" BorderThickness="1" CornerRadius="4" Padding="14" Margin="0,8,0,0"
+                            Visibility="{Binding HasSelection, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{StaticResource Error}" Margin="0,0,8,0" />
+                                <TextBlock Style="{StaticResource Label}" Foreground="{StaticResource Error}" Text="{DynamicResource S.Dev.Danger}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Dev.ForgetBody}" Margin="0,0,0,12" />
+                            <Button Style="{StaticResource DangerButton}" HorizontalAlignment="Stretch"
+                                    Command="{Binding ForgetCommand}" CommandParameter="{Binding SelectedClient.ClientId}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" Foreground="{StaticResource Error}" FontSize="13" Margin="0,0,8,0" />
+                                    <TextBlock Text="{DynamicResource S.Dev.Forget}" Foreground="{StaticResource Error}" FontWeight="Medium" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
         </Grid>

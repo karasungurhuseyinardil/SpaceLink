@@ -108,7 +108,7 @@
 
     <!-- Connections -->
     <s:String x:Key="S.Pair.Heading">Pair a New Client Device</s:String>
-    <s:String x:Key="S.Pair.Sub">In the client app, pick this computer from the list or enter the address below.</s:String>
+    <s:String x:Key="S.Pair.Sub">In the client app, pick this computer. On its first connection a device pairs by entering the PIN below or by being approved here.</s:String>
     <s:String x:Key="S.Pair.Qr">Quick QR Scan</s:String>
     <s:String x:Key="S.Pair.QrBody">Pairing by QR code is not available yet.</s:String>
     <s:String x:Key="S.Pair.Manual">Manual PIN and Network Details</s:String>
@@ -153,4 +153,30 @@
     <s:String x:Key="S.Set.Version">Version &amp; Updates</s:String>
     <s:String x:Key="S.Set.AppVersion">Application version</s:String>
     <s:String x:Key="S.Set.AutoUpdate">Check for Updates Automatically</s:String>
+    <s:String x:Key="S.Pair.PinReady">Ready</s:String>
+    <s:String x:Key="S.Pair.Refresh">Refreshes in {0}</s:String>
+    <s:String x:Key="S.Pair.LockedOut">Too many wrong attempts. Pairing is off for a minute.</s:String>
+    <s:String x:Key="S.Pair.PinHint">The client app asks for this code when a new device connects for the first time. It changes after each use and every 5 minutes.</s:String>
+    <s:String x:Key="S.Pair.NoPending">No pending requests.</s:String>
+    <s:String x:Key="S.Pair.Reject">Reject</s:String>
+    <s:String x:Key="S.Pair.Approve">Approve and Connect</s:String>
+    <s:String x:Key="S.Pair.RequestDetail">{0} · {1} · Requested screen {2}</s:String>
+    <s:String x:Key="S.Pair.RequestQuestion">This device wants to connect to this computer. Wait for it to enter the PIN, or approve it here.</s:String>
+    <s:String x:Key="S.Dev.Registered">Registered Devices</s:String>
+    <s:String x:Key="S.Dev.NoRegistered">No devices paired yet.</s:String>
+    <s:String x:Key="S.Dev.TrustedDetail">{0} · Paired: {1} · Last seen: {2}</s:String>
+    <s:String x:Key="S.Dev.Connected">Connected</s:String>
+    <s:String x:Key="S.Dev.ForgetShort">Forget</s:String>
+    <s:String x:Key="S.Dev.ForgetBody">Removes the device's session key from this computer. It has to pair again to reconnect.</s:String>
+    <s:String x:Key="S.Dev.Danger">DANGER ZONE</s:String>
+    <s:String x:Key="S.Act.PairingRequested">{0} Wants to Pair</s:String>
+    <s:String x:Key="S.Act.Paired">{0} Paired</s:String>
+    <s:String x:Key="S.Act.PairedByPin">Verified with the PIN.</s:String>
+    <s:String x:Key="S.Act.PairedByHost">Approved on this computer.</s:String>
+    <s:String x:Key="S.Act.PairingFailed">{0} Could Not Pair</s:String>
+    <s:String x:Key="S.Act.Forgotten">{0} Forgotten</s:String>
+    <s:String x:Key="S.PairReason.host_rejected">Rejected on this computer.</s:String>
+    <s:String x:Key="S.PairReason.too_many_attempts">Too many wrong PINs; pairing turned off for a minute.</s:String>
+    <s:String x:Key="S.PairReason.pairing_timeout">Timed out.</s:String>
+    <s:String x:Key="S.PairReason.cooldown">Pairing was temporarily off.</s:String>
 </ResourceDictionary>

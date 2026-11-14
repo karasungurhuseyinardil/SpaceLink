@@ -29,6 +29,18 @@ public partial class MainWindow : Window
 
         Navigate(initialPage is not null && _pages.ContainsKey(initialPage) ? initialPage : "overview");
 
+        // A device asking to pair needs the user: show the page with the PIN and the request.
+        _state.PairingRequested += () =>
+        {
+            Navigate("connections");
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = WindowState.Normal;
+            }
+
+            Activate();
+        };
+
         SourceInitialized += (_, _) => UseDarkTitleBar();
         Loaded += async (_, _) => await _state.StartAsync();
         Closing += OnClosing;

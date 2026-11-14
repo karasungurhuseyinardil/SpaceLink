@@ -68,6 +68,18 @@ public static class MessageCodec
 
     public static HelloAckMessage DecodeHelloAck(ReadOnlySpan<byte> payload) => DecodeJson<HelloAckMessage>(payload, "HelloAck");
 
+    public static byte[] EncodeAuth(AuthMessage message) => EncodeJson(message);
+
+    public static AuthMessage DecodeAuth(ReadOnlySpan<byte> payload) => DecodeJson<AuthMessage>(payload, "Auth");
+
+    public static byte[] EncodeAuthResult(AuthResultMessage message) => EncodeJson(message);
+
+    public static AuthResultMessage DecodeAuthResult(ReadOnlySpan<byte> payload) => DecodeJson<AuthResultMessage>(payload, "AuthResult");
+
+    public static byte[] EncodePairPin(PairPinMessage message) => EncodeJson(message);
+
+    public static PairPinMessage DecodePairPin(ReadOnlySpan<byte> payload) => DecodeJson<PairPinMessage>(payload, "PairPin");
+
     public static byte[] EncodeGoodbye(GoodbyeMessage message) => EncodeJson(message);
 
     public static GoodbyeMessage DecodeGoodbye(ReadOnlySpan<byte> payload) => DecodeJson<GoodbyeMessage>(payload, "Goodbye");

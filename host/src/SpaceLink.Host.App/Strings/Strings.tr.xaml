@@ -108,7 +108,7 @@
 
     <!-- Bağlantılar -->
     <s:String x:Key="S.Pair.Heading">Yeni İstemci Cihaz Eşleştirme</s:String>
-    <s:String x:Key="S.Pair.Sub">İstemci uygulamasında bu bilgisayarı listeden seçin veya aşağıdaki adresi girin.</s:String>
+    <s:String x:Key="S.Pair.Sub">İstemci uygulamasında bu bilgisayarı seçin. İlk bağlantıda cihaz, aşağıdaki PIN'i girerek veya buradan onaylanarak eşleşir.</s:String>
     <s:String x:Key="S.Pair.Qr">Hızlı QR Tarama</s:String>
     <s:String x:Key="S.Pair.QrBody">QR kod ile eşleştirme henüz kullanılamıyor.</s:String>
     <s:String x:Key="S.Pair.Manual">Manuel PIN ve Ağ Bilgileri</s:String>
@@ -153,4 +153,30 @@
     <s:String x:Key="S.Set.Version">Sürüm &amp; Güncelleme</s:String>
     <s:String x:Key="S.Set.AppVersion">Uygulama sürümü</s:String>
     <s:String x:Key="S.Set.AutoUpdate">Otomatik Güncellemeleri Denetle</s:String>
+    <s:String x:Key="S.Pair.PinReady">Doğrulama Hazır</s:String>
+    <s:String x:Key="S.Pair.Refresh">Otomatik yenileme: {0}</s:String>
+    <s:String x:Key="S.Pair.LockedOut">Çok fazla yanlış deneme. Eşleştirme bir dakikalığına kapalı.</s:String>
+    <s:String x:Key="S.Pair.PinHint">Bu kod istemci uygulamasında, yeni bir cihaz ilk kez bağlanırken istenir. Her kullanımda ve 5 dakikada bir değişir.</s:String>
+    <s:String x:Key="S.Pair.NoPending">Bekleyen talep yok.</s:String>
+    <s:String x:Key="S.Pair.Reject">Reddet</s:String>
+    <s:String x:Key="S.Pair.Approve">Onayla ve Bağlan</s:String>
+    <s:String x:Key="S.Pair.RequestDetail">{0} · {1} · İstenen ekran {2}</s:String>
+    <s:String x:Key="S.Pair.RequestQuestion">Bu cihaz bu bilgisayara bağlanmak istiyor. PIN girmesini bekleyebilir ya da buradan onaylayabilirsiniz.</s:String>
+    <s:String x:Key="S.Dev.Registered">Kayıtlı Cihazlar</s:String>
+    <s:String x:Key="S.Dev.NoRegistered">Henüz eşleşmiş cihaz yok.</s:String>
+    <s:String x:Key="S.Dev.TrustedDetail">{0} · Eşleşme: {1} · Son görülme: {2}</s:String>
+    <s:String x:Key="S.Dev.Connected">Bağlı</s:String>
+    <s:String x:Key="S.Dev.ForgetShort">Unut</s:String>
+    <s:String x:Key="S.Dev.ForgetBody">Cihazın oturum anahtarı bu bilgisayardan silinir. Yeniden bağlanabilmesi için tekrar eşleşmesi gerekir.</s:String>
+    <s:String x:Key="S.Dev.Danger">TEHLİKELİ BÖLGE</s:String>
+    <s:String x:Key="S.Act.PairingRequested">{0} Eşleşmek İstiyor</s:String>
+    <s:String x:Key="S.Act.Paired">{0} Eşleşti</s:String>
+    <s:String x:Key="S.Act.PairedByPin">PIN ile doğrulandı.</s:String>
+    <s:String x:Key="S.Act.PairedByHost">Bu bilgisayardan onaylandı.</s:String>
+    <s:String x:Key="S.Act.PairingFailed">{0} Eşleşemedi</s:String>
+    <s:String x:Key="S.Act.Forgotten">{0} Unutuldu</s:String>
+    <s:String x:Key="S.PairReason.host_rejected">Bu bilgisayardan reddedildi.</s:String>
+    <s:String x:Key="S.PairReason.too_many_attempts">Çok fazla yanlış PIN; eşleştirme bir dakikalığına kapatıldı.</s:String>
+    <s:String x:Key="S.PairReason.pairing_timeout">Süre doldu.</s:String>
+    <s:String x:Key="S.PairReason.cooldown">Eşleştirme geçici olarak kapalıydı.</s:String>
 </ResourceDictionary>

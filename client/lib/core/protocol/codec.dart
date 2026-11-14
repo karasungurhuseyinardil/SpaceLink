@@ -57,6 +57,24 @@ abstract final class MessageCodec {
   static HelloAckMessage decodeHelloAck(Uint8List payload) =>
       HelloAckMessage.fromJson(_decodeJson(payload, 'HelloAck'));
 
+  static Uint8List encodeAuth(AuthMessage message) =>
+      _encodeJson(message.toJson());
+
+  static AuthMessage decodeAuth(Uint8List payload) =>
+      AuthMessage.fromJson(_decodeJson(payload, 'Auth'));
+
+  static Uint8List encodeAuthResult(AuthResultMessage message) =>
+      _encodeJson(message.toJson());
+
+  static AuthResultMessage decodeAuthResult(Uint8List payload) =>
+      AuthResultMessage.fromJson(_decodeJson(payload, 'AuthResult'));
+
+  static Uint8List encodePairPin(PairPinMessage message) =>
+      _encodeJson(message.toJson());
+
+  static PairPinMessage decodePairPin(Uint8List payload) =>
+      PairPinMessage.fromJson(_decodeJson(payload, 'PairPin'));
+
   static Uint8List encodeGoodbye(GoodbyeMessage message) =>
       _encodeJson(message.toJson());
 

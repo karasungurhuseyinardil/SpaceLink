@@ -273,7 +273,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingSoonBody =>
-      'Pairing by QR code or PIN is not available yet. Connect by address for now.';
+      'Pairing by QR code is not available yet. When you connect to a new computer from the list or by address, it asks for the PIN shown on that computer.';
 
   @override
   String get pairingAlign =>
@@ -378,4 +378,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsUsb => 'USB Direct Connection Guide';
+
+  @override
+  String pinScreenSubtitle(String host) {
+    return 'Enter the 6-digit code shown in SpaceLink Host on $host.';
+  }
+
+  @override
+  String pinWrong(int count) {
+    return 'Wrong code. $count attempts left.';
+  }
+
+  @override
+  String get pinOrApprove =>
+      'Or approve this device on the computer, in SpaceLink Host > Connections.';
+
+  @override
+  String get pairHostRejectedBody => 'The computer turned this device down.';
+
+  @override
+  String get pairTooManyBody =>
+      'Too many wrong codes. Pairing is off on the computer for a minute; try again after that.';
+
+  @override
+  String get pairTimeoutBody =>
+      'Pairing timed out. Try again and enter the code within two minutes.';
+
+  @override
+  String get pairCooldownBody =>
+      'Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute.';
 }

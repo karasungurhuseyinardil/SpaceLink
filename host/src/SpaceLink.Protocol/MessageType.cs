@@ -15,4 +15,7 @@ public enum MessageType : byte
     Ping = 6,
     Pong = 7,
     Goodbye = 8,
+    Auth = 9,
+    AuthResult = 10,
+    PairPin = 11,
 }

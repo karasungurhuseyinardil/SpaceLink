@@ -1,6 +1,8 @@
 # SpaceLink Protocol
 
-Version **1**. Handshake, keep-alive and session end are specified and implemented. `DisplayConfig`, `VideoFrame` and `InputEvent` are reserved and specified in later milestones.
+Version **2**. Handshake, authentication and pairing, keep-alive and session end are specified and implemented. `DisplayConfig`, `VideoFrame` and `InputEvent` are reserved and specified with milestones 2 and 3.
+
+Version 2 added `clientId` to Hello, `hostId` to HelloAck, and the Auth, AuthResult and PairPin messages. Version 1 clients are turned away with `version_mismatch`.
 
 Implementations:
 - C#: `host/src/SpaceLink.Protocol/` (`ProtocolInfo`, `MessageType`, `Messages`, `MessageCodec`)
@@ -12,12 +14,17 @@ Both are tested against the same bytes in `protocol-fixtures/messages.json`. A c
 
 | Name | Value |
 |---|---|
-| Protocol version | `1` |
+| Protocol version | `2` |
 | Default port | `47800` (TCP) |
 | mDNS service type | `_spacelink._tcp` |
 | Maximum message size | 16 MiB (16 777 216 bytes), envelope included |
-| Handshake timeout | 5 s |
+| Handshake timeout | 5 s (Hello, then Auth) |
 | Ping interval | 2 s |
+| PIN | 6 decimal digits |
+| PIN lifetime | 5 min, and replaced after every successful pairing |
+| Wrong PINs per request | 5 |
+| Pairing lockout | 1 min after a request used up its PINs |
+| Pairing timeout | 2 min |
 
 ## Discovery
 
@@ -38,7 +45,7 @@ A WebSocket (RFC 6455) connection to `ws://<host>:<port>/`. No subprotocol, no e
 - Text messages are a protocol error.
 - The host answers any request that is not a WebSocket version 13 upgrade with `400 Bad Request`.
 
-The connection is not encrypted or authenticated in version 1. See "Not yet specified".
+The connection is **not encrypted**. See "Security" and "Not yet specified".
 
 ## Envelope
 
@@ -66,6 +73,9 @@ Values are part of the wire format: never renumber, only append.
 | 6 | Ping | either | 8 bytes | specified |
 | 7 | Pong | either | 8 bytes | specified |
 | 8 | Goodbye | either | JSON | specified |
+| 9 | Auth | client → host | JSON | specified (v2) |
+| 10 | AuthResult | host → client | JSON | specified (v2) |
+| 11 | PairPin | client → host | JSON | specified (v2) |
 
 ## JSON payloads
 
@@ -90,14 +100,15 @@ First message on every connection, sent by the client.
 | Key | Type | Meaning |
 |---|---|---|
 | `protocolVersion` | integer | Protocol version the client speaks |
+| `clientId` | string | Stable random identifier of this client installation, 1 to 128 characters. Clients use 32 lowercase hex digits (128 random bits) |
 | `clientName` | string | Name to show on the host |
 | `platform` | string | `android`, `ios`, `windows`, `web`, … (informational) |
 | `screenWidth` | integer | Client screen width, physical pixels |
 | `screenHeight` | integer | Client screen height, physical pixels |
-| `codecs` | array of strings | Video codecs the client can decode; `h264` in version 1 |
+| `codecs` | array of strings | Video codecs the client can decode; `h264` |
 
 ```json
-{"protocolVersion":1,"clientName":"Pixel 8","platform":"android","screenWidth":2400,"screenHeight":1080,"codecs":["h264"]}
+{"protocolVersion":2,"clientId":"3f2a9c1e5b7d4a608e1f2c3b4d5e6f70","clientName":"Pixel 8","platform":"android","screenWidth":2400,"screenHeight":1080,"codecs":["h264"]}
 ```
 
 ### HelloAck (2)
@@ -106,11 +117,12 @@ The host's answer to Hello.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `accepted` | boolean | Whether the session is open |
+| `accepted` | boolean | `true`: versions match, continue with Auth. `false`: turned away, see `reason` |
 | `protocolVersion` | integer | Protocol version the host speaks |
+| `hostId` | string | Stable random identifier of the host (32 hex digits). Clients store their token per `hostId` |
 | `hostName` | string | Name to show on the client |
 | `reason` | string | Empty when accepted; otherwise a code from the table below |
-| `message` | string | Empty when accepted; otherwise an explanation the client shows to the user |
+| `message` | string | Empty when accepted; otherwise an English explanation |
 
 | `reason` | Meaning |
 |---|---|
@@ -118,52 +130,123 @@ The host's answer to Hello.
 
 Clients must treat an unknown `reason` as a rejection and show `message`.
 
+### Auth (9)
+
+Sent by the client right after an accepting HelloAck.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `token` | string | The token this host issued to this client when they paired; empty when the client holds none for `hostId` |
+
+### AuthResult (10)
+
+Sent by the host in answer to Auth, to each PairPin, and when the host user decides.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `status` | string | See below |
+| `token` | string | After pairing: the new token, which the client stores for `hostId`. Otherwise empty |
+| `attemptsLeft` | integer | With `pairing_required` and `wrong_pin`: wrong PINs still allowed. Otherwise 0 |
+| `reason` | string | With `rejected`: see below. Otherwise empty |
+
+| `status` | Meaning |
+|---|---|
+| `ok` | The session is open |
+| `pairing_required` | The client is not trusted. It may send PairPin; the host user may also approve or reject it |
+| `wrong_pin` | The PIN was wrong; the client may try again |
+| `rejected` | Pairing failed; the host closes the connection |
+
+| `reason` (with `rejected`) | Meaning |
+|---|---|
+| `host_rejected` | The host user rejected the request |
+| `too_many_attempts` | The client used up its wrong PINs. Pairing is locked for everyone for the lockout period, and the PIN changes |
+| `pairing_timeout` | Nothing was decided within the pairing timeout |
+| `cooldown` | Pairing is locked after another request used up its PINs |
+
+### PairPin (11)
+
+Sent by the client while pairing.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `pin` | string | The 6 digits shown on the host |
+
 ### Goodbye (8)
 
 Sent before closing on purpose. The receiver ends the session without treating it as an error.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `reason` | string | Informational. `user_disconnect`: the user ended the session on the client. `host_disconnect`: the session was ended from the host UI |
+| `reason` | string | Informational. `user_disconnect`: the user ended the session (or pairing) on the client. `host_disconnect`: the session was ended from the host UI, or the client was forgotten there |
 
 ## Ping (6) and Pong (7)
 
 - Payload is exactly 8 bytes, opaque to the receiver. Any other length is a protocol error.
 - The receiver of a Ping answers with a Pong carrying the same 8 bytes.
 - The sender measures round-trip time from sending a Ping to receiving the Pong with the same bytes. A Pong that matches no outstanding Ping is ignored.
-- After the handshake, each side sends a Ping every 2 s, independently.
+- Once the session is open, each side sends a Ping every 2 s, independently.
 
 ## Session flow
+
+A client the host already trusts:
 
 ```
 client                                   host
   │ ── WebSocket upgrade ──────────────▶ │
   │ ── Hello ──────────────────────────▶ │
-  │ ◀──────────── HelloAck (accepted) ── │      session open
+  │ ◀──────────── HelloAck (accepted) ── │
+  │ ── Auth {token} ───────────────────▶ │
+  │ ◀───────────────── AuthResult ok ─── │      session open
   │ ◀──────────────────────────── Ping ─ │
   │ ── Pong ───────────────────────────▶ │
-  │ ── Ping ───────────────────────────▶ │
-  │ ◀──────────────────────────── Pong ─ │
   │ ── Goodbye ────────────────────────▶ │
-  │ ── WebSocket close ────────────────▶ │
 ```
+
+A new client, paired by PIN:
+
+```
+client                                   host
+  │ ── Hello ──────────────────────────▶ │
+  │ ◀──────────── HelloAck (accepted) ── │
+  │ ── Auth {token: ""} ───────────────▶ │
+  │ ◀──── AuthResult pairing_required ── │      host shows the request and its PIN
+  │ ── PairPin {pin} ──────────────────▶ │
+  │ ◀─────────── AuthResult wrong_pin ── │      attemptsLeft: 4
+  │ ── PairPin {pin} ──────────────────▶ │
+  │ ◀──────── AuthResult ok {token} ──── │      session open; client stores token
+```
+
+If the host user approves instead, the host sends `AuthResult ok {token}` without waiting for a PIN.
 
 Rules:
 
-1. The client sends Hello immediately after the WebSocket opens. The host closes the connection if the first message is not Hello, or if none arrives within the handshake timeout.
-2. The client closes the connection if the first message it receives is not HelloAck, or if none arrives within the handshake timeout.
-3. No other message is sent in either direction before an accepting HelloAck.
+1. The client sends Hello immediately after the WebSocket opens, and Auth immediately after an accepting HelloAck. The host closes the connection if the first message is not Hello or the second is not Auth, or if either takes longer than the handshake timeout.
+2. The client closes the connection if the first message it receives is not HelloAck.
+3. Before `AuthResult ok`, the host sends only HelloAck and AuthResult, and ignores client messages other than PairPin and Goodbye.
+4. When a client sent a token and gets `pairing_required`, the host has forgotten it; the client deletes that token.
+5. The host lets a client wait for pairing for at most the pairing timeout.
 
 ### Version negotiation
 
-Version 1 requires an exact match. When `Hello.protocolVersion` differs from the host's:
+Versions must match exactly. When `Hello.protocolVersion` differs from the host's:
 
 - the host answers `HelloAck` with `accepted: false`, `reason: "version_mismatch"`, its own `protocolVersion`, and a `message` naming both versions;
 - the host then closes the connection and shows the rejection in its own UI;
-- the client shows `message` to the user.
+- the client explains the mismatch to the user.
+
+## Security
+
+What pairing provides:
+
+- Only clients that were shown the host's PIN, or that the host user approved, can open a session.
+- A token is bound to the `clientId` it was issued to and to the host that issued it. The host stores only the SHA-256 of each token, compares in constant time, and can forget a client at any time, which also ends its open sessions.
+- Guessing the PIN: 5 tries per request, then a 1-minute lockout for everyone and a new PIN. That allows about 5 guesses a minute, so finding one PIN takes months on average; the host user also sees every request.
+
+What it does not provide, because the connection is not encrypted:
+
+- Anyone who can read the network traffic can read the PIN, the token and, later, the screen content, and can reuse the token. Encryption (`wss://`) is required before SpaceLink is used on networks that are not trusted.
 
 ## Not yet specified
 
-- **Pairing and authorization.** Version 1 accepts any client that can reach the port, and any web page open in a browser on the network can attempt a connection. This is acceptable only while no screen content or input flows. It must be specified and implemented before `VideoFrame` or `InputEvent` are.
-- **Encryption** (`wss://`).
+- **Encryption** (`wss://` or an equivalent).
 - Payloads of `DisplayConfig`, `VideoFrame`, `InputEvent`.

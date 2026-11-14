@@ -77,7 +77,7 @@
   "inputPen": "Kalem",
   "pairingTitle": "Cihaz Eşleştirme",
   "pairingSubtitle": "Host arama kanalı",
-  "pairingSoonBody": "QR kod veya PIN ile eşleştirme henüz kullanılamıyor. Şimdilik adres girerek bağlanın.",
+  "pairingSoonBody": "QR kod ile eşleştirme henüz kullanılamıyor. Listeden veya adresle yeni bir bilgisayara bağlandığınızda, o bilgisayarda görünen PIN istenir.",
   "pairingAlign": "Monitörünüzdeki SpaceLink QR kodunu kare içine hizalayın",
   "pairingOrPin": "Veya 6 haneli PIN ile bağlan",
   "pairingCode": "Oturum Doğrulama Kodu",
@@ -110,5 +110,12 @@
   "settingsStylusHelp": "Kalem basıncını host'a iletir.",
   "settingsWakelock": "Ekranı Açık Tut",
   "settingsWakelockHelp": "Bağlıyken uyku moduna geçmeyi önler.",
-  "settingsUsb": "USB Doğrudan Bağlantı Rehberi"
+  "settingsUsb": "USB Doğrudan Bağlantı Rehberi",
+  "pinScreenSubtitle": "{host} üzerindeki SpaceLink Host'ta görünen 6 haneli kodu girin.",
+  "pinWrong": "Kod yanlış. Kalan deneme: {count}.",
+  "pinOrApprove": "Veya bu cihazı bilgisayarda, SpaceLink Host > Bağlantılar sayfasından onaylayın.",
+  "pairHostRejectedBody": "Bilgisayar bu cihazı reddetti.",
+  "pairTooManyBody": "Çok fazla yanlış kod girildi. Bilgisayarda eşleştirme bir dakikalığına kapandı; sonra tekrar deneyin.",
+  "pairTimeoutBody": "Eşleştirme süresi doldu. Tekrar deneyin ve kodu iki dakika içinde girin.",
+  "pairCooldownBody": "Çok fazla yanlış kod nedeniyle bilgisayarda eşleştirme geçici olarak kapalı. Bir dakika sonra tekrar deneyin."
 }

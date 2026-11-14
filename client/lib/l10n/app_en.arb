@@ -153,7 +153,7 @@
   "inputPen": "Pen",
   "pairingTitle": "Device Pairing",
   "pairingSubtitle": "Host search channel",
-  "pairingSoonBody": "Pairing by QR code or PIN is not available yet. Connect by address for now.",
+  "pairingSoonBody": "Pairing by QR code is not available yet. When you connect to a new computer from the list or by address, it asks for the PIN shown on that computer.",
   "pairingAlign": "Align the SpaceLink QR code on your monitor inside the frame",
   "pairingOrPin": "Or connect with a 6-digit PIN",
   "pairingCode": "Session verification code",
@@ -186,5 +186,26 @@
   "settingsStylusHelp": "Send pen pressure to the host.",
   "settingsWakelock": "Keep screen on",
   "settingsWakelockHelp": "Prevents sleep while connected.",
-  "settingsUsb": "USB Direct Connection Guide"
+  "settingsUsb": "USB Direct Connection Guide",
+  "pinScreenSubtitle": "Enter the 6-digit code shown in SpaceLink Host on {host}.",
+  "@pinScreenSubtitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pinWrong": "Wrong code. {count} attempts left.",
+  "@pinWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pinOrApprove": "Or approve this device on the computer, in SpaceLink Host > Connections.",
+  "pairHostRejectedBody": "The computer turned this device down.",
+  "pairTooManyBody": "Too many wrong codes. Pairing is off on the computer for a minute; try again after that.",
+  "pairTimeoutBody": "Pairing timed out. Try again and enter the code within two minutes.",
+  "pairCooldownBody": "Pairing is off on the computer for a moment after too many wrong codes. Try again in a minute."
 }

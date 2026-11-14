@@ -7,13 +7,16 @@ import 'package:spacelink_client/core/discovery/host_discovery.dart';
 import 'package:spacelink_client/core/protocol/codec.dart';
 import 'package:spacelink_client/core/protocol/messages.dart';
 import 'package:spacelink_client/core/protocol_info.dart';
+import 'package:spacelink_client/core/session/credentials.dart';
 import 'package:spacelink_client/core/session/host_connection.dart';
 
 /// Runs the real [HostConnection] over loopback against a scripted WebSocket
 /// peer. The real C# host is exercised by client/tool/probe.dart.
 void main() {
+  const hostId = 'host-1';
   const hello = HelloMessage(
     protocolVersion: ProtocolInfo.version,
+    clientId: 'client-1',
     clientName: 'Test client',
     platform: 'windows',
     screenWidth: 1920,
@@ -23,214 +26,389 @@ void main() {
   const accepted = HelloAckMessage(
     accepted: true,
     protocolVersion: ProtocolInfo.version,
+    hostId: hostId,
     hostName: 'Test Host',
     reason: '',
     message: '',
   );
+  const ok = AuthResultMessage(status: AuthStatus.ok, token: '', attemptsLeft: 0, reason: '');
+  const pairingRequired = AuthResultMessage(status: AuthStatus.pairingRequired, token: '', attemptsLeft: 5, reason: '');
   const fast = Duration(milliseconds: 50);
 
   late _Peer peer;
-  setUp(() async => peer = await _Peer.start());
+  late MemoryCredentialStore credentials;
+  setUp(() async {
+    peer = await _Peer.start();
+    credentials = MemoryCredentialStore(clientId: 'client-1');
+  });
   tearDown(() => peer.stop());
 
-  test('sends Hello and connects when the host accepts', () async {
+  Future<HostConnection> connect({
+    PairingHandler? onPairing,
+    Duration handshakeTimeout = const Duration(seconds: 5),
+    Duration pingInterval = const Duration(seconds: 2),
+  }) => HostConnection.connect(
+    peer.uri,
+    hello,
+    credentials: credentials,
+    onPairing: onPairing ?? (_) => fail('unexpected pairing'),
+    handshakeTimeout: handshakeTimeout,
+    pingInterval: pingInterval,
+  );
+
+  /// Answers Hello and Auth like a host that trusts every client.
+  void acceptEveryone({void Function(WebSocket socket, Frame frame)? then}) {
     peer.onMessage = (socket, frame) {
-      if (frame.type == MessageType.hello) {
-        peer.receivedHello = MessageCodec.decodeHello(frame.payload);
-        socket.sendAck(accepted);
+      switch (frame.type) {
+        case MessageType.hello:
+          peer.receivedHello = MessageCodec.decodeHello(frame.payload);
+          socket.sendAck(accepted);
+        case MessageType.auth:
+          peer.receivedAuth = MessageCodec.decodeAuth(frame.payload);
+          socket.sendAuthResult(ok);
+        default:
+          then?.call(socket, frame);
       }
     };
+  }
 
-    final connection = await HostConnection.connect(peer.uri, hello);
+  group('handshake and session', () {
+    test('sends Hello with the client id and opens the session', () async {
+      acceptEveryone();
 
-    expect(connection.hostName, 'Test Host');
-    expect(peer.receivedHello!.toJson(), hello.toJson());
-    await connection.close();
-  });
+      final connection = await connect();
 
-  test('reports the host message on version mismatch', () async {
-    const text = 'Host uses protocol v2, client uses v1. Update SpaceLink.';
-    peer.onMessage = (socket, frame) {
-      socket.sendAck(
-        const HelloAckMessage(
-          accepted: false,
-          protocolVersion: 2,
-          hostName: 'Test Host',
-          reason: RejectReasons.versionMismatch,
-          message: text,
-        ),
-      );
-      socket.close();
-    };
+      expect(connection.hostName, 'Test Host');
+      expect(peer.receivedHello!.toJson(), hello.toJson());
+      await connection.close();
+    });
 
-    await expectLater(
-      HostConnection.connect(peer.uri, hello),
-      throwsA(
-        isA<ConnectionRejectedException>()
-            .having((e) => e.reason, 'reason', RejectReasons.versionMismatch)
-            .having((e) => e.message, 'message', text)
-            .having((e) => e.hostProtocolVersion, 'hostProtocolVersion', 2),
-      ),
-    );
-  });
-
-  test('measures latency from its own Ping', () async {
-    peer.onMessage = (socket, frame) {
-      if (frame.type == MessageType.hello) {
-        socket.sendAck(accepted);
-      } else if (frame.type == MessageType.ping) {
-        socket.add(MessageCodec.encodeFrame(MessageType.pong, frame.payload));
-      }
-    };
-
-    final connection = await HostConnection.connect(
-      peer.uri,
-      hello,
-      pingInterval: fast,
-    );
-    final latencies = await connection.latency.take(2).toList();
-
-    expect(latencies, everyElement(lessThan(const Duration(seconds: 5))));
-    await connection.close();
-  });
-
-  test('answers a host Ping with the same payload', () async {
-    final pong = Completer<Uint8List>();
-    final payload = [9, 8, 7, 6, 5, 4, 3, 2];
-    peer.onMessage = (socket, frame) {
-      if (frame.type == MessageType.hello) {
-        socket.sendAck(accepted);
-        socket.add(MessageCodec.encodeFrame(MessageType.ping, payload));
-      } else if (frame.type == MessageType.pong && !pong.isCompleted) {
-        pong.complete(frame.payload);
-      }
-    };
-
-    final connection = await HostConnection.connect(peer.uri, hello);
-
-    expect(await pong.future, payload);
-    await connection.close();
-  });
-
-  test('says Goodbye on close', () async {
-    final goodbye = Completer<GoodbyeMessage>();
-    peer.onMessage = (socket, frame) {
-      if (frame.type == MessageType.hello) {
-        socket.sendAck(accepted);
-      } else if (frame.type == MessageType.goodbye) {
-        goodbye.complete(MessageCodec.decodeGoodbye(frame.payload));
-      }
-    };
-
-    final connection = await HostConnection.connect(peer.uri, hello);
-    await connection.close();
-
-    expect((await goodbye.future).reason, 'user_disconnect');
-    expect(await connection.closed, SessionEnd.userDisconnected);
-  });
-
-  test('reports when the host closes the connection', () async {
-    peer.onMessage = (socket, frame) {
-      if (frame.type == MessageType.hello) {
-        socket.sendAck(accepted);
-        Timer(fast, socket.close);
-      }
-    };
-
-    final connection = await HostConnection.connect(peer.uri, hello);
-
-    expect(await connection.closed, SessionEnd.hostClosed);
-  });
-
-  test('reports when the host says Goodbye', () async {
-    peer.onMessage = (socket, frame) {
-      if (frame.type == MessageType.hello) {
-        socket.sendAck(accepted);
-        socket.add(
-          MessageCodec.encodeFrame(
-            MessageType.goodbye,
-            MessageCodec.encodeGoodbye(
-              const GoodbyeMessage(reason: 'host_disconnect'),
-            ),
+    test('reports the host message on version mismatch', () async {
+      const text = 'Host uses protocol v3, client uses v2. Update SpaceLink.';
+      peer.onMessage = (socket, frame) {
+        socket.sendAck(
+          const HelloAckMessage(
+            accepted: false,
+            protocolVersion: 3,
+            hostId: hostId,
+            hostName: 'Test Host',
+            reason: RejectReasons.versionMismatch,
+            message: text,
           ),
         );
-      }
-    };
+        socket.close();
+      };
 
-    final connection = await HostConnection.connect(peer.uri, hello);
-
-    expect(await connection.closed, SessionEnd.hostEnded);
-  });
-
-  test('fails as "not SpaceLink" when the peer answers with something else', () async {
-    peer.onMessage = (socket, frame) =>
-        socket.add(MessageCodec.encodeFrame(MessageType.ping, List.filled(8, 0)));
-
-    await expectLater(
-      HostConnection.connect(peer.uri, hello),
-      throwsA(
-        isA<ConnectionFailedException>().having(
-          (e) => e.kind,
-          'kind',
-          ConnectionFailure.notSpaceLink,
+      await expectLater(
+        connect(),
+        throwsA(
+          isA<ConnectionRejectedException>()
+              .having((e) => e.reason, 'reason', RejectReasons.versionMismatch)
+              .having((e) => e.message, 'message', text)
+              .having((e) => e.hostProtocolVersion, 'hostProtocolVersion', 3),
         ),
-      ),
-    );
+      );
+    });
+
+    test('measures latency from its own Ping', () async {
+      acceptEveryone(
+        then: (socket, frame) {
+          if (frame.type == MessageType.ping) {
+            socket.add(MessageCodec.encodeFrame(MessageType.pong, frame.payload));
+          }
+        },
+      );
+
+      final connection = await connect(pingInterval: fast);
+      final latencies = await connection.latency.take(2).toList();
+
+      expect(latencies, everyElement(lessThan(const Duration(seconds: 5))));
+      await connection.close();
+    });
+
+    test('answers a host Ping with the same payload', () async {
+      final pong = Completer<Uint8List>();
+      final payload = [9, 8, 7, 6, 5, 4, 3, 2];
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(ok);
+            socket.add(MessageCodec.encodeFrame(MessageType.ping, payload));
+          case MessageType.pong when !pong.isCompleted:
+            pong.complete(frame.payload);
+          default:
+            break;
+        }
+      };
+
+      final connection = await connect();
+
+      expect(await pong.future, payload);
+      await connection.close();
+    });
+
+    test('says Goodbye on close', () async {
+      final goodbye = Completer<GoodbyeMessage>();
+      acceptEveryone(
+        then: (socket, frame) {
+          if (frame.type == MessageType.goodbye) {
+            goodbye.complete(MessageCodec.decodeGoodbye(frame.payload));
+          }
+        },
+      );
+
+      final connection = await connect();
+      await connection.close();
+
+      expect((await goodbye.future).reason, 'user_disconnect');
+      expect(await connection.closed, SessionEnd.userDisconnected);
+    });
+
+    test('reports when the host closes the connection', () async {
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(ok);
+            Timer(fast, socket.close);
+          default:
+            break;
+        }
+      };
+
+      final connection = await connect();
+
+      expect(await connection.closed, SessionEnd.hostClosed);
+    });
+
+    test('reports when the host says Goodbye', () async {
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(ok);
+            socket.add(
+              MessageCodec.encodeFrame(
+                MessageType.goodbye,
+                MessageCodec.encodeGoodbye(const GoodbyeMessage(reason: 'host_disconnect')),
+              ),
+            );
+          default:
+            break;
+        }
+      };
+
+      final connection = await connect();
+
+      expect(await connection.closed, SessionEnd.hostEnded);
+    });
+
+    test('ignores unknown message types', () async {
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(ok);
+            socket.add(Uint8List.fromList([200, 1, 2, 3]));
+          case MessageType.ping:
+            socket.add(MessageCodec.encodeFrame(MessageType.pong, frame.payload));
+          default:
+            break;
+        }
+      };
+
+      final connection = await connect();
+
+      await connection.latency.first;
+      await connection.close();
+    });
+
+    test('fails as "not SpaceLink" when the peer answers with something else', () async {
+      peer.onMessage = (socket, frame) => socket.add(MessageCodec.encodeFrame(MessageType.ping, List.filled(8, 0)));
+
+      await expectLater(
+        connect(),
+        throwsA(isA<ConnectionFailedException>().having((e) => e.kind, 'kind', ConnectionFailure.notSpaceLink)),
+      );
+    });
+
+    test('fails with a clear message when the host never answers', () async {
+      peer.onMessage = (_, _) {};
+
+      await expectLater(
+        connect(handshakeTimeout: fast),
+        throwsA(
+          isA<ConnectionFailedException>()
+              .having((e) => e.kind, 'kind', ConnectionFailure.timeout)
+              .having((e) => e.message, 'message', contains('127.0.0.1')),
+        ),
+      );
+    });
+
+    test('fails with a clear message when nothing is listening', () async {
+      final uri = peer.uri;
+      await peer.stop();
+
+      await expectLater(
+        HostConnection.connect(uri, hello, credentials: credentials, onPairing: (_) {}),
+        throwsA(
+          isA<ConnectionFailedException>()
+              .having((e) => e.kind, 'kind', ConnectionFailure.unreachable)
+              .having((e) => e.message, 'message', contains('127.0.0.1')),
+        ),
+      );
+    });
   });
 
-  test('ignores unknown message types', () async {
-    peer.onMessage = (socket, frame) {
-      if (frame.type == MessageType.hello) {
-        socket.sendAck(accepted);
-        socket.add(Uint8List.fromList([200, 1, 2, 3]));
-      } else if (frame.type == MessageType.ping) {
-        socket.add(MessageCodec.encodeFrame(MessageType.pong, frame.payload));
-      }
-    };
+  group('authentication and pairing', () {
+    test('sends the stored token for this host', () async {
+      await credentials.saveToken(hostId, 'stored-token');
+      acceptEveryone();
 
-    final connection = await HostConnection.connect(peer.uri, hello);
+      final connection = await connect();
 
-    await connection.latency.first;
-    await connection.close();
-  });
+      expect(peer.receivedAuth!.token, 'stored-token');
+      await connection.close();
+    });
 
-  test('fails with a clear message when the host never answers', () async {
-    peer.onMessage = (_, _) {};
+    test('sends an empty token when not paired with this host', () async {
+      await credentials.saveToken('another-host', 'other-token');
+      acceptEveryone();
 
-    await expectLater(
-      HostConnection.connect(peer.uri, hello, handshakeTimeout: fast),
-      throwsA(
-        isA<ConnectionFailedException>()
-            .having((e) => e.kind, 'kind', ConnectionFailure.timeout)
-            .having((e) => e.message, 'message', contains('127.0.0.1')),
-      ),
-    );
-  });
+      final connection = await connect();
 
-  test('fails with a clear message when nothing is listening', () async {
-    final uri = peer.uri;
-    await peer.stop();
+      expect(peer.receivedAuth!.token, '');
+      await connection.close();
+    });
 
-    await expectLater(
-      HostConnection.connect(uri, hello),
-      throwsA(
-        isA<ConnectionFailedException>()
-            .having((e) => e.kind, 'kind', ConnectionFailure.unreachable)
-            .having((e) => e.message, 'message', contains('127.0.0.1')),
-      ),
-    );
+    test('pairs with a PIN: wrong one counts down, right one stores the token', () async {
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(pairingRequired);
+          case MessageType.pairPin:
+            final pin = MessageCodec.decodePairPin(frame.payload).pin;
+            socket.sendAuthResult(
+              pin == '424242'
+                  ? const AuthResultMessage(status: AuthStatus.ok, token: 'new-token', attemptsLeft: 0, reason: '')
+                  : const AuthResultMessage(status: AuthStatus.wrongPin, token: '', attemptsLeft: 4, reason: ''),
+            );
+          default:
+            break;
+        }
+      };
+      final answers = <int?>[];
+
+      final connection = await connect(
+        onPairing: (prompt) async {
+          expect(prompt.hostName, 'Test Host');
+          expect(prompt.attemptsLeft, 5);
+          answers.add(await prompt.submitPin('000000'));
+          answers.add(await prompt.submitPin('424242'));
+        },
+      );
+
+      expect(answers, [4, null]);
+      expect(credentials.tokenFor(hostId), 'new-token');
+      await connection.close();
+    });
+
+    test('pairs when the host user approves, without a PIN', () async {
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(pairingRequired);
+            Timer(
+              fast,
+              () => socket.sendAuthResult(
+                const AuthResultMessage(status: AuthStatus.ok, token: 'approved-token', attemptsLeft: 0, reason: ''),
+              ),
+            );
+          default:
+            break;
+        }
+      };
+      var prompted = false;
+
+      final connection = await connect(onPairing: (_) => prompted = true);
+
+      expect(prompted, isTrue);
+      expect(credentials.tokenFor(hostId), 'approved-token');
+      await connection.close();
+    });
+
+    test('reports the reason when pairing is turned down', () async {
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(pairingRequired);
+          case MessageType.pairPin:
+            socket.sendAuthResult(
+              const AuthResultMessage(
+                status: AuthStatus.rejected,
+                token: '',
+                attemptsLeft: 0,
+                reason: PairingRejectReasons.tooManyAttempts,
+              ),
+            );
+            socket.close();
+          default:
+            break;
+        }
+      };
+      int? answer = -1;
+
+      await expectLater(
+        connect(onPairing: (prompt) async => answer = await prompt.submitPin('000000')),
+        throwsA(
+          isA<ConnectionRejectedException>().having((e) => e.reason, 'reason', PairingRejectReasons.tooManyAttempts),
+        ),
+      );
+      await pumpEventQueue();
+      expect(answer, isNull);
+      expect(credentials.tokenFor(hostId), isNull);
+    });
+
+    test('drops a token the host no longer accepts, and can be cancelled', () async {
+      await credentials.saveToken(hostId, 'forgotten-token');
+      final goodbye = Completer<void>();
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(pairingRequired);
+          case MessageType.goodbye:
+            goodbye.complete();
+          default:
+            break;
+        }
+      };
+
+      await expectLater(
+        connect(onPairing: (prompt) => prompt.cancel()),
+        throwsA(isA<ConnectionFailedException>().having((e) => e.kind, 'kind', ConnectionFailure.cancelled)),
+      );
+      expect(credentials.tokenFor(hostId), isNull);
+      await goodbye.future.timeout(const Duration(seconds: 5));
+    });
   });
 
   group('parseHostAddress', () {
     test('accepts host, host:port, IPv6 and ws:// forms', () {
-      expect(
-        parseHostAddress(' 192.168.1.20 ').toString(),
-        'ws://192.168.1.20:47800/',
-      );
-      expect(
-        parseHostAddress('desktop.local:5000').toString(),
-        'ws://desktop.local:5000/',
-      );
+      expect(parseHostAddress(' 192.168.1.20 ').toString(), 'ws://192.168.1.20:47800/');
+      expect(parseHostAddress('desktop.local:5000').toString(), 'ws://desktop.local:5000/');
       expect(parseHostAddress('[fe80::1]:5000').toString(), 'ws://[fe80::1]:5000/');
       expect(parseHostAddress('ws://10.0.0.2').toString(), 'ws://10.0.0.2:47800/');
     });
@@ -241,15 +419,20 @@ void main() {
       expect(parseHostAddress('http://10.0.0.2'), isNull);
     });
   });
+
+  test('client ids are 32 random hex digits', () {
+    final first = newClientId();
+    expect(first, matches(RegExp(r'^[0-9a-f]{32}$')));
+    expect(newClientId(), isNot(first));
+  });
 }
 
 extension on WebSocket {
-  void sendAck(HelloAckMessage ack) => add(
-    MessageCodec.encodeFrame(
-      MessageType.helloAck,
-      MessageCodec.encodeHelloAck(ack),
-    ),
-  );
+  void sendAck(HelloAckMessage ack) =>
+      add(MessageCodec.encodeFrame(MessageType.helloAck, MessageCodec.encodeHelloAck(ack)));
+
+  void sendAuthResult(AuthResultMessage result) =>
+      add(MessageCodec.encodeFrame(MessageType.authResult, MessageCodec.encodeAuthResult(result)));
 }
 
 /// Scripted WebSocket server on a loopback port.
@@ -260,6 +443,7 @@ class _Peer {
   final _sockets = <WebSocket>[];
   void Function(WebSocket socket, Frame frame) onMessage = (_, _) {};
   HelloMessage? receivedHello;
+  AuthMessage? receivedAuth;
 
   Uri get uri => Uri.parse('ws://127.0.0.1:${_server.port}/');
 
@@ -269,10 +453,7 @@ class _Peer {
       final socket = await WebSocketTransformer.upgrade(request);
       peer._sockets.add(socket);
       socket.listen(
-        (message) => peer.onMessage(
-          socket,
-          MessageCodec.decodeFrame(Uint8List.fromList(message as List<int>)),
-        ),
+        (message) => peer.onMessage(socket, MessageCodec.decodeFrame(Uint8List.fromList(message as List<int>))),
       );
     });
     return peer;

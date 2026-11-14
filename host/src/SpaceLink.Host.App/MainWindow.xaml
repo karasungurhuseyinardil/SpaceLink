@@ -97,10 +97,16 @@
                         </Grid>
                     </RadioButton>
                     <RadioButton x:Name="NavConnections" Style="{StaticResource NavItem}" GroupName="Nav" Tag="connections" Checked="OnNavChecked">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE71B;" Margin="0,0,14,0" />
-                            <TextBlock Text="{DynamicResource S.Nav.Connections}" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                        </StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE71B;" Margin="0,0,14,0" />
+                                <TextBlock Text="{DynamicResource S.Nav.Connections}" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            </StackPanel>
+                            <!-- Clients waiting to pair -->
+                            <ContentControl Style="{StaticResource Badge}" Foreground="{StaticResource Warning}" HorizontalAlignment="Right"
+                                            Content="{Binding PendingCountText}"
+                                            Visibility="{Binding HasPending, Converter={StaticResource Visible}}" />
+                        </Grid>
                     </RadioButton>
                     <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" GroupName="Nav" Tag="settings" Checked="OnNavChecked">
                         <StackPanel Orientation="Horizontal">

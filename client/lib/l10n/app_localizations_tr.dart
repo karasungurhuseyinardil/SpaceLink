@@ -272,7 +272,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pairingSoonBody =>
-      'QR kod veya PIN ile eşleştirme henüz kullanılamıyor. Şimdilik adres girerek bağlanın.';
+      'QR kod ile eşleştirme henüz kullanılamıyor. Listeden veya adresle yeni bir bilgisayara bağlandığınızda, o bilgisayarda görünen PIN istenir.';
 
   @override
   String get pairingAlign =>
@@ -377,4 +377,33 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsUsb => 'USB Doğrudan Bağlantı Rehberi';
+
+  @override
+  String pinScreenSubtitle(String host) {
+    return '$host üzerindeki SpaceLink Host\'ta görünen 6 haneli kodu girin.';
+  }
+
+  @override
+  String pinWrong(int count) {
+    return 'Kod yanlış. Kalan deneme: $count.';
+  }
+
+  @override
+  String get pinOrApprove =>
+      'Veya bu cihazı bilgisayarda, SpaceLink Host > Bağlantılar sayfasından onaylayın.';
+
+  @override
+  String get pairHostRejectedBody => 'Bilgisayar bu cihazı reddetti.';
+
+  @override
+  String get pairTooManyBody =>
+      'Çok fazla yanlış kod girildi. Bilgisayarda eşleştirme bir dakikalığına kapandı; sonra tekrar deneyin.';
+
+  @override
+  String get pairTimeoutBody =>
+      'Eşleştirme süresi doldu. Tekrar deneyin ve kodu iki dakika içinde girin.';
+
+  @override
+  String get pairCooldownBody =>
+      'Çok fazla yanlış kod nedeniyle bilgisayarda eşleştirme geçici olarak kapalı. Bir dakika sonra tekrar deneyin.';
 }

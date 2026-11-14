@@ -294,5 +294,14 @@
       }
     }
   },
-  "settingsClear": "Clear"
+  "settingsClear": "Clear",
+  "touchModeTitle": "Touch",
+  "touchModeHelp": "Direct: your finger touches the computer screen where you tap. Trackpad: move the mouse pointer like on a laptop touchpad; tap to click, two-finger tap for right click, two fingers to scroll, tap then drag to drag.",
+  "touchModeDirect": "Direct touch",
+  "touchModeTrackpad": "Trackpad",
+  "keyboard": "Keyboard",
+  "keyboardShowDevice": "Show this device's keyboard",
+  "keyDelete": "Del",
+  "viewOnly": "View only",
+  "viewOnlyHelp": "The computer has not allowed this device to control it. Turn on Control for this device in SpaceLink Host > Devices."
 }

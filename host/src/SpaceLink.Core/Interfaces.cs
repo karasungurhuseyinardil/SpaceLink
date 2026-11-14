@@ -37,6 +37,12 @@ public interface IScreenStream : IAsyncDisposable
 
     /// <summary>Makes the next frame a key frame, re-encoding the last picture if the screen is static.</summary>
     void RequestKeyFrame();
+
+    /// <summary>
+    /// Raised (on the capture thread) when the mouse pointer moved, appeared,
+    /// disappeared, or changed its image. The shape is null when unchanged.
+    /// </summary>
+    event Action<CursorPosition, CursorShape?>? CursorChanged;
 }
 
 /// <summary>One connected client. Carries framed protocol messages in both directions.</summary>

@@ -21,6 +21,8 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
     private IScreenStream? _stream;
     private CancellationTokenSource? _pumpStop;
     private Task? _pump;
+    private CursorState _cursor = CursorState.None;
+    private TaskCompletionSource _cursorSignal = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Format of the running stream; null when none is running.</summary>
     public VideoStreamFormat? Format => _stream?.Format;
@@ -36,6 +38,33 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
 
     /// <summary>Display to stream; null for the primary display.</summary>
     public string? DisplayId => _displayId;
+
+    /// <summary>The display being streamed; null when none is.</summary>
+    public DisplayInfo? StreamedDisplay { get; private set; }
+
+    /// <summary>Latest pointer image and position of the running stream, with change counters.</summary>
+    public CursorState Cursor
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _cursor;
+            }
+        }
+    }
+
+    /// <summary>Completes on the next pointer change. Take it before reading <see cref="Cursor"/> to miss nothing.</summary>
+    public Task CursorChanged
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _cursorSignal.Task;
+            }
+        }
+    }
 
     /// <summary>The displays this host can stream.</summary>
     public IReadOnlyList<DisplayInfo> GetDisplays() => source.GetDisplays();
@@ -60,7 +89,7 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
             }
 
             IScreenStream replacement;
-            string name;
+            DisplayInfo name;
             try
             {
                 (replacement, name) = await Task.Run(() => OpenStream(newSettings, newDisplayId)).ConfigureAwait(false);
@@ -145,14 +174,14 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
     }
 
     /// <summary>Opens the chosen display, or the primary one when it is gone.</summary>
-    private (IScreenStream Stream, string DisplayName) OpenStream(StreamSettings streamSettings, string? id)
+    private (IScreenStream Stream, DisplayInfo Display) OpenStream(StreamSettings streamSettings, string? id)
     {
         var displays = source.GetDisplays();
         var display = displays.FirstOrDefault(d => d.Id == id)
             ?? displays.FirstOrDefault(d => d.IsPrimary)
             ?? displays.FirstOrDefault()
             ?? throw new InvalidOperationException("No display is attached to the desktop.");
-        return (source.Open(display, streamSettings), display.Name);
+        return (source.Open(display, streamSettings), display);
     }
 
     private void RequestKeyFrame() => _stream?.RequestKeyFrame();
@@ -248,6 +277,7 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
         {
             (stream, stop, pump) = (_stream, _pumpStop, _pump);
             (_stream, _pumpStop, _pump) = (null, null, null);
+            StreamedDisplay = null;
         }
 
         if (stream is null)
@@ -255,6 +285,7 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
             return false;
         }
 
+        stream.CursorChanged -= OnCursorChanged;
         await stop!.CancelAsync().ConfigureAwait(false);
         await pump!.ConfigureAwait(false);
         await stream.DisposeAsync().ConfigureAwait(false);
@@ -263,7 +294,7 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
     }
 
     /// <summary>Makes <paramref name="stream"/> the running capture. Call holding the async gate.</summary>
-    private void StartStream(IScreenStream stream, string displayName, bool reformat)
+    private void StartStream(IScreenStream stream, DisplayInfo display, bool reformat)
     {
         var stop = new CancellationTokenSource();
         lock (_gate)
@@ -271,7 +302,12 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
             _stream = stream;
             _pumpStop = stop;
             _pump = Task.Run(() => PumpAsync(stream, stop.Token), CancellationToken.None);
-            DisplayName = displayName;
+            DisplayName = display.Name;
+            StreamedDisplay = display;
+
+            // The new capture reports its pointer from scratch.
+            _cursor = new CursorState(null, _cursor.ShapeVersion + 1, new CursorPosition(0, 0, false), _cursor.PositionVersion + 1);
+            SignalCursor();
             if (reformat)
             {
                 foreach (var subscriber in _subscribers)
@@ -281,7 +317,29 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
             }
         }
 
+        stream.CursorChanged += OnCursorChanged;
+
         // A new encoder starts with a key frame; no request needed.
+    }
+
+    private void OnCursorChanged(CursorPosition position, CursorShape? shape)
+    {
+        lock (_gate)
+        {
+            var c = _cursor;
+            _cursor = shape is null
+                ? c with { Position = position, PositionVersion = c.PositionVersion + 1 }
+                : new CursorState(shape, c.ShapeVersion + 1, position, c.PositionVersion + 1);
+            SignalCursor();
+        }
+    }
+
+    /// <summary>Call holding the lock.</summary>
+    private void SignalCursor()
+    {
+        var signal = _cursorSignal;
+        _cursorSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        signal.TrySetResult();
     }
 
     private void FailSubscribers(Exception error)
@@ -296,6 +354,12 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
         {
             target.Complete(error);
         }
+    }
+
+    /// <summary>Pointer of the running stream. Versions grow on every change.</summary>
+    public sealed record CursorState(CursorShape? Shape, int ShapeVersion, CursorPosition Position, int PositionVersion)
+    {
+        public static CursorState None { get; } = new(null, 0, new CursorPosition(0, 0, false), 0);
     }
 
     /// <summary>One client's view of the stream.</summary>

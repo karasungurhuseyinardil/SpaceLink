@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
+using SpaceLink.Core.Input;
 using SpaceLink.Core.Security;
 using SpaceLink.Core.Session;
 using SpaceLink.Core.Transport;
@@ -488,6 +489,89 @@ public class HostServerTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
+    [Fact]
+    public async Task WithoutAnInjector_TheClientIsToldInputIsOff()
+    {
+        await using var host = await TestHost.StartAsync(video: new StreamHub(new FakeScreenSource(), StreamSettings.Default));
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+
+        var permission = MessageCodec.DecodeInputPermission((await client.ReceiveAsync(MessageType.InputPermission))!.Value.Span);
+        Assert.False(permission.Allowed);
+    }
+
+    [Fact]
+    public async Task AllowedClient_ControlsTheStreamedDisplay()
+    {
+        var injector = new RecordingInjector();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(new FakeScreenSource(), StreamSettings.Default), input: injector);
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+        Assert.True(MessageCodec.DecodeInputPermission((await client.ReceiveAsync(MessageType.InputPermission))!.Value.Span).Allowed);
+
+        await client.SendInputAsync(new(InputKinds.Pointer, InputDevices.Mouse, InputActions.Down, 0, 32768, 0, InputButtons.Left, 0, 0, 0, "", ""));
+
+        await host.WaitForAsync(() => injector.Snapshot().Length == 2);
+        Assert.Equal(["moveTo fake 32768,0", "button 1 down"], injector.Snapshot());
+        Assert.Equal(1, host.Server.GetInputCount(host.Server.Sessions.Single().Id));
+    }
+
+    [Fact]
+    public async Task RevokingInput_TellsTheClient_ReleasesHeldButtons_AndIgnoresFurtherInput()
+    {
+        var injector = new RecordingInjector();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(new FakeScreenSource(), StreamSettings.Default), input: injector);
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.InputPermission);
+        await client.SendInputAsync(new(InputKinds.Button, "", InputActions.Down, 0, 0, 0, InputButtons.Left, 0, 0, 0, "", ""));
+        await host.WaitForAsync(() => injector.Snapshot().Length == 1);
+
+        Assert.True(host.Server.Trust.SetAllowInput(TestClient.DefaultClientId, false));
+
+        Assert.False(MessageCodec.DecodeInputPermission((await client.ReceiveAsync(MessageType.InputPermission))!.Value.Span).Allowed);
+        Assert.Equal(["button 1 down", "button 1 up"], injector.Snapshot());
+        await client.SendInputAsync(new(InputKinds.Text, "", "", 0, 0, 0, 0, 0, 0, 0, "", "x"));
+        await client.SendAsync(MessageType.Ping, new byte[8]);
+        await client.ReceiveAsync(MessageType.Pong);
+        Assert.Equal(2, injector.Snapshot().Length);
+    }
+
+    [Fact]
+    public async Task Disconnecting_ReleasesHeldKeys()
+    {
+        var injector = new RecordingInjector();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(new FakeScreenSource(), StreamSettings.Default), input: injector);
+        var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.InputPermission);
+        await client.SendInputAsync(new(InputKinds.Key, "", InputActions.Down, 0, 0, 0, 0, 0, 0, 0, "ControlLeft", ""));
+        await host.WaitForAsync(() => injector.Snapshot().Length == 1);
+
+        await client.DisposeAsync();
+
+        await host.WaitForAsync(() => injector.Snapshot().Length == 2);
+        Assert.Equal("key ControlLeft up", injector.Snapshot()[1]);
+    }
+
+    [Fact]
+    public async Task PointerShapeAndPosition_ReachTheClient()
+    {
+        var source = new FakeScreenSource();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(source, StreamSettings.Default));
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.DisplayConfig);
+
+        source.Opened.Last().MoveCursor(100, 200, new CursorShape(1, 1, 0, 0, 1920, new byte[] { 1, 2, 3, 255 }));
+
+        var shape = MessageCodec.DecodeCursorShape((await client.ReceiveAsync(MessageType.CursorShape))!.Value);
+        Assert.Equal((1, 1, 1920), (shape.Width, shape.Height, shape.DisplayWidth));
+        CursorPositionMessage position;
+        do
+        {
+            position = MessageCodec.DecodeCursorPosition((await client.ReceiveAsync(MessageType.CursorPosition))!.Value.Span);
+        }
+        while (!position.Visible);
+
+        Assert.Equal(new CursorPositionMessage(100, 200, true), position);
+    }
+
     private sealed class TestHost : IAsyncDisposable
     {
         private readonly List<HostActivity> _log = [];
@@ -511,12 +595,13 @@ public class HostServerTests
         public static async Task<TestHost> StartAsync(
             Func<HostServerOptions, HostServerOptions>? configure = null,
             IDiscoveryService? discovery = null,
-            StreamHub? video = null)
+            StreamHub? video = null,
+            IInputInjector? input = null)
         {
             var directory = Path.Combine(Path.GetTempPath(), "spacelink-tests", Guid.NewGuid().ToString("N"));
             var trust = new JsonFileTrustStore(Path.Combine(directory, "trust.json"));
             var options = new HostServerOptions("Test Host") { Port = 0, PingInterval = TimeSpan.FromMilliseconds(50) };
-            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, trust, configure?.Invoke(options) ?? options, video), directory);
+            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, trust, configure?.Invoke(options) ?? options, video, input), directory);
             await host.Server.StartAsync(CancellationToken.None);
             return host;
         }
@@ -628,6 +713,9 @@ public class HostServerTests
             await SendAsync(MessageType.Auth, MessageCodec.EncodeAuth(new AuthMessage(token)));
             return await ReceiveAuthResultAsync();
         }
+
+        public Task SendInputAsync(InputEventMessage message) =>
+            SendAsync(MessageType.InputEvent, MessageCodec.EncodeInputEvent(message));
 
         public Task SendPinAsync(string pin) =>
             SendAsync(MessageType.PairPin, MessageCodec.EncodePairPin(new PairPinMessage(pin)));

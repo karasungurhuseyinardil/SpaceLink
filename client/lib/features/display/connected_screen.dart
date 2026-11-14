@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/sl_theme.dart';
 import '../../ui/sl_widgets.dart';
 import '../connection/connection_controller.dart';
+import '../input/input_layer.dart';
 import '../performance/performance_screen.dart';
 
 /// The connected state: status HUD, the host's screen, and the control dock.
@@ -29,6 +30,7 @@ enum _Orientation { auto, landscape, portrait }
 
 class _ConnectedScreenState extends State<ConnectedScreen> {
   _Orientation _orientation = _Orientation.auto;
+  bool _keyboard = false;
 
   static bool get _canRotate =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
@@ -59,6 +61,7 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
     final l = AppLocalizations.of(context);
     final controller = widget.controller;
     final latency = controller.latency;
+    final compact = MediaQuery.sizeOf(context).width < _DockItem.compactBelow;
 
     return Scaffold(
       backgroundColor: SlColors.lowest,
@@ -109,14 +112,13 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
               // Viewport.
               Expanded(
                 child: controller.textureId != null && controller.video != null
-                    ? _Picture(
-                        textureId: controller.textureId!,
-                        width: controller.video!.width,
-                        height: controller.video!.height,
-                        fit: widget.settings.pictureFit,
-                      )
+                    ? RemotePicture(controller: controller, settings: widget.settings)
                     : _Waiting(controller: controller),
               ),
+              if (_keyboard && controller.inputAllowed) ...[
+                const SizedBox(height: SlSpace.sm),
+                SoftKeyboardBar(key: const Key('soft-keyboard'), send: controller.sendInput),
+              ],
               const SizedBox(height: SlSpace.md),
 
               // Control dock.
@@ -134,6 +136,38 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
+                            if (controller.inputAllowed) ...[
+                              _DockItem(
+                                key: const Key('dock-touch-mode'),
+                                icon: widget.settings.touchMode == TouchMode.direct
+                                    ? Icons.touch_app_outlined
+                                    : Icons.mouse_outlined,
+                                label: widget.settings.touchMode == TouchMode.direct
+                                    ? l.touchModeDirect
+                                    : l.touchModeTrackpad,
+                                selected: false,
+                                onTap: () => widget.settings.setTouchMode(
+                                  widget.settings.touchMode == TouchMode.direct ? TouchMode.trackpad : TouchMode.direct,
+                                ),
+                              ),
+                              _DockItem(
+                                key: const Key('dock-keyboard'),
+                                icon: Icons.keyboard_outlined,
+                                label: l.keyboard,
+                                selected: _keyboard,
+                                onTap: () => setState(() => _keyboard = !_keyboard),
+                              ),
+                            ] else
+                              Padding(
+                                key: const Key('view-only'),
+                                padding: const EdgeInsets.symmetric(horizontal: SlSpace.sm),
+                                child: Tooltip(
+                                  message: '${l.viewOnly}. ${l.viewOnlyHelp}',
+                                  child: MediaQuery.sizeOf(context).width < _DockItem.compactBelow
+                                      ? const Icon(Icons.visibility_outlined, size: 20, color: SlColors.outline)
+                                      : SlBadge(l.viewOnly, color: SlColors.outline, icon: Icons.visibility_outlined),
+                                ),
+                              ),
                             if (_canRotate)
                               _DockItem(
                                 key: const Key('dock-rotate'),
@@ -175,16 +209,20 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
                       ),
                     ),
                     const SizedBox(width: SlSpace.sm),
-                    OutlinedButton.icon(
-                      key: const Key('disconnect'),
-                      onPressed: controller.disconnect,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: SlColors.error,
-                        backgroundColor: SlColors.errorContainer.withValues(alpha: 0.25),
-                        side: BorderSide(color: SlColors.error.withValues(alpha: 0.4)),
+                    Tooltip(
+                      message: l.disconnect,
+                      child: OutlinedButton.icon(
+                        key: const Key('disconnect'),
+                        onPressed: controller.disconnect,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SlColors.error,
+                          backgroundColor: SlColors.errorContainer.withValues(alpha: 0.25),
+                          side: BorderSide(color: SlColors.error.withValues(alpha: 0.4)),
+                          padding: compact ? const EdgeInsets.symmetric(horizontal: SlSpace.md) : null,
+                        ),
+                        icon: const Icon(Icons.power_settings_new, size: 18),
+                        label: compact ? const SizedBox.shrink() : Text(l.disconnect),
                       ),
-                      icon: const Icon(Icons.power_settings_new, size: 18),
-                      label: Text(l.disconnect),
                     ),
                   ],
                 ),
@@ -290,6 +328,27 @@ class PictureOptions extends StatelessWidget {
           ),
           const SizedBox(height: SlSpace.sm),
           const Divider(),
+          SlSettingRow(title: l.touchModeTitle, description: l.touchModeHelp),
+          SegmentedButton<TouchMode>(
+            key: const Key('touch-mode'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: TouchMode.direct,
+                label: Text(l.touchModeDirect),
+                icon: const Icon(Icons.touch_app_outlined),
+              ),
+              ButtonSegment(
+                value: TouchMode.trackpad,
+                label: Text(l.touchModeTrackpad),
+                icon: const Icon(Icons.mouse_outlined),
+              ),
+            ],
+            selected: {settings.touchMode},
+            onSelectionChanged: (selection) => settings.setTouchMode(selection.first),
+          ),
+          const SizedBox(height: SlSpace.sm),
+          const Divider(),
           SlSettingRow(
             title: l.settingsWakelock,
             description: l.settingsWakelockHelp,
@@ -303,36 +362,6 @@ class PictureOptions extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The decoded host screen: letterboxed ([PictureFit.contain]) or filling
-/// the viewport with the edges cropped ([PictureFit.cover]).
-class _Picture extends StatelessWidget {
-  const _Picture({required this.textureId, required this.width, required this.height, required this.fit});
-
-  final int textureId;
-  final int width;
-  final int height;
-  final PictureFit fit;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: SlRadius.card,
-    child: ColoredBox(
-      color: Colors.black,
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: fit == PictureFit.cover ? BoxFit.cover : BoxFit.contain,
-          clipBehavior: Clip.hardEdge,
-          child: SizedBox(
-            width: width.toDouble(),
-            height: height.toDouble(),
-            child: Texture(key: const Key('hud-picture'), textureId: textureId, filterQuality: FilterQuality.medium),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _Stat extends StatelessWidget {
@@ -362,11 +391,12 @@ class _Stat extends StatelessWidget {
 }
 
 class _DockItem extends StatelessWidget {
-  const _DockItem({super.key, required this.icon, required this.label, required this.onTap});
+  const _DockItem({super.key, required this.icon, required this.label, required this.onTap, this.selected = false});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool selected;
 
   /// Below this width the dock shows icons only, with the label as tooltip.
   static const compactBelow = 600.0;
@@ -384,10 +414,13 @@ class _DockItem extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 20, color: SlColors.onSurfaceVariant),
+              Icon(icon, size: 20, color: selected ? SlColors.primary : SlColors.onSurfaceVariant),
               if (!compact) ...[
                 const SizedBox(width: SlSpace.xs),
-                Text(label, style: SlText.labelMd.copyWith(color: SlColors.onSurfaceVariant)),
+                Text(
+                  label,
+                  style: SlText.labelMd.copyWith(color: selected ? SlColors.primary : SlColors.onSurfaceVariant),
+                ),
               ],
             ],
           ),

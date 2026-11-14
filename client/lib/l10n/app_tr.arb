@@ -169,5 +169,14 @@
   "settingsConnection": "Bağlantı",
   "settingsClearHistory": "Bağlantı geçmişi",
   "settingsClearHistoryHelp": "Bu cihazda kayıtlı {count} bilgisayar.",
-  "settingsClear": "Temizle"
+  "settingsClear": "Temizle",
+  "touchModeTitle": "Dokunma",
+  "touchModeHelp": "Doğrudan: parmağınız bilgisayar ekranına dokunduğunuz yerden dokunur. Trackpad: fare imlecini dizüstü touchpad'i gibi hareket ettirin; dokunma tıklar, iki parmakla dokunma sağ tıklar, iki parmak kaydırır, dokunup sürükleme sürükler.",
+  "touchModeDirect": "Doğrudan dokunma",
+  "touchModeTrackpad": "Trackpad",
+  "keyboard": "Klavye",
+  "keyboardShowDevice": "Bu cihazın klavyesini göster",
+  "keyDelete": "Sil",
+  "viewOnly": "Yalnızca izleme",
+  "viewOnlyHelp": "Bilgisayar bu cihazın kontrol etmesine izin vermedi. SpaceLink Host > Cihazlar bölümünde bu cihaz için Kontrol'ü açın."
 }

@@ -118,6 +118,72 @@ public static class MessageCodec
             payload[VideoFrameHeaderSize..]);
     }
 
+    public static byte[] EncodeInputEvent(InputEventMessage message) => EncodeJson(message);
+
+    public static InputEventMessage DecodeInputEvent(ReadOnlySpan<byte> payload) => DecodeJson<InputEventMessage>(payload, "InputEvent");
+
+    public static byte[] EncodeInputPermission(InputPermissionMessage message) => EncodeJson(message);
+
+    public static InputPermissionMessage DecodeInputPermission(ReadOnlySpan<byte> payload) => DecodeJson<InputPermissionMessage>(payload, "InputPermission");
+
+    public static byte[] EncodeCursorPosition(CursorPositionMessage message) => EncodeJson(message);
+
+    public static CursorPositionMessage DecodeCursorPosition(ReadOnlySpan<byte> payload) => DecodeJson<CursorPositionMessage>(payload, "CursorPosition");
+
+    /// <summary>Size of the CursorShape header before the pixels.</summary>
+    public const int CursorShapeHeaderSize = 10;
+
+    /// <summary>Largest cursor side accepted.</summary>
+    public const int MaxCursorSize = 256;
+
+    public static byte[] EncodeCursorShape(CursorShapeMessage message)
+    {
+        if (message.Width is < 1 or > MaxCursorSize || message.Height is < 1 or > MaxCursorSize)
+        {
+            throw new ProtocolException($"Cursor of {message.Width}x{message.Height} is outside 1..{MaxCursorSize}.");
+        }
+
+        if (message.Rgba.Length != message.Width * message.Height * 4)
+        {
+            throw new ProtocolException("Cursor pixels do not match its size.");
+        }
+
+        var payload = new byte[CursorShapeHeaderSize + message.Rgba.Length];
+        var span = payload.AsSpan();
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(span, (ushort)message.Width);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(span[2..], (ushort)message.Height);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(span[4..], (ushort)message.HotspotX);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(span[6..], (ushort)message.HotspotY);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(span[8..], (ushort)message.DisplayWidth);
+        message.Rgba.Span.CopyTo(span[CursorShapeHeaderSize..]);
+        return payload;
+    }
+
+    public static CursorShapeMessage DecodeCursorShape(ReadOnlyMemory<byte> payload)
+    {
+        if (payload.Length < CursorShapeHeaderSize)
+        {
+            throw new ProtocolException($"CursorShape payload is shorter than its {CursorShapeHeaderSize}-byte header.");
+        }
+
+        var span = payload.Span;
+        int width = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(span);
+        int height = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(span[2..]);
+        if (width is < 1 or > MaxCursorSize || height is < 1 or > MaxCursorSize
+            || payload.Length != CursorShapeHeaderSize + width * height * 4)
+        {
+            throw new ProtocolException($"CursorShape of {width}x{height} does not match its {payload.Length}-byte payload.");
+        }
+
+        return new CursorShapeMessage(
+            width,
+            height,
+            System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(span[4..]),
+            System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(span[6..]),
+            System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(span[8..]),
+            payload[CursorShapeHeaderSize..]);
+    }
+
     public static byte[] EncodeGoodbye(GoodbyeMessage message) => EncodeJson(message);
 
     public static GoodbyeMessage DecodeGoodbye(ReadOnlySpan<byte> payload) => DecodeJson<GoodbyeMessage>(payload, "Goodbye");

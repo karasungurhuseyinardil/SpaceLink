@@ -86,6 +86,8 @@ internal sealed class DxgiScreenStream : IScreenStream
 
     public string EncoderName { get; private set; } = string.Empty;
 
+    public event Action<CursorPosition, CursorShape?>? CursorChanged;
+
     public void RequestKeyFrame() => _keyFrameRequested = true;
 
     public async IAsyncEnumerable<EncodedFrame> ReadFramesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
@@ -133,6 +135,7 @@ internal sealed class DxgiScreenStream : IScreenStream
                 throw new InvalidOperationException($"Display {displayId} is not attached to the desktop.");
             }
 
+            duplicator.CursorChanged = (position, shape) => CursorChanged?.Invoke(position, shape);
             var (width, height) = FitWithin(duplicator.Width, duplicator.Height, settings.MaxWidth, settings.MaxHeight);
             converter = new Nv12Converter(duplicator.Device, duplicator.Context, duplicator.Frame, duplicator.Width, duplicator.Height, width, height);
             encoder = H264Encoder.Create(width, height, settings.FramesPerSecond, settings.BitrateKbps);

@@ -588,4 +588,33 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsClear => 'Temizle';
+
+  @override
+  String get touchModeTitle => 'Dokunma';
+
+  @override
+  String get touchModeHelp =>
+      'Doğrudan: parmağınız bilgisayar ekranına dokunduğunuz yerden dokunur. Trackpad: fare imlecini dizüstü touchpad\'i gibi hareket ettirin; dokunma tıklar, iki parmakla dokunma sağ tıklar, iki parmak kaydırır, dokunup sürükleme sürükler.';
+
+  @override
+  String get touchModeDirect => 'Doğrudan dokunma';
+
+  @override
+  String get touchModeTrackpad => 'Trackpad';
+
+  @override
+  String get keyboard => 'Klavye';
+
+  @override
+  String get keyboardShowDevice => 'Bu cihazın klavyesini göster';
+
+  @override
+  String get keyDelete => 'Sil';
+
+  @override
+  String get viewOnly => 'Yalnızca izleme';
+
+  @override
+  String get viewOnlyHelp =>
+      'Bilgisayar bu cihazın kontrol etmesine izin vermedi. SpaceLink Host > Cihazlar bölümünde bu cihaz için Kontrol\'ü açın.';
 }

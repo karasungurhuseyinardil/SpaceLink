@@ -11,6 +11,15 @@ enum PictureFit {
   cover,
 }
 
+/// How touches on the picture are sent to the host.
+enum TouchMode {
+  /// Touches are touches on the host, where they land on the picture.
+  direct,
+
+  /// The screen works like a laptop touchpad for the host's mouse pointer.
+  trackpad,
+}
+
 /// A host this client connected to.
 class RecentHost {
   const RecentHost({required this.name, required this.address, required this.port, required this.lastConnected});
@@ -63,12 +72,14 @@ class ClientSettings extends ChangeNotifier {
   static const _keepOnKey = 'spacelink.keepScreenOn';
   static const _recentKey = 'spacelink.recentHosts';
   static const _languageKey = 'spacelink.language';
+  static const _touchKey = 'spacelink.touchMode';
   static const maxRecent = 10;
 
   final ClientSettingsStore _store;
 
   PictureFit pictureFit = PictureFit.contain;
   bool keepScreenOn = true;
+  TouchMode touchMode = TouchMode.direct;
   List<RecentHost> recentHosts = const [];
 
   /// Interface language code, or null to follow the system.
@@ -77,6 +88,7 @@ class ClientSettings extends ChangeNotifier {
   Future<void> load() async {
     pictureFit = PictureFit.values.asNameMap()[await _store.read(_fitKey)] ?? PictureFit.contain;
     keepScreenOn = (await _store.read(_keepOnKey)) != 'false';
+    touchMode = TouchMode.values.asNameMap()[await _store.read(_touchKey)] ?? TouchMode.direct;
     final language = await _store.read(_languageKey);
     languageCode = language == null || language.isEmpty ? null : language;
     final stored = await _store.read(_recentKey);
@@ -102,6 +114,12 @@ class ClientSettings extends ChangeNotifier {
     keepScreenOn = value;
     notifyListeners();
     await _store.write(_keepOnKey, value.toString());
+  }
+
+  Future<void> setTouchMode(TouchMode value) async {
+    touchMode = value;
+    notifyListeners();
+    await _store.write(_touchKey, value.name);
   }
 
   Future<void> setLanguage(String? code) async {

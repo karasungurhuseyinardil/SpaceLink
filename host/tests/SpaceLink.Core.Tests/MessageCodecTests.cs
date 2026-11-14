@@ -43,7 +43,18 @@ public class MessageCodecTests
         ["auth_result_rejected"] = new(AuthStatus.Rejected, "", 0, PairingRejectReasons.TooManyAttempts),
     };
 
+    private static readonly Dictionary<string, InputEventMessage> Inputs = new()
+    {
+        ["input_pointer_touch_down"] = new(InputKinds.Pointer, InputDevices.Touch, InputActions.Down, 1, 32768, 16384, 0, 512, 0, 0, "", ""),
+        ["input_pointer_mouse_move"] = new(InputKinds.Pointer, InputDevices.Mouse, InputActions.Move, 0, 65535, 0, InputButtons.Left, 0, 0, 0, "", ""),
+        ["input_wheel"] = new(InputKinds.Wheel, "", "", 0, 0, 0, 0, 0, 0, -120, "", ""),
+        ["input_key"] = new(InputKinds.Key, "", InputActions.Down, 0, 0, 0, 0, 0, 0, 0, "KeyA", ""),
+        ["input_text_unicode"] = new(InputKinds.Text, "", "", 0, 0, 0, 0, 0, 0, 0, "", "ğ✓🚀"),
+    };
+
     private static readonly byte[] PingPayload = [1, 0, 0, 0, 0, 0, 0, 0];
+
+    public static TheoryData<string> InputNames => [.. Inputs.Keys];
 
     public static TheoryData<string> HelloNames => [.. Hellos.Keys];
 
@@ -57,6 +68,8 @@ public class MessageCodecTests
     public void EveryFixtureIsCoveredByATest()
     {
         var covered = Hellos.Keys.Concat(Acks.Keys).Concat(Auths.Keys).Concat(AuthResults.Keys)
+            .Concat(Inputs.Keys)
+            .Concat(["input_permission", "cursor_position", "cursor_shape"])
             .Concat(["pair_pin", "ping", "pong", "goodbye", "display_config", "video_frame_key", "video_frame_delta", "key_frame_request"]);
         Assert.Equal(covered.Order(), Fixtures.Keys.Order());
     }
@@ -179,6 +192,63 @@ public class MessageCodecTests
         Assert.Equal(timestamp, decoded.TimestampMicroseconds);
         Assert.Equal(accessUnit, decoded.Data.ToArray());
         Assert.Equal(Fixtures[fixture], MessageCodec.EncodeVideoFrameMessage(isKey, timestamp, accessUnit));
+    }
+
+    [Theory]
+    [MemberData(nameof(InputNames))]
+    public void InputEvent_RoundTrips(string fixture)
+    {
+        var expected = Inputs[fixture];
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures[fixture]);
+        Assert.Equal(MessageType.InputEvent, type);
+        Assert.Equal(expected, MessageCodec.DecodeInputEvent(payload.Span));
+        Assert.Equal(Fixtures[fixture], MessageCodec.EncodeFrame(MessageType.InputEvent, MessageCodec.EncodeInputEvent(expected)));
+    }
+
+    [Fact]
+    public void InputPermission_RoundTrips()
+    {
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures["input_permission"]);
+        Assert.Equal(MessageType.InputPermission, type);
+        Assert.Equal(new InputPermissionMessage(true), MessageCodec.DecodeInputPermission(payload.Span));
+        Assert.Equal(Fixtures["input_permission"], MessageCodec.EncodeFrame(type, MessageCodec.EncodeInputPermission(new(true))));
+    }
+
+    [Fact]
+    public void CursorPosition_RoundTrips()
+    {
+        var expected = new CursorPositionMessage(1000, 65535, false);
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures["cursor_position"]);
+        Assert.Equal(MessageType.CursorPosition, type);
+        Assert.Equal(expected, MessageCodec.DecodeCursorPosition(payload.Span));
+        Assert.Equal(Fixtures["cursor_position"], MessageCodec.EncodeFrame(type, MessageCodec.EncodeCursorPosition(expected)));
+    }
+
+    [Fact]
+    public void CursorShape_RoundTrips()
+    {
+        var (type, payload) = MessageCodec.DecodeFrame(Fixtures["cursor_shape"]);
+        Assert.Equal(MessageType.CursorShape, type);
+        var shape = MessageCodec.DecodeCursorShape(payload);
+        Assert.Equal((2, 1, 1, 0, 1920), (shape.Width, shape.Height, shape.HotspotX, shape.HotspotY, shape.DisplayWidth));
+        Assert.Equal(new byte[] { 255, 0, 0, 255, 0, 0, 0, 0 }, shape.Rgba.ToArray());
+        Assert.Equal(Fixtures["cursor_shape"], MessageCodec.EncodeFrame(type, MessageCodec.EncodeCursorShape(shape)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(9)]
+    [InlineData(17)]
+    public void DecodeCursorShape_RejectsWrongSize(int size)
+    {
+        var payload = new byte[size];
+        if (size >= 4)
+        {
+            payload[0] = 1;
+            payload[2] = 1;
+        }
+
+        Assert.Throws<ProtocolException>(() => MessageCodec.DecodeCursorShape(payload));
     }
 
     [Fact]

@@ -12,6 +12,7 @@ using SpaceLink.Core.Session;
 using SpaceLink.Core.Transport;
 using SpaceLink.Protocol;
 using SpaceLink.Windows.Discovery;
+using SpaceLink.Windows.Input;
 using SpaceLink.Windows.Video;
 
 namespace SpaceLink.Host.App;
@@ -47,7 +48,7 @@ public sealed record DisplayRow(
 public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt);
 
 /// <summary>One paired client, online or not.</summary>
-public sealed record TrustedRow(string ClientId, string Name, string Platform, string Icon, string Detail, bool IsOnline);
+public sealed record TrustedRow(string ClientId, string Name, string Platform, string Icon, string Detail, bool IsOnline, bool AllowInput);
 
 /// <summary>One line of the activity feed.</summary>
 public sealed record ActivityRow(string Title, string Detail, string Time, bool IsProblem, bool HasDetail);
@@ -117,6 +118,15 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
             }
         });
 
+        ToggleInputCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is string clientId)
+            {
+                var allowed = _trust.Clients.FirstOrDefault(c => c.ClientId == clientId)?.AllowInput ?? false;
+                _trust.SetAllowInput(clientId, !allowed);
+            }
+        });
+
         _trust.Changed += () => _dispatcher.BeginInvoke(RefreshTrusted);
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) =>
         {
@@ -165,6 +175,9 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     public ICommand RejectCommand { get; }
 
     public ICommand ForgetCommand { get; }
+
+    /// <summary>Lets a paired device control this PC, or stops it. Parameter: client id.</summary>
+    public ICommand ToggleInputCommand { get; }
 
     public ICommand AddFirewallRuleCommand { get; }
 
@@ -351,7 +364,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     public async Task StartAsync()
     {
         var video = new StreamHub(new DxgiScreenStreamSource(), Settings.ToStreamSettings(), Settings.DisplayId);
-        var server = new HostServer(new WebSocketTransport(), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video);
+        var server = new HostServer(new WebSocketTransport(), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video, new WindowsInputInjector());
         server.Activity += activity => _dispatcher.BeginInvoke(() => AddActivity(activity));
         server.SessionsChanged += () => _dispatcher.BeginInvoke(RefreshClients);
         server.Pairing.PendingChanged += () => _dispatcher.BeginInvoke(RefreshPending);
@@ -478,7 +491,8 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
                     client.Platform,
                     client.PairedAt.ToString("g", CultureInfo.CurrentCulture),
                     client.LastSeen.ToString("g", CultureInfo.CurrentCulture)),
-                online.Contains(client.ClientId)));
+                online.Contains(client.ClientId),
+                client.AllowInput));
         }
 
         Raise(nameof(HasTrusted));

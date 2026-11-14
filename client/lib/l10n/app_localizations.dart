@@ -1117,6 +1117,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get settingsClear;
+
+  /// No description provided for @touchModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch'**
+  String get touchModeTitle;
+
+  /// No description provided for @touchModeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct: your finger touches the computer screen where you tap. Trackpad: move the mouse pointer like on a laptop touchpad; tap to click, two-finger tap for right click, two fingers to scroll, tap then drag to drag.'**
+  String get touchModeHelp;
+
+  /// No description provided for @touchModeDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct touch'**
+  String get touchModeDirect;
+
+  /// No description provided for @touchModeTrackpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Trackpad'**
+  String get touchModeTrackpad;
+
+  /// No description provided for @keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard'**
+  String get keyboard;
+
+  /// No description provided for @keyboardShowDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this device\'s keyboard'**
+  String get keyboardShowDevice;
+
+  /// No description provided for @keyDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Del'**
+  String get keyDelete;
+
+  /// No description provided for @viewOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'View only'**
+  String get viewOnly;
+
+  /// No description provided for @viewOnlyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer has not allowed this device to control it. Turn on Control for this device in SpaceLink Host > Devices.'**
+  String get viewOnlyHelp;
 }
 
 class _AppLocalizationsDelegate

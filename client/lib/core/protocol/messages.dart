@@ -98,15 +98,14 @@ class HelloAckMessage {
     required this.message,
   });
 
-  factory HelloAckMessage.fromJson(Map<String, Object?> json) =>
-      HelloAckMessage(
-        accepted: _field<bool>(json, 'accepted'),
-        protocolVersion: _field<int>(json, 'protocolVersion'),
-        hostId: _field<String>(json, 'hostId'),
-        hostName: _field<String>(json, 'hostName'),
-        reason: _field<String>(json, 'reason'),
-        message: _field<String>(json, 'message'),
-      );
+  factory HelloAckMessage.fromJson(Map<String, Object?> json) => HelloAckMessage(
+    accepted: _field<bool>(json, 'accepted'),
+    protocolVersion: _field<int>(json, 'protocolVersion'),
+    hostId: _field<String>(json, 'hostId'),
+    hostName: _field<String>(json, 'hostName'),
+    reason: _field<String>(json, 'reason'),
+    message: _field<String>(json, 'message'),
+  );
 
   final bool accepted;
   final int protocolVersion;
@@ -135,8 +134,7 @@ class HelloAckMessage {
 class AuthMessage {
   const AuthMessage({required this.token});
 
-  factory AuthMessage.fromJson(Map<String, Object?> json) =>
-      AuthMessage(token: _field<String>(json, 'token'));
+  factory AuthMessage.fromJson(Map<String, Object?> json) => AuthMessage(token: _field<String>(json, 'token'));
 
   final String token;
 
@@ -152,13 +150,12 @@ class AuthResultMessage {
     required this.reason,
   });
 
-  factory AuthResultMessage.fromJson(Map<String, Object?> json) =>
-      AuthResultMessage(
-        status: _field<String>(json, 'status'),
-        token: _field<String>(json, 'token'),
-        attemptsLeft: _field<int>(json, 'attemptsLeft'),
-        reason: _field<String>(json, 'reason'),
-      );
+  factory AuthResultMessage.fromJson(Map<String, Object?> json) => AuthResultMessage(
+    status: _field<String>(json, 'status'),
+    token: _field<String>(json, 'token'),
+    attemptsLeft: _field<int>(json, 'attemptsLeft'),
+    reason: _field<String>(json, 'reason'),
+  );
 
   /// One of [AuthStatus].
   final String status;
@@ -170,20 +167,14 @@ class AuthResultMessage {
   /// One of [PairingRejectReasons] when rejected; empty otherwise.
   final String reason;
 
-  Map<String, Object?> toJson() => {
-    'status': status,
-    'token': token,
-    'attemptsLeft': attemptsLeft,
-    'reason': reason,
-  };
+  Map<String, Object?> toJson() => {'status': status, 'token': token, 'attemptsLeft': attemptsLeft, 'reason': reason};
 }
 
 /// Client → host while pairing.
 class PairPinMessage {
   const PairPinMessage({required this.pin});
 
-  factory PairPinMessage.fromJson(Map<String, Object?> json) =>
-      PairPinMessage(pin: _field<String>(json, 'pin'));
+  factory PairPinMessage.fromJson(Map<String, Object?> json) => PairPinMessage(pin: _field<String>(json, 'pin'));
 
   final String pin;
 
@@ -238,12 +229,203 @@ class VideoFrameMessage {
   final Uint8List data;
 }
 
+/// Values of [InputEventMessage.kind].
+abstract final class InputKinds {
+  /// Absolute pointer (mouse, touch, pen) at x, y.
+  static const pointer = 'pointer';
+
+  /// Relative mouse movement by deltaX, deltaY stream pixels (trackpad).
+  static const move = 'move';
+
+  /// Mouse button press or release at the current pointer position.
+  static const button = 'button';
+
+  /// Wheel by deltaX, deltaY: 120 per notch, positive is down and right.
+  static const wheel = 'wheel';
+
+  /// Physical key by W3C KeyboardEvent.code.
+  static const key = 'key';
+
+  /// Typed text.
+  static const text = 'text';
+}
+
+abstract final class InputDevices {
+  static const mouse = 'mouse';
+  static const touch = 'touch';
+  static const pen = 'pen';
+}
+
+abstract final class InputActions {
+  static const down = 'down';
+  static const move = 'move';
+  static const up = 'up';
+  static const cancel = 'cancel';
+
+  /// Pen in range but not touching.
+  static const hover = 'hover';
+}
+
+abstract final class InputButtons {
+  static const left = 1;
+  static const right = 2;
+  static const middle = 4;
+
+  /// Pen barrel button.
+  static const barrel = 2;
+
+  /// Pen used upside down.
+  static const eraser = 32;
+}
+
+/// Client → host. One input event. Every field is always sent; fields a kind
+/// does not use are zero or empty. Coordinates are 0–65535 across the
+/// streamed picture.
+class InputEventMessage {
+  const InputEventMessage({
+    required this.kind,
+    this.device = '',
+    this.action = '',
+    this.pointerId = 0,
+    this.x = 0,
+    this.y = 0,
+    this.buttons = 0,
+    this.pressure = 0,
+    this.deltaX = 0,
+    this.deltaY = 0,
+    this.code = '',
+    this.text = '',
+  });
+
+  factory InputEventMessage.fromJson(Map<String, Object?> json) => InputEventMessage(
+    kind: _field<String>(json, 'kind'),
+    device: _field<String>(json, 'device'),
+    action: _field<String>(json, 'action'),
+    pointerId: _field<int>(json, 'pointerId'),
+    x: _field<int>(json, 'x'),
+    y: _field<int>(json, 'y'),
+    buttons: _field<int>(json, 'buttons'),
+    pressure: _field<int>(json, 'pressure'),
+    deltaX: _field<int>(json, 'deltaX'),
+    deltaY: _field<int>(json, 'deltaY'),
+    code: _field<String>(json, 'code'),
+    text: _field<String>(json, 'text'),
+  );
+
+  /// One of [InputKinds].
+  final String kind;
+
+  /// One of [InputDevices] for pointer events.
+  final String device;
+
+  /// One of [InputActions].
+  final String action;
+  final int pointerId;
+  final int x;
+  final int y;
+
+  /// [InputButtons] bits held (pointer) or the one button (button kind).
+  final int buttons;
+
+  /// 0–1024.
+  final int pressure;
+  final int deltaX;
+  final int deltaY;
+  final String code;
+  final String text;
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'device': device,
+    'action': action,
+    'pointerId': pointerId,
+    'x': x,
+    'y': y,
+    'buttons': buttons,
+    'pressure': pressure,
+    'deltaX': deltaX,
+    'deltaY': deltaY,
+    'code': code,
+    'text': text,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is InputEventMessage &&
+      other.kind == kind &&
+      other.device == device &&
+      other.action == action &&
+      other.pointerId == pointerId &&
+      other.x == x &&
+      other.y == y &&
+      other.buttons == buttons &&
+      other.pressure == pressure &&
+      other.deltaX == deltaX &&
+      other.deltaY == deltaY &&
+      other.code == code &&
+      other.text == text;
+
+  @override
+  int get hashCode => Object.hash(kind, device, action, pointerId, x, y, buttons, pressure, deltaX, deltaY, code, text);
+
+  @override
+  String toString() => 'InputEvent${toJson()}';
+}
+
+/// Host → client. Whether this client may control the host.
+class InputPermissionMessage {
+  const InputPermissionMessage({required this.allowed});
+
+  factory InputPermissionMessage.fromJson(Map<String, Object?> json) =>
+      InputPermissionMessage(allowed: _field<bool>(json, 'allowed'));
+
+  final bool allowed;
+
+  Map<String, Object?> toJson() => {'allowed': allowed};
+}
+
+/// Host → client. Where the host's pointer is, 0–65535 across the picture.
+class CursorPositionMessage {
+  const CursorPositionMessage({required this.x, required this.y, required this.visible});
+
+  factory CursorPositionMessage.fromJson(Map<String, Object?> json) => CursorPositionMessage(
+    x: _field<int>(json, 'x'),
+    y: _field<int>(json, 'y'),
+    visible: _field<bool>(json, 'visible'),
+  );
+
+  final int x;
+  final int y;
+  final bool visible;
+
+  Map<String, Object?> toJson() => {'x': x, 'y': y, 'visible': visible};
+}
+
+/// Host → client. The pointer's image: straight-alpha RGBA, hotspot at the
+/// pointer position, sized for a display [displayWidth] pixels wide.
+class CursorShapeMessage {
+  const CursorShapeMessage({
+    required this.width,
+    required this.height,
+    required this.hotspotX,
+    required this.hotspotY,
+    required this.displayWidth,
+    required this.rgba,
+  });
+
+  final int width;
+  final int height;
+  final int hotspotX;
+  final int hotspotY;
+  final int displayWidth;
+  final Uint8List rgba;
+}
+
 /// Either direction. Sent before a clean close.
 class GoodbyeMessage {
   const GoodbyeMessage({required this.reason});
 
-  factory GoodbyeMessage.fromJson(Map<String, Object?> json) =>
-      GoodbyeMessage(reason: _field<String>(json, 'reason'));
+  factory GoodbyeMessage.fromJson(Map<String, Object?> json) => GoodbyeMessage(reason: _field<String>(json, 'reason'));
 
   final String reason;
 
@@ -255,9 +437,7 @@ T _field<T>(Map<String, Object?> json, String key) {
   if (value is T) {
     return value;
   }
-  throw ProtocolException(
-    'Field "$key" is missing or not of type $T (got ${value.runtimeType}).',
-  );
+  throw ProtocolException('Field "$key" is missing or not of type $T (got ${value.runtimeType}).');
 }
 
 List<String> _stringList(Map<String, Object?> json, String key) {

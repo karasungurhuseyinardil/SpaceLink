@@ -80,6 +80,9 @@ class ConnectionController extends ChangeNotifier {
   StreamSubscription<Duration>? _latencySubscription;
   StreamSubscription<DisplayConfigMessage>? _configSubscription;
   StreamSubscription<VideoFrameMessage>? _frameSubscription;
+  StreamSubscription<bool>? _permissionSubscription;
+  StreamSubscription<CursorShapeMessage>? _shapeSubscription;
+  StreamSubscription<CursorPositionMessage>? _positionSubscription;
   Timer? _fpsTimer;
   Timer? _statsTimer;
   int _framesThisSecond = 0;
@@ -144,6 +147,19 @@ class ConnectionController extends ChangeNotifier {
   final List<double?> latencyHistory = [];
   final List<double> fpsHistory = [];
   final List<double> mbpsHistory = [];
+
+  /// The host lets this client control it.
+  bool inputAllowed = false;
+
+  /// Image of the host's mouse pointer; null before the host sent one.
+  CursorShapeMessage? cursorShape;
+
+  /// Position of the host's pointer. Separate from [notifyListeners] because
+  /// it changes up to 120 times a second.
+  final cursorPosition = ValueNotifier<CursorPositionMessage?>(null);
+
+  /// Input events sent during the current session.
+  int inputSent = 0;
 
   /// The host streams but this platform cannot decode yet (web).
   bool get videoUnsupported => !_decoder.isSupported;
@@ -246,6 +262,19 @@ class ConnectionController extends ChangeNotifier {
       _notify();
     });
     _startVideo(session);
+    inputAllowed = session.inputAllowed;
+    cursorShape = session.cursorShape;
+    cursorPosition.value = session.cursorPosition;
+    inputSent = 0;
+    _permissionSubscription = session.inputPermission.listen((allowed) {
+      inputAllowed = allowed;
+      _notify();
+    });
+    _shapeSubscription = session.cursorShapes.listen((shape) {
+      cursorShape = shape;
+      _notify();
+    });
+    _positionSubscription = session.cursorPositions.listen((position) => cursorPosition.value = position);
     unawaited(
       session.closed.then((end) {
         if (identical(_session, session)) {
@@ -254,6 +283,15 @@ class ConnectionController extends ChangeNotifier {
       }),
     );
     _notify();
+  }
+
+  /// Sends one input event to the host when it allows input.
+  void sendInput(InputEventMessage event) {
+    final session = _session;
+    if (session != null && inputAllowed) {
+      session.sendInput(event);
+      inputSent++;
+    }
   }
 
   /// Sends the PIN shown on the host. A wrong PIN updates [pinAttemptsLeft];
@@ -433,6 +471,17 @@ class ConnectionController extends ChangeNotifier {
   void _toIdle(ConnectionProblem? reason) {
     unawaited(_latencySubscription?.cancel());
     _latencySubscription = null;
+    unawaited(_permissionSubscription?.cancel());
+    unawaited(_shapeSubscription?.cancel());
+    unawaited(_positionSubscription?.cancel());
+    _permissionSubscription = null;
+    _shapeSubscription = null;
+    _positionSubscription = null;
+    inputAllowed = false;
+    cursorShape = null;
+    if (!_disposed) {
+      cursorPosition.value = null;
+    }
     _stopVideo();
     _stopStats();
     _session = null;
@@ -460,6 +509,10 @@ class ConnectionController extends ChangeNotifier {
     unawaited(_discovery.stop());
     _prompt?.cancel();
     unawaited(_session?.close());
+    unawaited(_permissionSubscription?.cancel());
+    unawaited(_shapeSubscription?.cancel());
+    unawaited(_positionSubscription?.cancel());
+    cursorPosition.dispose();
     super.dispose();
   }
 }

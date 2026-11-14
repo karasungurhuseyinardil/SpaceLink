@@ -19,5 +19,15 @@ public sealed record VideoStreamFormat(string Codec, int Width, int Height, int 
 /// <summary>One encoded video access unit (H.264 Annex B).</summary>
 public readonly record struct EncodedFrame(ReadOnlyMemory<byte> Data, bool IsKeyFrame, TimeSpan Timestamp);
 
+/// <summary>
+/// The mouse pointer's image: straight-alpha RGBA, drawn with its hotspot at
+/// the pointer position. <paramref name="DisplayWidth"/> is the width in
+/// pixels of the display the image is sized for, so a viewer can scale it.
+/// </summary>
+public sealed record CursorShape(int Width, int Height, int HotspotX, int HotspotY, int DisplayWidth, ReadOnlyMemory<byte> Rgba);
+
+/// <summary>Pointer position, 0–65535 across the display.</summary>
+public readonly record struct CursorPosition(int X, int Y, bool Visible);
+
 /// <summary>A host found on the local network.</summary>
 public sealed record DiscoveredHost(string Name, string Address, int Port);

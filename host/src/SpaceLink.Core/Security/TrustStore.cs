@@ -11,7 +11,8 @@ public sealed record TrustedClient(
     string Platform,
     string TokenHash,
     DateTimeOffset PairedAt,
-    DateTimeOffset LastSeen);
+    DateTimeOffset LastSeen,
+    bool AllowInput = true);
 
 /// <summary>
 /// The host's identity and the clients it trusts. Tokens are never stored,
@@ -38,6 +39,9 @@ public interface ITrustStore
 
     /// <summary>Stops trusting a client. Returns false when it was not trusted.</summary>
     bool Forget(string clientId);
+
+    /// <summary>Lets a trusted client control this PC (mouse, keyboard, touch, pen), or not. False when it is not trusted.</summary>
+    bool SetAllowInput(string clientId, bool allow);
 }
 
 /// <summary>
@@ -139,6 +143,29 @@ public sealed class JsonFileTrustStore : ITrustStore
                 return false;
             }
 
+            Save();
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool SetAllowInput(string clientId, bool allow)
+    {
+        lock (_gate)
+        {
+            var index = _clients.FindIndex(c => c.ClientId == clientId);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            if (_clients[index].AllowInput == allow)
+            {
+                return true;
+            }
+
+            _clients[index] = _clients[index] with { AllowInput = allow };
             Save();
         }
 

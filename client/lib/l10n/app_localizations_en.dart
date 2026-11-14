@@ -589,4 +589,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClear => 'Clear';
+
+  @override
+  String get touchModeTitle => 'Touch';
+
+  @override
+  String get touchModeHelp =>
+      'Direct: your finger touches the computer screen where you tap. Trackpad: move the mouse pointer like on a laptop touchpad; tap to click, two-finger tap for right click, two fingers to scroll, tap then drag to drag.';
+
+  @override
+  String get touchModeDirect => 'Direct touch';
+
+  @override
+  String get touchModeTrackpad => 'Trackpad';
+
+  @override
+  String get keyboard => 'Keyboard';
+
+  @override
+  String get keyboardShowDevice => 'Show this device\'s keyboard';
+
+  @override
+  String get keyDelete => 'Del';
+
+  @override
+  String get viewOnly => 'View only';
+
+  @override
+  String get viewOnlyHelp =>
+      'The computer has not allowed this device to control it. Turn on Control for this device in SpaceLink Host > Devices.';
 }

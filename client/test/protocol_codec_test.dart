@@ -68,7 +68,12 @@ void main() {
       attemptsLeft: 5,
       reason: '',
     ),
-    'auth_result_wrong_pin': const AuthResultMessage(status: AuthStatus.wrongPin, token: '', attemptsLeft: 3, reason: ''),
+    'auth_result_wrong_pin': const AuthResultMessage(
+      status: AuthStatus.wrongPin,
+      token: '',
+      attemptsLeft: 3,
+      reason: '',
+    ),
     'auth_result_rejected': const AuthResultMessage(
       status: AuthStatus.rejected,
       token: '',
@@ -93,6 +98,28 @@ void main() {
     expect(MessageCodec.encodeFrame(type, encode(expected)), fixtures[name]);
   }
 
+  const inputs = {
+    'input_pointer_touch_down': InputEventMessage(
+      kind: InputKinds.pointer,
+      device: InputDevices.touch,
+      action: InputActions.down,
+      pointerId: 1,
+      x: 32768,
+      y: 16384,
+      pressure: 512,
+    ),
+    'input_pointer_mouse_move': InputEventMessage(
+      kind: InputKinds.pointer,
+      device: InputDevices.mouse,
+      action: InputActions.move,
+      x: 65535,
+      buttons: InputButtons.left,
+    ),
+    'input_wheel': InputEventMessage(kind: InputKinds.wheel, deltaY: -120),
+    'input_key': InputEventMessage(kind: InputKinds.key, action: InputActions.down, code: 'KeyA'),
+    'input_text_unicode': InputEventMessage(kind: InputKinds.text, text: 'ğ✓🚀'),
+  };
+
   test('every fixture is covered by a test', () {
     expect(fixtures.keys.toSet(), {
       ...hellos.keys,
@@ -107,12 +134,81 @@ void main() {
       'video_frame_key',
       'video_frame_delta',
       'key_frame_request',
+      ...inputs.keys,
+      'input_permission',
+      'cursor_position',
+      'cursor_shape',
     });
   });
 
+  for (final MapEntry(key: name, value: expected) in inputs.entries) {
+    test('$name round-trips', () {
+      roundTrip(
+        name,
+        MessageType.inputEvent,
+        expected,
+        MessageCodec.decodeInputEvent,
+        MessageCodec.encodeInputEvent,
+        (m) => m.toJson(),
+      );
+    });
+  }
+
+  test('input_permission round-trips', () {
+    roundTrip(
+      'input_permission',
+      MessageType.inputPermission,
+      const InputPermissionMessage(allowed: true),
+      MessageCodec.decodeInputPermission,
+      MessageCodec.encodeInputPermission,
+      (m) => m.toJson(),
+    );
+  });
+
+  test('cursor_position round-trips', () {
+    roundTrip(
+      'cursor_position',
+      MessageType.cursorPosition,
+      const CursorPositionMessage(x: 1000, y: 65535, visible: false),
+      MessageCodec.decodeCursorPosition,
+      MessageCodec.encodeCursorPosition,
+      (m) => m.toJson(),
+    );
+  });
+
+  test('cursor_shape round-trips', () {
+    final frame = MessageCodec.decodeFrame(fixtures['cursor_shape']!);
+    expect(frame.type, MessageType.cursorShape);
+    final shape = MessageCodec.decodeCursorShape(frame.payload);
+    expect([shape.width, shape.height, shape.hotspotX, shape.hotspotY, shape.displayWidth], [2, 1, 1, 0, 1920]);
+    expect(shape.rgba, [255, 0, 0, 255, 0, 0, 0, 0]);
+    expect(
+      MessageCodec.encodeFrame(MessageType.cursorShape, MessageCodec.encodeCursorShape(shape)),
+      fixtures['cursor_shape'],
+    );
+  });
+
+  for (final size in [0, 9, 17]) {
+    test('cursor shape payload of $size bytes is rejected', () {
+      final payload = Uint8List(size);
+      if (size >= 4) {
+        payload[0] = 1;
+        payload[2] = 1;
+      }
+      expect(() => MessageCodec.decodeCursorShape(payload), throwsA(isA<ProtocolException>()));
+    });
+  }
+
   for (final MapEntry(key: name, value: expected) in hellos.entries) {
     test('$name round-trips', () {
-      roundTrip(name, MessageType.hello, expected, MessageCodec.decodeHello, MessageCodec.encodeHello, (m) => m.toJson());
+      roundTrip(
+        name,
+        MessageType.hello,
+        expected,
+        MessageCodec.decodeHello,
+        MessageCodec.encodeHello,
+        (m) => m.toJson(),
+      );
     });
   }
 
@@ -301,6 +397,5 @@ Map<String, Uint8List> _loadFixtures() {
   };
 }
 
-Uint8List _fromHex(String hex) => Uint8List.fromList([
-  for (var i = 0; i < hex.length; i += 2) int.parse(hex.substring(i, i + 2), radix: 16),
-]);
+Uint8List _fromHex(String hex) =>
+    Uint8List.fromList([for (var i = 0; i < hex.length; i += 2) int.parse(hex.substring(i, i + 2), radix: 16)]);

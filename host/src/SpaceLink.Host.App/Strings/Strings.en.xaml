@@ -166,6 +166,8 @@
     <s:String x:Key="S.Dev.NoRegistered">No devices paired yet.</s:String>
     <s:String x:Key="S.Dev.TrustedDetail">{0} · Paired: {1} · Last seen: {2}</s:String>
     <s:String x:Key="S.Dev.Connected">Connected</s:String>
+    <s:String x:Key="S.Dev.AllowInput">Control</s:String>
+    <s:String x:Key="S.Dev.AllowInputHelp">This device can control this PC with mouse, keyboard, touch and pen. When off, it only sees the screen.</s:String>
     <s:String x:Key="S.Dev.ForgetShort">Forget</s:String>
     <s:String x:Key="S.Dev.ForgetBody">Removes the device's session key from this computer. It has to pair again to reconnect.</s:String>
     <s:String x:Key="S.Dev.Danger">DANGER ZONE</s:String>

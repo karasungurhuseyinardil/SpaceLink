@@ -1,6 +1,8 @@
 # SpaceLink Protocol
 
-Version **2**. Handshake, authentication and pairing, keep-alive, the screen stream (DisplayConfig, VideoFrame, KeyFrameRequest) and session end are specified. `InputEvent` is reserved for milestone 3.
+Version **2**. Handshake, authentication and pairing, keep-alive, the screen stream (DisplayConfig, VideoFrame, KeyFrameRequest), input (InputEvent, InputPermission), the host's mouse pointer (CursorShape, CursorPosition) and session end are specified.
+
+Input and pointer messages (5, 13–15) were added to version 2 without a version change: they are new message types, and receivers ignore types they do not know. A client that does not understand them simply has no input; a host that does not send InputPermission is treated as view-only.
 
 Version 2 added `clientId` to Hello, `hostId` to HelloAck, and the Auth, AuthResult and PairPin messages. Version 1 clients are turned away with `version_mismatch`.
 
@@ -69,7 +71,7 @@ Values are part of the wire format: never renumber, only append.
 | 2 | HelloAck | host → client | JSON | specified |
 | 3 | DisplayConfig | host → client | JSON | specified |
 | 4 | VideoFrame | host → client | binary | specified |
-| 5 | InputEvent | client → host | | reserved (milestone 3) |
+| 5 | InputEvent | client → host | JSON | specified |
 | 6 | Ping | either | 8 bytes | specified |
 | 7 | Pong | either | 8 bytes | specified |
 | 8 | Goodbye | either | JSON | specified |
@@ -77,6 +79,9 @@ Values are part of the wire format: never renumber, only append.
 | 10 | AuthResult | host → client | JSON | specified (v2) |
 | 11 | PairPin | client → host | JSON | specified (v2) |
 | 12 | KeyFrameRequest | client → host | empty | specified |
+| 13 | InputPermission | host → client | JSON | specified |
+| 14 | CursorShape | host → client | binary | specified |
+| 15 | CursorPosition | host → client | JSON | specified |
 
 ## JSON payloads
 
@@ -220,6 +225,76 @@ bytes 9..n   one H.264 access unit, Annex B (start codes), at least one byte
 
 Sent by a client whose decoder needs a fresh start (after a decoding error, or when it opens its decoder late). Empty payload. The host makes the next frame a key frame; this may come with a short delay. Clients should not send it more than about once a second.
 
+## Input
+
+Coordinates in input and pointer messages are integers 0–65535 across the streamed picture (0 = left or top edge, 65535 = right or bottom edge), whatever its pixel size. Integers keep the JSON identical in both languages.
+
+### InputPermission (13)
+
+```json
+{"allowed":true}
+```
+
+Sent by the host right after the session opens, and again whenever the host user changes whether this client may control the PC (per paired device, on by default). While `allowed` is false the host ignores every InputEvent from this client, and it releases anything the client still held when permission is taken away.
+
+### InputEvent (5)
+
+Every field is always present, in this order; fields a kind does not use are `0` or `""`.
+
+```json
+{"kind":"pointer","device":"touch","action":"down","pointerId":1,"x":32768,"y":16384,"buttons":0,"pressure":512,"deltaX":0,"deltaY":0,"code":"","text":""}
+```
+
+| `kind` | Meaning | Fields used |
+|---|---|---|
+| `pointer` | Absolute pointer at `x`, `y` | `device`, `action`, `pointerId`, `x`, `y`, `buttons`, `pressure` |
+| `move` | Relative mouse movement (trackpad mode) | `deltaX`, `deltaY` in stream pixels; the host scales to display pixels |
+| `button` | Mouse button at the current pointer position | `action` (`down`/`up`), `buttons` (one bit) |
+| `wheel` | Wheel at the current pointer position | `deltaX`, `deltaY`: 120 per notch, positive is down and right |
+| `key` | Physical key | `action` (`down`/`up`), `code`: W3C `KeyboardEvent.code` (`KeyA`, `ShiftLeft`, `ArrowUp`, …) |
+| `text` | Typed text, independent of keyboard layout | `text`, at most 256 UTF-16 units |
+
+Pointer devices:
+
+- `mouse`: `buttons` is the set of buttons held after the event (1 left, 2 right, 4 middle); the host presses and releases whatever changed. `action` is informational except `cancel`, which releases all buttons.
+- `touch`: `pointerId` 0–9 names a contact. `down` starts it, `move` moves it, `up` or `cancel` ends it; a `move` or `up` for a contact that is not down is ignored. `pressure` 0–1024.
+- `pen`: one pen. `down`/`move` while touching, `hover` in range, `up`/`cancel`. `pressure` 0–1024; `buttons` bit 2 is the barrel button, bit 32 the eraser end.
+
+Keys are physical positions, so the host's own keyboard layout decides the character, as for a keyboard plugged into the host. Use `text` for characters typed on a device keyboard. A key code the host does not know is ignored.
+
+Rules:
+
+- Values outside these ranges, and unknown kinds or actions, are ignored (not a protocol error); a payload that is not this JSON is a protocol error.
+- When the session ends for any reason the host releases every key, button, touch contact and pen the client still held.
+- The host cannot put input into windows of programs running as administrator, or onto the secure desktop (lock screen, UAC prompt), unless the host itself runs elevated. Events are then dropped by Windows.
+
+## Mouse pointer
+
+Desktop Duplication does not include the pointer in the picture, so the host sends it separately and the client draws it over the picture. This also shows pointer movement without waiting for a video frame.
+
+### CursorShape (14)
+
+Sent when the pointer's image changes, and once when the stream starts. Binary payload, all integers little-endian:
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 2 | width (1–256) |
+| 2 | 2 | height (1–256) |
+| 4 | 2 | hotspot x |
+| 6 | 2 | hotspot y |
+| 8 | 2 | display width: pixels of the display the image is drawn for; the client scales the image by (picture width on screen ÷ display width) |
+| 10 | width × height × 4 | RGBA, straight alpha, rows top to bottom |
+
+A payload whose length does not match is a protocol error. Pointer pixels that Windows draws by inverting the screen (the text I-beam) are sent as black with a white edge.
+
+### CursorPosition (15)
+
+```json
+{"x":1000,"y":65535,"visible":false}
+```
+
+The position of the pointer's hotspot. Sent when the pointer moves, at most about every 8 ms; `visible` is false when the pointer is hidden or on another display.
+
 ## Ping (6) and Pong (7)
 
 - Payload is exactly 8 bytes, opaque to the receiver. Any other length is a protocol error.
@@ -238,6 +313,10 @@ client                                   host
   │ ◀──────────── HelloAck (accepted) ── │
   │ ── Auth {token} ───────────────────▶ │
   │ ◀───────────────── AuthResult ok ─── │      session open
+  │ ◀──────────────────── DisplayConfig ─ │
+  │ ◀────────────────── InputPermission ─ │
+  │ ◀── VideoFrame, CursorShape/Position ─ │
+  │ ── InputEvent … ───────────────────▶ │      when allowed
   │ ◀──────────────────────────── Ping ─ │
   │ ── Pong ───────────────────────────▶ │
   │ ── Goodbye ────────────────────────▶ │
@@ -285,10 +364,9 @@ What pairing provides:
 
 What it does not provide, because the connection is not encrypted:
 
-- Anyone who can read the network traffic can read the PIN, the token and the screen content, and can reuse the token. Encryption (`wss://`) is required before SpaceLink is used on networks that are not trusted.
+- Anyone who can read the network traffic can read the PIN, the token, the screen content and what is typed, and can reuse the token. Encryption (`wss://`) is required before SpaceLink is used on networks that are not trusted.
 
 ## Not yet specified
 
 - **Encryption** (`wss://` or an equivalent).
-- Payload of `InputEvent` (milestone 3).
 - Audio.

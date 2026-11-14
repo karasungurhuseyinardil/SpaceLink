@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacelink_client/app.dart';
 import 'package:spacelink_client/core/diagnosis/network_diagnosis.dart';
@@ -13,6 +14,8 @@ import 'package:spacelink_client/core/settings/client_settings.dart';
 import 'package:spacelink_client/core/video/video_decoder.dart';
 import 'package:spacelink_client/features/connection/connection_controller.dart';
 import 'package:spacelink_client/features/connection/diagnosis_sheet.dart';
+import 'package:spacelink_client/features/input/picture_geometry.dart';
+import 'package:spacelink_client/features/input/remote_input.dart';
 import 'package:spacelink_client/l10n/app_localizations.dart';
 
 void main() {
@@ -612,6 +615,231 @@ void main() {
     expect(find.textContaining('Nothing accepts connections on this port'), findsOneWidget);
   });
 
+  group('input', () {
+    const config = DisplayConfigMessage(
+      codec: 'h264',
+      width: 1000,
+      height: 500,
+      framesPerSecond: 30,
+      bitrateKbps: 6000,
+      displayName: 'DISPLAY1',
+    );
+
+    /// Connected, with a picture showing, on a 1000 x 1200 surface.
+    Future<void> pumpConnected(WidgetTester tester, {required bool allowed}) async {
+      session.displayConfig = config;
+      session.inputAllowed = allowed;
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = ConnectionController(
+        discovery: discovery,
+        connector: (_, _, _) async => session,
+        clientId: 'client-1',
+        clientName: 'Test client',
+        platform: 'android',
+        videoDecoder: _FakeDecoder(),
+      );
+      await tester.pumpWidget(SpaceLinkApp(controller: controller, settings: settings, locale: const Locale('tr')));
+      await controller.connect(Uri.parse('ws://10.0.0.5:47800/'), screenWidth: 1000, screenHeight: 1200);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('a view-only device sends nothing and says so', (tester) async {
+      await pumpConnected(tester, allowed: false);
+
+      expect(find.byKey(const Key('view-only')), findsOneWidget);
+      expect(find.byKey(const Key('dock-keyboard')), findsNothing);
+      await tester.tap(find.byKey(const Key('hud-picture')));
+      expect(session.sentInput, isEmpty);
+    });
+
+    testWidgets('a tap on the picture is a direct touch where it landed', (tester) async {
+      await pumpConnected(tester, allowed: true);
+
+      final picture = tester.getRect(find.byKey(const Key('hud-picture')));
+      await tester.tapAt(picture.topLeft + Offset(picture.width / 4, picture.height / 2));
+      await tester.pump();
+
+      expect(session.sentInput.map((e) => e.action), [InputActions.down, InputActions.up]);
+      final down = session.sentInput.first;
+      expect(down.device, InputDevices.touch);
+      expect(down.pointerId, 0);
+      expect(down.x, closeTo(16384, 70));
+      expect(down.y, closeTo(32768, 140));
+    });
+
+    testWidgets('the host can take control away during a session', (tester) async {
+      await pumpConnected(tester, allowed: true);
+      expect(find.byKey(const Key('dock-keyboard')), findsOneWidget);
+
+      session.inputPermissionController.add(false);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(const Key('view-only')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('hud-picture')));
+      expect(session.sentInput, isEmpty);
+    });
+
+    testWidgets('the on-screen keyboard types text, deletes, and applies Ctrl to the next letter', (tester) async {
+      await pumpConnected(tester, allowed: true);
+      await tester.tap(find.byKey(const Key('dock-keyboard')));
+      await tester.pump();
+
+      final field = find.byKey(const Key('soft-keyboard-field'));
+      final sentinel = tester.widget<TextField>(field).controller!.text;
+      tester.testTextInput.enterText('$sentinelğ');
+      await tester.pump();
+      tester.testTextInput.enterText(sentinel.substring(1));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('soft-ControlLeft')));
+      await tester.pump();
+      tester.testTextInput.enterText('${sentinel}c');
+      await tester.pump();
+
+      String describe(InputEventMessage e) => e.kind == InputKinds.text ? 'text ${e.text}' : '${e.code} ${e.action}';
+      expect(session.sentInput.map(describe), [
+        'text ğ',
+        'Backspace down',
+        'Backspace up',
+        'ControlLeft down',
+        'KeyC down',
+        'KeyC up',
+        'ControlLeft up',
+      ]);
+    });
+
+    testWidgets('a hardware key goes to the host by its physical position', (tester) async {
+      await pumpConnected(tester, allowed: true);
+      await tester.tap(find.byKey(const Key('hud-picture')));
+      session.sentInput.clear();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ, physicalKey: PhysicalKeyboardKey.keyQ);
+
+      expect(session.sentInput.map((e) => '${e.code} ${e.action}'), ['KeyQ down', 'KeyQ up']);
+    });
+  });
+
+  group('remote input', () {
+    late List<InputEventMessage> sent;
+    late RemoteInput input;
+    final geometry = PictureGeometry(viewport: const Size(200, 100), width: 2000, height: 1000, fit: PictureFit.contain);
+
+    setUp(() {
+      sent = [];
+      input = RemoteInput(sent.add);
+    });
+
+    PointerEvent down(int pointer, Offset at, {PointerDeviceKind kind = PointerDeviceKind.touch, int buttons = 1}) =>
+        PointerDownEvent(pointer: pointer, position: at, kind: kind, buttons: buttons);
+    PointerEvent move(int pointer, Offset at, Offset delta, {PointerDeviceKind kind = PointerDeviceKind.touch}) =>
+        PointerMoveEvent(pointer: pointer, position: at, delta: delta, kind: kind, buttons: 1);
+    PointerEvent up(int pointer, Offset at, {PointerDeviceKind kind = PointerDeviceKind.touch}) =>
+        PointerUpEvent(pointer: pointer, position: at, kind: kind);
+
+    test('geometry maps the picture corners and keeps the aspect ratio', () {
+      final g = PictureGeometry(viewport: const Size(400, 400), width: 1920, height: 1080, fit: PictureFit.contain);
+      expect(g.rect.width, 400);
+      expect(g.rect.height, closeTo(225, 0.01));
+      expect(g.toPicture(g.rect.topLeft), (0, 0));
+      expect(g.toPicture(g.rect.bottomRight), (65535, 65535));
+      expect(g.toPicture(const Offset(-50, -50)), (0, 0));
+      final cover = PictureGeometry(viewport: const Size(400, 400), width: 1920, height: 1080, fit: PictureFit.cover);
+      expect(cover.rect.height, 400);
+      expect(cover.rect.width, closeTo(711.1, 0.1));
+    });
+
+    test('mouse sends absolute positions with the held buttons', () {
+      input.handle(const PointerHoverEvent(position: Offset(100, 50), kind: PointerDeviceKind.mouse), geometry, TouchMode.direct);
+      input.handle(down(1, const Offset(100, 50), kind: PointerDeviceKind.mouse, buttons: 2), geometry, TouchMode.direct);
+
+      expect(sent.map((e) => (e.device, e.action, e.x, e.y, e.buttons)), [
+        (InputDevices.mouse, InputActions.move, 32768, 32768, 0),
+        (InputDevices.mouse, InputActions.down, 32768, 32768, InputButtons.right),
+      ]);
+    });
+
+    test('wheel scrolling collects fractions until a whole unit', () {
+      input.handle(
+        const PointerScrollEvent(position: Offset(10, 10), scrollDelta: Offset(0, 0.5), kind: PointerDeviceKind.mouse),
+        geometry,
+        TouchMode.direct,
+      );
+      expect(sent, isEmpty);
+      input.handle(
+        const PointerScrollEvent(position: Offset(10, 10), scrollDelta: Offset(0, 100), kind: PointerDeviceKind.mouse),
+        geometry,
+        TouchMode.direct,
+      );
+      expect(sent.single.deltaY, 120);
+    });
+
+    test('pen pressure is scaled to 0-1024 and the eraser is flagged', () {
+      input.handle(
+        const PointerDownEvent(
+          position: Offset(10, 10),
+          kind: PointerDeviceKind.invertedStylus,
+          pressure: 0.5,
+          pressureMin: 0,
+          pressureMax: 1,
+        ),
+        geometry,
+        TouchMode.direct,
+      );
+      expect((sent.single.device, sent.single.pressure, sent.single.buttons), (InputDevices.pen, 512, InputButtons.eraser));
+    });
+
+    test('direct touch gives each finger the lowest free contact id', () {
+      input.handle(down(7, const Offset(10, 10)), geometry, TouchMode.direct);
+      input.handle(down(8, const Offset(20, 10)), geometry, TouchMode.direct);
+      input.handle(up(7, const Offset(10, 10)), geometry, TouchMode.direct);
+      input.handle(down(9, const Offset(30, 10)), geometry, TouchMode.direct);
+      expect(sent.map((e) => (e.action, e.pointerId)), [
+        (InputActions.down, 0),
+        (InputActions.down, 1),
+        (InputActions.up, 0),
+        (InputActions.down, 0),
+      ]);
+    });
+
+    test('trackpad: one finger moves relatively, a tap clicks, two fingers right-click', () {
+      input.handle(down(1, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      input.handle(move(1, const Offset(70, 50), const Offset(20, 0)), geometry, TouchMode.trackpad);
+      input.handle(up(1, const Offset(70, 50)), geometry, TouchMode.trackpad);
+      expect(sent.single.kind, InputKinds.move);
+      expect(sent.single.deltaX, (20 * geometry.streamPerLogical * RemoteInput.trackpadSpeed).truncate());
+
+      sent.clear();
+      input.handle(down(2, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      input.handle(up(2, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      expect(sent.map((e) => (e.kind, e.action, e.buttons)), [
+        (InputKinds.button, InputActions.down, InputButtons.left),
+        (InputKinds.button, InputActions.up, InputButtons.left),
+      ]);
+
+      sent.clear();
+      input.handle(down(3, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      input.handle(down(4, const Offset(60, 50)), geometry, TouchMode.trackpad);
+      input.handle(up(3, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      input.handle(up(4, const Offset(60, 50)), geometry, TouchMode.trackpad);
+      expect(sent.map((e) => e.buttons), [InputButtons.right, InputButtons.right]);
+    });
+
+    test('trackpad: tap then touch-and-drag holds the left button', () {
+      input.handle(down(1, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      input.handle(up(1, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      sent.clear();
+
+      input.handle(down(2, const Offset(50, 50)), geometry, TouchMode.trackpad);
+      input.handle(move(2, const Offset(80, 50), const Offset(30, 0)), geometry, TouchMode.trackpad);
+      input.handle(up(2, const Offset(80, 50)), geometry, TouchMode.trackpad);
+
+      expect(sent.map((e) => '${e.kind} ${e.action}'), ['button down', 'move ', 'button up']);
+    });
+  });
+
   group('client settings', () {
     test('persist and load again', () async {
       final store = MemoryClientSettingsStore();
@@ -675,6 +903,9 @@ void main() {
         'authResult': 10,
         'pairPin': 11,
         'keyFrameRequest': 12,
+      'inputPermission': 13,
+      'cursorShape': 14,
+      'cursorPosition': 15,
       },
     );
   });
@@ -735,6 +966,30 @@ class _FakeSession implements HostSession {
 
   @override
   void requestKeyFrame() => keyFrameRequests++;
+
+  @override
+  bool inputAllowed = false;
+
+  late final inputPermissionController = StreamController<bool>.broadcast();
+  final sentInput = <InputEventMessage>[];
+
+  @override
+  Stream<bool> get inputPermission => inputPermissionController.stream;
+
+  @override
+  void sendInput(InputEventMessage event) => sentInput.add(event);
+
+  @override
+  CursorShapeMessage? cursorShape;
+
+  @override
+  Stream<CursorShapeMessage> get cursorShapes => const Stream.empty();
+
+  @override
+  CursorPositionMessage? cursorPosition;
+
+  @override
+  Stream<CursorPositionMessage> get cursorPositions => const Stream.empty();
 }
 
 class _FakePrompt implements PairingPrompt {

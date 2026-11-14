@@ -102,19 +102,29 @@
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <Border Style="{StaticResource IconBox}" Margin="0,0,14,0">
                                                 <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Foreground="{StaticResource OnSurfaceVariant}" FontSize="18" HorizontalAlignment="Center" />
                                             </Border>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                        ToolTip="{DynamicResource S.Dev.AllowInputHelp}">
+                                                <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dev.AllowInput}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                <CheckBox Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                                          IsChecked="{Binding AllowInput, Mode=OneWay}"
+                                                          AutomationProperties.Name="{DynamicResource S.Dev.AllowInput}"
+                                                          Command="{Binding DataContext.ToggleInputCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          CommandParameter="{Binding ClientId}" />
+                                            </StackPanel>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Style="{StaticResource BodyLg}" FontWeight="Medium" Text="{Binding Name}" />
-                                                    <ContentControl x:Name="State" Style="{StaticResource Badge}" Foreground="{StaticResource Outline}" Margin="10,0,0,0"
-                                                                    Content="{DynamicResource S.Offline}" />
-                                                </StackPanel>
+                                                <DockPanel>
+                                                    <ContentControl x:Name="State" DockPanel.Dock="Right" Style="{StaticResource Badge}" Foreground="{StaticResource Outline}" Margin="10,0,0,0"
+                                                                    HorizontalAlignment="Left" Content="{DynamicResource S.Offline}" />
+                                                    <TextBlock Style="{StaticResource BodyLg}" FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
                                                 <TextBlock Style="{StaticResource Label}" Text="{Binding Detail}" Margin="0,4,0,0" />
                                             </StackPanel>
-                                            <Button Grid.Column="2" Style="{StaticResource DangerButton}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                            <Button Grid.Column="3" Style="{StaticResource DangerButton}" VerticalAlignment="Center" Margin="16,0,0,0"
                                                     Command="{Binding DataContext.ForgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding ClientId}">
                                                 <StackPanel Orientation="Horizontal">

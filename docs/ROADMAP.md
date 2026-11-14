@@ -42,13 +42,17 @@ Acceptance:
 - [ ] Measured glass-to-glass latency reported — not measured; only the network round trip (Ping) is shown
 - [ ] Stream recovers after a dropped connection — the decoder recovers from lost or bad frames with key-frame requests; after a dropped connection the user has to reconnect (no automatic reconnect yet)
 
-## 3. Input back-channel
+## 3. Input back-channel — done, needs a device test
 
-Touch, mouse, and keyboard from client injected on host.
+Touch, mouse, pen and keyboard from the client injected on the host (D20), with a Control permission per paired device, and the host's mouse pointer drawn on the client.
+
+- Host: `InputRouter` validates and tracks held input and releases it when a session ends or permission is taken away; `WindowsInputInjector` uses SendInput (absolute mouse in real pixels on the streamed display, wheel, scan-code keys, Unicode text), touch injection (ten contacts) and a synthetic pen (pressure, barrel, eraser). Desktop Duplication's pointer shape and position are sent to clients.
+- Client: direct touch or trackpad mode (tap, two-finger right click and scroll, tap-and-drag), mouse with buttons and wheel, pen with pressure, hardware keys by physical position, an on-screen keyboard bar (Ctrl, Alt, Win, Esc, Tab, arrows, Delete, Enter) for phones; "view only" when not allowed.
 
 Acceptance:
-- Touch maps to correct screen coordinates at any client aspect ratio
-- Mouse buttons, scroll, and keyboard text entry work
+- [x] Touch maps to correct screen coordinates at any client aspect ratio — picture coordinates follow the fitted or filled picture; tested for both fits
+- [x] Mouse buttons, scroll, and keyboard text entry work — tested through the protocol and router; the injector moves the real pointer to the exact pixel on this PC
+- [ ] Tried by hand on a phone or tablet (touch, trackpad mode, on-screen keyboard, pen)
 
 ## 4. Web client
 

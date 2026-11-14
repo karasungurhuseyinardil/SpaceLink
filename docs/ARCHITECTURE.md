@@ -32,6 +32,8 @@ Use another device as a second screen for a Windows PC over the local network. T
 | D18 | Client video (milestone 2) | Platform decoders, no packages: Android MediaCodec, Windows Media Foundation, each rendering into a Flutter texture; web WebCodecs in milestone 4 | Approved: lowest latency and full control of a pushed raw stream |
 | D19 | Video seam | `IScreenStreamSource` / `IScreenStream` replace the milestone 0 draft `IScreenCapturer` + `IVideoEncoder` (CPU frames between them) | Capture, scaling and colour conversion stay on the GPU that drives the display; only the NV12 picture is read back. The draft already marked the CPU frame shape as provisional |
 
+| D20 | Input and pointer (milestone 3) | Clients send input as JSON InputEvents in picture coordinates 0–65535; `InputRouter` (Core) checks ranges and tracks what is held, `IInputInjector` (Windows: SendInput with scan codes, touch injection, synthetic pen) puts it in. Each paired device has a Control permission, on by default. The pointer is sent as its own messages and drawn by the client | Coordinates independent of resolution; physical keys follow the host's layout; nothing stays pressed when a client drops; the pointer moves without waiting for a video frame |
+
 D10 to D15 were taken during implementation and approved on 2026-11-14 together with D16 to D18. Changing any decision requires explicit approval.
 
 ## Components
@@ -142,13 +144,13 @@ Which parts are live today:
 ## Open points
 
 - **No encryption.** Pairing keeps unknown devices out, but anyone who can read the network traffic can read the PIN, tokens and, later, the screen. See "Security" in `PROTOCOL.md`.
-- The language choice is not saved; both apps start in the system language. Saving it needs a settings store, which does not exist yet.
 - The host UI has no automated tests (its project targets Windows and is not referenced by the test project). It was checked by running it.
 - Building the client on Windows needs Windows Developer Mode switched on (Flutter plugins use symlinks).
 - Android needs `CHANGE_WIFI_MULTICAST_STATE` for discovery; without it the `nsd` plugin refuses to browse. Found on a real device.
 - The host needs an inbound Windows Firewall allowance for its port; Windows asks on first run.
 - The encoder reads NV12 back from the GPU (about 3 MB per 1080p frame). Feeding textures to the encoder through a DXGI device manager would remove that copy if it ever limits frame rate.
-- The mouse pointer is not part of the duplicated image and is not drawn yet.
+- Input into programs running as administrator, and on the lock screen or UAC prompt, is blocked by Windows unless the host runs elevated.
+- Input was checked end to end with automated tests (protocol, router, host server with a recording injector, and the real injector moving the pointer to an exact pixel). Driving the host from the Windows client on the same PC cannot be tried by hand (the pointer would feed back into itself); touch, pen and the on-screen keyboard need a test on a phone or tablet.
 - The Windows client converts NV12 to RGBA on the CPU (BT.709 limited range); fine at 1080p30, a GPU path would be needed for higher rates.
 - On Android, the decoder does not yet handle the app going to the background and back (the texture surface is recreated); reconnecting restores the picture.
 - A dropped connection is not reconnected automatically.

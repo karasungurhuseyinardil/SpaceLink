@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using SpaceLink.Core;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -16,6 +18,9 @@ internal sealed class DesktopDuplicator : IDisposable
 
     private readonly IDXGIOutput1 _output;
     private IDXGIOutputDuplication? _duplication;
+    private byte[] _shapeBuffer = new byte[64 * 64 * 4];
+    private (int X, int Y) _hotspot;
+    private bool _haveShape;
 
     public DesktopDuplicator(IDXGIAdapter1 adapter, IDXGIOutput output)
     {
@@ -62,6 +67,9 @@ internal sealed class DesktopDuplicator : IDisposable
     /// <summary>The latest desktop image (BGRA). Valid once <see cref="TryAcquire"/> returned true.</summary>
     public ID3D11Texture2D Frame { get; }
 
+    /// <summary>Called from <see cref="TryAcquire"/> when the pointer moved or changed; the shape is null when unchanged.</summary>
+    public Action<CursorPosition, CursorShape?>? CursorChanged { get; set; }
+
     /// <summary>
     /// Waits up to <paramref name="timeoutMs"/> for the desktop image to change
     /// and copies it into <see cref="Frame"/>. False when nothing new arrived.
@@ -93,6 +101,11 @@ internal sealed class DesktopDuplicator : IDisposable
         result.CheckError();
         try
         {
+            if (info.LastMouseUpdateTime != 0)
+            {
+                ReportPointer(info);
+            }
+
             // Zero means only the mouse moved; the image is unchanged.
             if (info.LastPresentTime == 0)
             {
@@ -117,6 +130,75 @@ internal sealed class DesktopDuplicator : IDisposable
         _output.Dispose();
         Context.Dispose();
         Device.Dispose();
+    }
+
+    private void ReportPointer(OutduplFrameInfo info)
+    {
+        CursorShape? shape = null;
+        if (info.PointerShapeBufferSize > 0)
+        {
+            shape = ReadShape((int)info.PointerShapeBufferSize);
+        }
+
+        if (!_haveShape)
+        {
+            return; // Nothing to draw yet; the first update carries the shape.
+        }
+
+        var position = info.PointerPosition;
+        var x = position.Position.X + _hotspot.X;
+        var y = position.Position.Y + _hotspot.Y;
+        var visible = position.Visible && x >= 0 && y >= 0 && x < Width && y < Height;
+        CursorChanged?.Invoke(
+            new CursorPosition(
+                Math.Clamp((int)((long)x * 65535 / Math.Max(1, Width - 1)), 0, 65535),
+                Math.Clamp((int)((long)y * 65535 / Math.Max(1, Height - 1)), 0, 65535),
+                visible),
+            shape);
+    }
+
+    private CursorShape? ReadShape(int size)
+    {
+        if (_shapeBuffer.Length < size)
+        {
+            _shapeBuffer = new byte[size];
+        }
+
+        var handle = GCHandle.Alloc(_shapeBuffer, GCHandleType.Pinned);
+        OutduplPointerShapeInfo shapeInfo;
+        try
+        {
+            if (_duplication!.GetFramePointerShape((uint)size, handle.AddrOfPinnedObject(), out _, out shapeInfo).Failure)
+            {
+                return null;
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        try
+        {
+            var (width, height, rgba) = CursorConverter.ToRgba(
+                (uint)shapeInfo.Type,
+                (int)shapeInfo.Width,
+                (int)shapeInfo.Height,
+                (int)shapeInfo.Pitch,
+                _shapeBuffer.AsSpan(0, size));
+            if (width is < 1 or > 256 || height is < 1 or > 256)
+            {
+                return null;
+            }
+
+            _hotspot = (shapeInfo.HotSpot.X, shapeInfo.HotSpot.Y);
+            _haveShape = true;
+            return new CursorShape(width, height, _hotspot.X, _hotspot.Y, Width, rgba);
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
     }
 
     private IDXGIOutputDuplication? TryDuplicate()

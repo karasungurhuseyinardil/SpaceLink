@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using SpaceLink.Core.Input;
 using SpaceLink.Core.Security;
 using SpaceLink.Protocol;
 
@@ -117,7 +118,9 @@ public sealed class HostServer : IAsyncDisposable
     private readonly ITrustStore _trust;
     private readonly HostServerOptions _options;
     private readonly StreamHub? _video;
+    private readonly IInputInjector? _input;
     private readonly ConcurrentDictionary<Guid, VideoCounter> _videoCounters = new();
+    private readonly ConcurrentDictionary<Guid, InputSession> _inputSessions = new();
     private long _framesSent;
     private long _videoBytesSent;
     private readonly ConcurrentDictionary<Guid, ClientSessionInfo> _sessions = new();
@@ -126,15 +129,31 @@ public sealed class HostServer : IAsyncDisposable
     private Task? _acceptLoop;
 
     /// <param name="video">Screen stream to send to every client; null for no video.</param>
-    public HostServer(ITransport transport, IDiscoveryService? discovery, ITrustStore trust, HostServerOptions options, StreamHub? video = null)
+    /// <param name="input">Injects clients' input on this PC; null to accept none.</param>
+    public HostServer(
+        ITransport transport,
+        IDiscoveryService? discovery,
+        ITrustStore trust,
+        HostServerOptions options,
+        StreamHub? video = null,
+        IInputInjector? input = null)
     {
         _transport = transport;
         _discovery = discovery;
         _trust = trust;
         _options = options;
         _video = video;
+        _input = input;
         Pairing = new PairingCoordinator(options.PinLifetime, options.PairingLockout);
+        _trust.Changed += OnTrustChanged;
     }
+
+    /// <summary>True when input from clients can be applied on this PC at all.</summary>
+    public bool InputAvailable => _input is not null && _video is not null;
+
+    /// <summary>Input events applied for one session so far.</summary>
+    public int GetInputCount(Guid sessionId) =>
+        _inputSessions.TryGetValue(sessionId, out var input) ? input.Router.Applied : 0;
 
     /// <summary>Raised (on a thread-pool thread) whenever <see cref="Sessions"/> changes.</summary>
     public event Action? SessionsChanged;
@@ -261,6 +280,7 @@ public sealed class HostServer : IAsyncDisposable
             return;
         }
 
+        _trust.Changed -= OnTrustChanged;
         await _shutdown.CancelAsync().ConfigureAwait(false);
         if (_acceptLoop is not null)
         {
@@ -625,6 +645,22 @@ public sealed class HostServer : IAsyncDisposable
         var pending = new PendingPing();
         var pingLoop = PingLoopAsync(connection, pending, sessionEnd.Token);
         var (video, videoLoop) = await StartVideoAsync(connection, session, sessionEnd.Token).ConfigureAwait(false);
+        var cursorLoop = video is null ? null : CursorLoopAsync(connection, sessionEnd.Token);
+
+        InputSession? input = null;
+        if (InputAvailable)
+        {
+            input = new InputSession(session.ClientId, connection, new InputRouter(_input!, InputTarget), sessionEnd.Token);
+            _inputSessions[session.Id] = input;
+            await input.UpdateAsync(_trust).ConfigureAwait(false);
+        }
+        else
+        {
+            await connection.SendAsync(
+                MessageType.InputPermission,
+                MessageCodec.EncodeInputPermission(new InputPermissionMessage(false)),
+                sessionEnd.Token).ConfigureAwait(false);
+        }
 
         try
         {
@@ -653,6 +689,15 @@ public sealed class HostServer : IAsyncDisposable
                         video?.RequestKeyFrame();
                         break;
 
+                    case MessageType.InputEvent:
+                        var inputEvent = MessageCodec.DecodeInputEvent(payload.Span);
+                        if (input is { Allowed: true })
+                        {
+                            input.Router.Handle(inputEvent);
+                        }
+
+                        break;
+
                     case MessageType.Goodbye:
                         return;
 
@@ -664,11 +709,22 @@ public sealed class HostServer : IAsyncDisposable
         }
         finally
         {
+            if (input is not null)
+            {
+                _inputSessions.TryRemove(session.Id, out _);
+                input.Router.ReleaseAll();
+            }
+
             await sessionEnd.CancelAsync().ConfigureAwait(false);
             await pingLoop.ConfigureAwait(false);
             if (videoLoop is not null)
             {
                 await videoLoop.ConfigureAwait(false);
+            }
+
+            if (cursorLoop is not null)
+            {
+                await cursorLoop.ConfigureAwait(false);
             }
 
             if (video is not null)
@@ -763,6 +819,108 @@ public sealed class HostServer : IAsyncDisposable
     }
 
     /// <summary>Per-session video totals, updated by the session's video loop.</summary>
+    private InputTarget? InputTarget()
+    {
+        if (_video?.StreamedDisplay is not { } display || _video.Format is not { } format || format.Width == 0)
+        {
+            return null;
+        }
+
+        return new InputTarget(display.Id, (double)display.Width / format.Width);
+    }
+
+    private void OnTrustChanged()
+    {
+        foreach (var input in _inputSessions.Values)
+        {
+            _ = input.UpdateAsync(_trust);
+        }
+    }
+
+    /// <summary>Sends the host's pointer: its image when it changes, its position at most every 8 ms.</summary>
+    private async Task CursorLoopAsync(ITransportConnection connection, CancellationToken sessionEnd)
+    {
+        var sentShape = -1;
+        var sentPosition = -1;
+        try
+        {
+            while (!sessionEnd.IsCancellationRequested)
+            {
+                var changed = _video!.CursorChanged;
+                var cursor = _video.Cursor;
+                if (cursor.ShapeVersion != sentShape && cursor.Shape is { } shape)
+                {
+                    sentShape = cursor.ShapeVersion;
+                    var message = new CursorShapeMessage(shape.Width, shape.Height, shape.HotspotX, shape.HotspotY, shape.DisplayWidth, shape.Rgba);
+                    await connection.SendAsync(MessageType.CursorShape, MessageCodec.EncodeCursorShape(message), sessionEnd).ConfigureAwait(false);
+                }
+
+                if (cursor.PositionVersion != sentPosition)
+                {
+                    sentPosition = cursor.PositionVersion;
+                    var p = cursor.Position;
+                    var message = new CursorPositionMessage(p.X, p.Y, p.Visible && cursor.Shape is not null);
+                    await connection.SendAsync(MessageType.CursorPosition, MessageCodec.EncodeCursorPosition(message), sessionEnd).ConfigureAwait(false);
+                }
+
+                await changed.WaitAsync(sessionEnd).ConfigureAwait(false);
+                await Task.Delay(8, sessionEnd).ConfigureAwait(false);
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException or ProtocolException)
+        {
+            // Session ended, or a shape that cannot be sent.
+        }
+    }
+
+    /// <summary>One session's input: its router, and whether its client may control this PC.</summary>
+    private sealed class InputSession(string clientId, ITransportConnection connection, InputRouter router, CancellationToken sessionEnd)
+    {
+        private readonly SemaphoreSlim _sendGate = new(1, 1);
+        private bool? _sent;
+
+        public InputRouter Router => router;
+
+        public bool Allowed { get; private set; }
+
+        /// <summary>Re-reads the permission; tells the client when it changed and lets go of held input when revoked.</summary>
+        public async Task UpdateAsync(ITrustStore trust)
+        {
+            var allowed = trust.Clients.FirstOrDefault(c => c.ClientId == clientId)?.AllowInput ?? false;
+            Allowed = allowed;
+            if (!allowed)
+            {
+                router.ReleaseAll();
+            }
+
+            try
+            {
+                await _sendGate.WaitAsync(sessionEnd).ConfigureAwait(false);
+                try
+                {
+                    if (_sent == allowed)
+                    {
+                        return;
+                    }
+
+                    _sent = allowed;
+                    await connection.SendAsync(
+                        MessageType.InputPermission,
+                        MessageCodec.EncodeInputPermission(new InputPermissionMessage(allowed)),
+                        sessionEnd).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _sendGate.Release();
+                }
+            }
+            catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
+            {
+                // Session ended.
+            }
+        }
+    }
+
     private sealed class VideoCounter
     {
         private long _frames;

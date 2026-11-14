@@ -48,6 +48,33 @@ public sealed class TrustStoreTests : IDisposable
     }
 
     [Fact]
+    public void AllowInput_DefaultsToOn_IsSaved_AndRaisesChanged()
+    {
+        var store = new JsonFileTrustStore(StorePath);
+        store.Pair("client-1", "Pixel 8", "android");
+        Assert.True(store.Clients.Single().AllowInput);
+        var changes = 0;
+        store.Changed += () => changes++;
+
+        Assert.True(store.SetAllowInput("client-1", false));
+        Assert.False(store.SetAllowInput("unknown", false));
+
+        Assert.Equal(1, changes);
+        Assert.False(new JsonFileTrustStore(StorePath).Clients.Single().AllowInput);
+    }
+
+    [Fact]
+    public void StoreWrittenBeforeInputPermissions_LoadsWithInputAllowed()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);
+        File.WriteAllText(StorePath, """
+            {"HostId":"abc","Clients":[{"ClientId":"c","Name":"n","Platform":"android","TokenHash":"00","PairedAt":"2026-01-01T00:00:00+00:00","LastSeen":"2026-01-01T00:00:00+00:00"}]}
+            """);
+
+        Assert.True(new JsonFileTrustStore(StorePath).Clients.Single().AllowInput);
+    }
+
+    [Fact]
     public void Forget_RemovesClient_AndPersists()
     {
         var store = new JsonFileTrustStore(StorePath);

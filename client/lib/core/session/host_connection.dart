@@ -11,11 +11,7 @@ import 'credentials.dart';
 /// The host turned the client away: at HelloAck (protocol version) or while
 /// pairing (rejected, too many wrong PINs, timed out, pairing locked).
 class ConnectionRejectedException implements Exception {
-  const ConnectionRejectedException({
-    required this.reason,
-    required this.message,
-    required this.hostProtocolVersion,
-  });
+  const ConnectionRejectedException({required this.reason, required this.message, required this.hostProtocolVersion});
 
   /// One of [RejectReasons] or [PairingRejectReasons].
   final String reason;
@@ -96,6 +92,25 @@ abstract interface class HostSession {
   /// Round-trip time of each answered Ping.
   Stream<Duration> get latency;
 
+  /// Whether the host lets this client control it; false until it says so.
+  bool get inputAllowed;
+
+  /// Each InputPermission as it arrives.
+  Stream<bool> get inputPermission;
+
+  /// Sends one input event; ignored by the host unless [inputAllowed].
+  void sendInput(InputEventMessage event);
+
+  /// Latest image of the host's pointer, or null before the first.
+  CursorShapeMessage? get cursorShape;
+
+  Stream<CursorShapeMessage> get cursorShapes;
+
+  /// Latest pointer position, or null before the first.
+  CursorPositionMessage? get cursorPosition;
+
+  Stream<CursorPositionMessage> get cursorPositions;
+
   /// Completes when the session ends.
   Future<SessionEnd> get closed;
 
@@ -143,6 +158,9 @@ class HostConnection implements HostSession {
   final _latency = StreamController<Duration>.broadcast();
   final _displayConfigs = StreamController<DisplayConfigMessage>.broadcast();
   final _videoFrames = StreamController<VideoFrameMessage>.broadcast();
+  final _inputPermission = StreamController<bool>.broadcast();
+  final _cursorShapes = StreamController<CursorShapeMessage>.broadcast();
+  final _cursorPositions = StreamController<CursorPositionMessage>.broadcast();
   final _closed = Completer<SessionEnd>();
   final _helloAck = Completer<HelloAckMessage>();
   final _authResults = StreamController<AuthResultMessage>();
@@ -167,6 +185,31 @@ class HostConnection implements HostSession {
 
   @override
   Stream<VideoFrameMessage> get videoFrames => _videoFrames.stream;
+
+  @override
+  bool inputAllowed = false;
+
+  @override
+  Stream<bool> get inputPermission => _inputPermission.stream;
+
+  @override
+  void sendInput(InputEventMessage event) {
+    if (!_closed.isCompleted && inputAllowed) {
+      _send(MessageType.inputEvent, MessageCodec.encodeInputEvent(event));
+    }
+  }
+
+  @override
+  CursorShapeMessage? cursorShape;
+
+  @override
+  Stream<CursorShapeMessage> get cursorShapes => _cursorShapes.stream;
+
+  @override
+  CursorPositionMessage? cursorPosition;
+
+  @override
+  Stream<CursorPositionMessage> get cursorPositions => _cursorPositions.stream;
 
   @override
   void requestKeyFrame() {
@@ -321,10 +364,10 @@ class HostConnection implements HostSession {
         case _Stage.auth:
           if (frame.type == MessageType.authResult) {
             _authResults.add(MessageCodec.decodeAuthResult(frame.payload));
-          } else if (frame.type == MessageType.displayConfig) {
-            // Sent right after AuthResult ok, possibly before this side
-            // switched to the session stage.
-            _onDisplayConfig(frame.payload);
+          } else {
+            // Session messages sent right after AuthResult ok, possibly
+            // before this side switched to the session stage.
+            _onSessionState(frame);
           }
         // Anything else before the session opens is ignored.
         case _Stage.session:
@@ -337,8 +380,11 @@ class HostConnection implements HostSession {
               _onPong(frame.payload);
             case MessageType.goodbye:
               _shutDown(SessionEnd.hostEnded);
-            case MessageType.displayConfig:
-              _onDisplayConfig(frame.payload);
+            case MessageType.displayConfig ||
+                MessageType.inputPermission ||
+                MessageType.cursorShape ||
+                MessageType.cursorPosition:
+              _onSessionState(frame);
             case MessageType.videoFrame:
               _videoFrames.add(MessageCodec.decodeVideoFrame(frame.payload));
             default:
@@ -349,6 +395,27 @@ class HostConnection implements HostSession {
     } on ProtocolException catch (e) {
       _fail(e);
       _shutDown(SessionEnd.protocolError);
+    }
+  }
+
+  /// Messages that describe the session's state; they may arrive before the session stage.
+  void _onSessionState(Frame frame) {
+    switch (frame.type) {
+      case MessageType.displayConfig:
+        _onDisplayConfig(frame.payload);
+      case MessageType.inputPermission:
+        inputAllowed = MessageCodec.decodeInputPermission(frame.payload).allowed;
+        _inputPermission.add(inputAllowed);
+      case MessageType.cursorShape:
+        final shape = MessageCodec.decodeCursorShape(frame.payload);
+        cursorShape = shape;
+        _cursorShapes.add(shape);
+      case MessageType.cursorPosition:
+        final position = MessageCodec.decodeCursorPosition(frame.payload);
+        cursorPosition = position;
+        _cursorPositions.add(position);
+      default:
+        break;
     }
   }
 
@@ -407,6 +474,9 @@ class HostConnection implements HostSession {
     unawaited(_latency.close());
     unawaited(_displayConfigs.close());
     unawaited(_videoFrames.close());
+    unawaited(_inputPermission.close());
+    unawaited(_cursorShapes.close());
+    unawaited(_cursorPositions.close());
   }
 }
 
@@ -446,7 +516,10 @@ class _Prompt implements PairingPrompt {
     try {
       while (true) {
         final next = HostConnection._nextResult(results, null);
-        final result = await Future.any([next, _cancelled.future.then<AuthResultMessage>((_) => throw const _Cancelled())]);
+        final result = await Future.any([
+          next,
+          _cancelled.future.then<AuthResultMessage>((_) => throw const _Cancelled()),
+        ]);
         if (result.status == AuthStatus.wrongPin) {
           attemptsLeft = result.attemptsLeft;
           _answer(result.attemptsLeft);

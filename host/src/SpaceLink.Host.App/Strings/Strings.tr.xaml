@@ -166,6 +166,8 @@
     <s:String x:Key="S.Dev.NoRegistered">Henüz eşleşmiş cihaz yok.</s:String>
     <s:String x:Key="S.Dev.TrustedDetail">{0} · Eşleşme: {1} · Son görülme: {2}</s:String>
     <s:String x:Key="S.Dev.Connected">Bağlı</s:String>
+    <s:String x:Key="S.Dev.AllowInput">Kontrol</s:String>
+    <s:String x:Key="S.Dev.AllowInputHelp">Bu cihaz bu bilgisayarı fare, klavye, dokunma ve kalemle kontrol edebilir. Kapatınca cihaz yalnızca ekranı görür.</s:String>
     <s:String x:Key="S.Dev.ForgetShort">Unut</s:String>
     <s:String x:Key="S.Dev.ForgetBody">Cihazın oturum anahtarı bu bilgisayardan silinir. Yeniden bağlanabilmesi için tekrar eşleşmesi gerekir.</s:String>
     <s:String x:Key="S.Dev.Danger">TEHLİKELİ BÖLGE</s:String>

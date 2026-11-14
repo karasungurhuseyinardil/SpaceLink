@@ -19,4 +19,7 @@ public enum MessageType : byte
     AuthResult = 10,
     PairPin = 11,
     KeyFrameRequest = 12,
+    InputPermission = 13,
+    CursorShape = 14,
+    CursorPosition = 15,
 }

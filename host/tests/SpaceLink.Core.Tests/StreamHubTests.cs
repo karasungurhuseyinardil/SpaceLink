@@ -209,6 +209,11 @@ internal sealed class FakeScreenStream(DisplayInfo display, VideoStreamFormat fo
 
     public string EncoderName => "Fake encoder";
 
+    public event Action<CursorPosition, CursorShape?>? CursorChanged;
+
+    /// <summary>Reports a pointer change as the capture thread would.</summary>
+    public void MoveCursor(int x, int y, CursorShape? shape = null) => CursorChanged?.Invoke(new CursorPosition(x, y, true), shape);
+
     public int KeyFrameRequests => Volatile.Read(ref _keyFrameRequests);
 
     public bool Disposed { get; private set; }

@@ -62,6 +62,7 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
       platform: platform,
       videoDecoder: createVideoDecoder(),
       onConnected: settings.rememberHost,
+      shouldReconnect: () => settings.autoReconnect,
     );
   }
 

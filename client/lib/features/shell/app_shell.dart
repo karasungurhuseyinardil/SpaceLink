@@ -90,7 +90,7 @@ class _AppShellState extends State<AppShell> {
         if (controller.status == ConnectionStatus.pairing) {
           return PinEntryScreen(controller: controller);
         }
-        if (controller.status == ConnectionStatus.connecting || controller.problem != null) {
+        if (controller.status == ConnectionStatus.connecting || controller.problem != null || controller.reconnecting) {
           return ConnectionProgressScreen(controller: controller);
         }
         return _tabs(context);

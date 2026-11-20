@@ -23,7 +23,7 @@ class ConnectionProgressScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final target = controller.target;
-    final connecting = controller.status == ConnectionStatus.connecting;
+    final connecting = controller.status == ConnectionStatus.connecting || controller.reconnecting;
     final hostLabel = controller.targetName ?? target?.host ?? '';
 
     return Scaffold(
@@ -71,7 +71,11 @@ class ConnectionProgressScreen extends StatelessWidget {
                   ),
                 const SizedBox(height: SlSpace.md),
                 if (connecting)
-                  _Connecting(hostLabel: hostLabel, onCancel: controller.cancel)
+                  _Connecting(
+                    hostLabel: hostLabel,
+                    onCancel: controller.cancel,
+                    reconnectAttempt: controller.reconnecting ? controller.reconnectAttempt : null,
+                  )
                 else if (controller.problem case final problem?)
                   _Problem(problem: problem, controller: controller),
               ],
@@ -84,10 +88,13 @@ class ConnectionProgressScreen extends StatelessWidget {
 }
 
 class _Connecting extends StatelessWidget {
-  const _Connecting({required this.hostLabel, required this.onCancel});
+  const _Connecting({required this.hostLabel, required this.onCancel, this.reconnectAttempt});
 
   final String hostLabel;
   final VoidCallback onCancel;
+
+  /// Set while getting a dropped session back: attempts made so far.
+  final int? reconnectAttempt;
 
   @override
   Widget build(BuildContext context) {
@@ -112,10 +119,15 @@ class _Connecting extends StatelessWidget {
             ),
           ),
           const SizedBox(height: SlSpace.lg),
-          Text(l.connectingTitle(hostLabel), style: SlText.headlineMd, textAlign: TextAlign.center),
+          Text(
+            reconnectAttempt == null ? l.connectingTitle(hostLabel) : l.reconnectingTitle(hostLabel),
+            key: const Key('connecting-title'),
+            style: SlText.headlineMd,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: SlSpace.xs),
           Text(
-            l.connectingSubtitle,
+            reconnectAttempt == null ? l.connectingSubtitle : l.reconnectingSubtitle(reconnectAttempt!),
             style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),

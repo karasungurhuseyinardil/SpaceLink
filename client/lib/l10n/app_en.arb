@@ -318,5 +318,23 @@
   "forgetAndPair": "Forget and Pair Again",
   "trustCertificate": "Trust This Computer's Certificate",
   "problemUnreachableWeb": "In a browser, open the computer once over https and accept its certificate (button below), then try again.",
-  "capabilityDiscoveryOrigin": "The computer that served this page"
+  "capabilityDiscoveryOrigin": "The computer that served this page",
+  "reconnectingTitle": "Reconnecting to {host}…",
+  "@reconnectingTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "reconnectingSubtitle": "The connection dropped. Attempt {count}; trying for up to five minutes.",
+  "@reconnectingSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAutoReconnect": "Reconnect automatically",
+  "settingsAutoReconnectHelp": "When the connection drops or the computer restarts SpaceLink Host, connect again for up to five minutes."
 }

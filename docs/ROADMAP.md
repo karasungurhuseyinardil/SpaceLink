@@ -40,7 +40,7 @@ Acceptance:
 - [x] Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent
 - [ ] 1080p at 30 fps or better on local Wi-Fi — 1080p streams; the rate follows screen changes (about 24 fps seen on the same PC). Not measured over Wi-Fi yet
 - [ ] Measured glass-to-glass latency reported — not measured; only the network round trip (Ping) is shown
-- [ ] Stream recovers after a dropped connection — the decoder recovers from lost or bad frames with key-frame requests; after a dropped connection the user has to reconnect (no automatic reconnect yet)
+- [x] Stream recovers after a dropped connection — the decoder recovers from lost or bad frames with key-frame requests; a dropped session (network lost, host closed or restarted) is reconnected for up to five minutes, waiting 1, 2, 4, 8, then 15 s between attempts; checked on the phone by restarting SpaceLink Host. Not when the host sent the device away, asks to pair again, or presents another certificate. Can be turned off in Settings.
 
 ## 3. Input back-channel — done, needs a device test
 

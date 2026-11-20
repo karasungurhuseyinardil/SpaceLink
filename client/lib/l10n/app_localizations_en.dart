@@ -671,4 +671,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get capabilityDiscoveryOrigin => 'The computer that served this page';
+
+  @override
+  String reconnectingTitle(String host) {
+    return 'Reconnecting to $host…';
+  }
+
+  @override
+  String reconnectingSubtitle(int count) {
+    return 'The connection dropped. Attempt $count; trying for up to five minutes.';
+  }
+
+  @override
+  String get settingsAutoReconnect => 'Reconnect automatically';
+
+  @override
+  String get settingsAutoReconnectHelp =>
+      'When the connection drops or the computer restarts SpaceLink Host, connect again for up to five minutes.';
 }

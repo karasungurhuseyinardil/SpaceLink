@@ -134,6 +134,20 @@ class SettingsScreen extends StatelessWidget {
                   ListenableBuilder(
                     listenable: settings,
                     builder: (context, _) => SlSettingRow(
+                      icon: Icons.autorenew,
+                      title: l.settingsAutoReconnect,
+                      description: l.settingsAutoReconnectHelp,
+                      trailing: Switch(
+                        key: const Key('auto-reconnect'),
+                        value: settings.autoReconnect,
+                        onChanged: settings.setAutoReconnect,
+                      ),
+                    ),
+                  ),
+                  const Divider(),
+                  ListenableBuilder(
+                    listenable: settings,
+                    builder: (context, _) => SlSettingRow(
                       icon: Icons.history,
                       title: l.settingsClearHistory,
                       description: l.settingsClearHistoryHelp(settings.recentHosts.length),

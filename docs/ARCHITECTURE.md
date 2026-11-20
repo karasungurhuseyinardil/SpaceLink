@@ -161,6 +161,5 @@ Which parts are live today:
 - Input was checked end to end with automated tests (protocol, router, host server with a recording injector, and the real injector moving the pointer to an exact pixel). Driving the host from the Windows client on the same PC cannot be tried by hand (the pointer would feed back into itself); touch and trackpad mode were checked from a phone; the on-screen keyboard and pen still need a device test.
 - The Windows client converts NV12 to RGBA on the CPU (BT.709 limited range); fine at 1080p30, a GPU path would be needed for higher rates.
 - On Android, the decoder does not yet handle the app going to the background and back (the texture surface is recreated); reconnecting restores the picture.
-- A dropped connection is not reconnected automatically.
 - iOS builds need a Mac. The `client/ios` folder is generated but unverified.
 - Release distribution of the milestone 6 driver needs an EV code-signing certificate.

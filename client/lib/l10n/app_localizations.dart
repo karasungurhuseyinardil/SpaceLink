@@ -1261,6 +1261,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The computer that served this page'**
   String get capabilityDiscoveryOrigin;
+
+  /// No description provided for @reconnectingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting to {host}…'**
+  String reconnectingTitle(String host);
+
+  /// No description provided for @reconnectingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection dropped. Attempt {count}; trying for up to five minutes.'**
+  String reconnectingSubtitle(int count);
+
+  /// No description provided for @settingsAutoReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect automatically'**
+  String get settingsAutoReconnect;
+
+  /// No description provided for @settingsAutoReconnectHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When the connection drops or the computer restarts SpaceLink Host, connect again for up to five minutes.'**
+  String get settingsAutoReconnectHelp;
 }
 
 class _AppLocalizationsDelegate

@@ -672,4 +672,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get capabilityDiscoveryOrigin => 'Bu sayfayı sunan bilgisayar';
+
+  @override
+  String reconnectingTitle(String host) {
+    return '$host Bilgisayarına Yeniden Bağlanılıyor…';
+  }
+
+  @override
+  String reconnectingSubtitle(int count) {
+    return 'Bağlantı koptu. Deneme $count; en fazla beş dakika denenecek.';
+  }
+
+  @override
+  String get settingsAutoReconnect => 'Otomatik yeniden bağlan';
+
+  @override
+  String get settingsAutoReconnectHelp =>
+      'Bağlantı koptuğunda veya bilgisayar SpaceLink Host\'u yeniden başlattığında beş dakikaya kadar yeniden bağlanır.';
 }

@@ -60,7 +60,35 @@ class ConnectionController extends ChangeNotifier {
     VideoDecoder videoDecoder = const UnsupportedVideoDecoder(),
     this.onConnected,
     this.forgetHost,
+    this.shouldReconnect,
   }) : _decoder = videoDecoder;
+
+  /// Whether a dropped session is reconnected; null means always.
+  final bool Function()? shouldReconnect;
+
+  /// How long a dropped session is retried before the problem is shown.
+  static const reconnectWindow = Duration(minutes: 5);
+
+  /// Waits between reconnect attempts; the last one repeats.
+  static const reconnectDelays = [
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+    Duration(seconds: 8),
+    Duration(seconds: 15),
+  ];
+
+  /// True from a dropped session until it is back, given up, or cancelled.
+  bool reconnecting = false;
+
+  /// Reconnect attempts made since the session dropped.
+  int reconnectAttempt = 0;
+
+  Timer? _reconnectTimer;
+
+  /// Time spent waiting between attempts so far; counts towards [reconnectWindow].
+  Duration _reconnectWaited = Duration.zero;
+  SessionEnd? _droppedBecause;
 
   /// Deletes this client's token and pinned certificate for a host, so the
   /// next connection pairs from scratch.
@@ -292,6 +320,7 @@ class ConnectionController extends ChangeNotifier {
     }
 
     _clearPairing();
+    _endReconnect();
     _session = session;
     connectedHostName = session.hostName;
     latency = null;
@@ -324,7 +353,16 @@ class ConnectionController extends ChangeNotifier {
     _positionSubscription = session.cursorPositions.listen((position) => cursorPosition.value = position);
     unawaited(
       session.closed.then((end) {
-        if (identical(_session, session)) {
+        if (!identical(_session, session)) {
+          return;
+        }
+        // The host went away or the network dropped: try to get the session back.
+        // Not when the host sent this device away, or the data was not understood.
+        final transient = end == SessionEnd.hostClosed || end == SessionEnd.connectionLost;
+        if (transient && (shouldReconnect?.call() ?? true)) {
+          _toIdle(null);
+          _beginReconnect(end);
+        } else {
           _toIdle(end == SessionEnd.userDisconnected ? null : SessionEnded(end));
         }
       }),
@@ -385,9 +423,73 @@ class ConnectionController extends ChangeNotifier {
     }
   }
 
-  /// Abandons the attempt in progress, including pairing.
+  void _beginReconnect(SessionEnd end) {
+    reconnecting = true;
+    reconnectAttempt = 0;
+    _droppedBecause = end;
+    _reconnectWaited = Duration.zero;
+    _scheduleReconnect();
+  }
+
+  void _scheduleReconnect() {
+    final delay = reconnectDelays[reconnectAttempt.clamp(0, reconnectDelays.length - 1)];
+    _reconnectWaited += delay;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(delay, _tryReconnect);
+    _notify();
+  }
+
+  Future<void> _tryReconnect() async {
+    final uri = target;
+    if (!reconnecting || uri == null || status != ConnectionStatus.idle || _disposed) {
+      return;
+    }
+    reconnectAttempt++;
+    await connect(uri, name: targetName, screenWidth: _screenWidth, screenHeight: _screenHeight);
+    if (!reconnecting) {
+      return; // Connected (which ends reconnecting), or cancelled meanwhile.
+    }
+    final failed = problem;
+    final transient =
+        failed is ConnectFailed &&
+        (failed.kind == ConnectionFailure.unreachable || failed.kind == ConnectionFailure.timeout);
+    if (status == ConnectionStatus.pairing) {
+      // The host no longer knows this device: pairing takes over.
+      _endReconnect();
+    } else if (transient && _reconnectWaited < reconnectWindow) {
+      problem = null;
+      _scheduleReconnect();
+    } else {
+      // Given up, or a problem retrying cannot fix (refused, certificate changed).
+      final end = _droppedBecause!;
+      _endReconnect();
+      if (transient) {
+        problem = SessionEnded(end);
+      }
+      _notify();
+    }
+  }
+
+  void _endReconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    reconnecting = false;
+    _droppedBecause = null;
+  }
+
+  /// Abandons the attempt in progress, including pairing and reconnecting.
   void cancel() {
+    if (reconnecting && status == ConnectionStatus.idle) {
+      _attempt++;
+      _endReconnect();
+      problem = null;
+      target = null;
+      targetName = null;
+      _notify();
+      return;
+    }
     if (status == ConnectionStatus.connecting || status == ConnectionStatus.pairing) {
+      _endReconnect();
       _attempt++;
       _prompt?.cancel();
       _toIdle(null);
@@ -563,6 +665,7 @@ class ConnectionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _reconnectTimer?.cancel();
     unawaited(_hostsSubscription?.cancel());
     unawaited(_latencySubscription?.cancel());
     _stopVideo();

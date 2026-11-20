@@ -34,6 +34,7 @@ void main() {
     clientName: 'Test client',
     platform: 'windows',
     onConnected: settings.rememberHost,
+    shouldReconnect: () => settings.autoReconnect,
   );
 
   /// Pumps the app in Turkish on a phone-sized (or given) surface.
@@ -240,16 +241,107 @@ void main() {
     expect(find.byKey(const Key('manual-card')), findsOneWidget);
   });
 
-  testWidgets('shows why the session ended when the host goes away', (tester) async {
+  testWidgets('shows why the session ended when the host sends this device away', (tester) async {
+    await pumpApp(tester, (_, _, _, _) async => session);
+    await connectByAddress(tester, '10.0.0.5');
+
+    session.closedCompleter.complete(SessionEnd.hostEnded);
+    await settle(tester);
+
+    expect(find.text('Bağlantı Kesildi'), findsOneWidget);
+    expect(find.text('HATA_KODU: HOST_DISCONNECT'), findsOneWidget);
+    expect(attempts, hasLength(1), reason: 'sent away on purpose: no reconnect');
+  });
+
+  testWidgets('a dropped session reconnects by itself, waiting longer after each failure', (tester) async {
+    final second = _FakeSession();
+    var calls = 0;
+    await pumpApp(tester, (_, _, _, _) async {
+      calls++;
+      return switch (calls) {
+        1 => session,
+        2 || 3 => throw const ConnectionFailedException(ConnectionFailure.unreachable, 'down'),
+        _ => second,
+      };
+    });
+    await connectByAddress(tester, '10.0.0.5');
+    session.closedCompleter.complete(SessionEnd.connectionLost);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('10.0.0.5 Bilgisayarına Yeniden Bağlanılıyor…'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1)); // attempt 1 fails
+    await tester.pump();
+    expect(attempts, hasLength(2));
+    expect(find.textContaining('Deneme 1'), findsOneWidget);
+    // Attempt 1 ran at 1 s; the next waits 2 s (at 3 s), then 4 s (at 7 s).
+    await tester.pump(const Duration(milliseconds: 1300)); // 2.8 s
+    expect(attempts, hasLength(2));
+    await tester.pump(const Duration(milliseconds: 300)); // 3.1 s: attempt 2 fails
+    await tester.pump();
+    expect(attempts, hasLength(3));
+    await tester.pump(const Duration(seconds: 4)); // 7.1 s: attempt 3 connects
+    await settle(tester);
+
+    expect(attempts, hasLength(4));
+    expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
+  });
+
+  testWidgets('reconnecting can be cancelled, and gives up after five minutes', (tester) async {
+    var calls = 0;
+    await pumpApp(tester, (_, _, _, _) async {
+      calls++;
+      if (calls == 1) {
+        return session;
+      }
+      throw const ConnectionFailedException(ConnectionFailure.timeout, 'no answer');
+    });
+    await connectByAddress(tester, '10.0.0.5');
+    session.closedCompleter.complete(SessionEnd.hostClosed);
+    await settle(tester);
+
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(seconds: 15));
+    }
+    await settle(tester);
+    expect(find.text('Bağlantı Kesildi'), findsOneWidget, reason: 'gave up');
+    final tries = attempts.length;
+    expect(tries, greaterThan(15));
+    await tester.pump(const Duration(seconds: 30));
+    expect(attempts, hasLength(tries), reason: 'no more attempts after giving up');
+  });
+
+  testWidgets('with automatic reconnect off, a dropped session shows the problem', (tester) async {
+    await settings.setAutoReconnect(false);
     await pumpApp(tester, (_, _, _, _) async => session);
     await connectByAddress(tester, '10.0.0.5');
 
     session.closedCompleter.complete(SessionEnd.hostClosed);
     await settle(tester);
 
-    expect(find.text('Bağlantı Kesildi'), findsOneWidget);
     expect(find.text('HATA_KODU: CONNECTION_LOST'), findsOneWidget);
-    expect(find.byKey(const Key('retry')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(attempts, hasLength(1));
+  });
+
+  testWidgets('cancelling a reconnect returns home', (tester) async {
+    var calls = 0;
+    await pumpApp(tester, (_, _, _, _) async {
+      calls++;
+      if (calls == 1) {
+        return session;
+      }
+      throw const ConnectionFailedException(ConnectionFailure.unreachable, 'down');
+    });
+    await connectByAddress(tester, '10.0.0.5');
+    session.closedCompleter.complete(SessionEnd.connectionLost);
+    await settle(tester);
+
+    await tester.tap(find.byKey(const Key('cancel-connect')));
+    await settle(tester);
+    expect(find.byKey(const Key('manual-card')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20));
+    expect(attempts, hasLength(1));
   });
 
   testWidgets('explains manual entry where discovery is unsupported', (tester) async {

@@ -73,6 +73,7 @@ class ClientSettings extends ChangeNotifier {
   static const _recentKey = 'spacelink.recentHosts';
   static const _languageKey = 'spacelink.language';
   static const _touchKey = 'spacelink.touchMode';
+  static const _reconnectKey = 'spacelink.autoReconnect';
   static const maxRecent = 10;
 
   final ClientSettingsStore _store;
@@ -80,6 +81,9 @@ class ClientSettings extends ChangeNotifier {
   PictureFit pictureFit = PictureFit.contain;
   bool keepScreenOn = true;
   TouchMode touchMode = TouchMode.direct;
+
+  /// Get a dropped session back by itself.
+  bool autoReconnect = true;
   List<RecentHost> recentHosts = const [];
 
   /// Interface language code, or null to follow the system.
@@ -89,6 +93,7 @@ class ClientSettings extends ChangeNotifier {
     pictureFit = PictureFit.values.asNameMap()[await _store.read(_fitKey)] ?? PictureFit.contain;
     keepScreenOn = (await _store.read(_keepOnKey)) != 'false';
     touchMode = TouchMode.values.asNameMap()[await _store.read(_touchKey)] ?? TouchMode.direct;
+    autoReconnect = (await _store.read(_reconnectKey)) != 'false';
     final language = await _store.read(_languageKey);
     languageCode = language == null || language.isEmpty ? null : language;
     final stored = await _store.read(_recentKey);
@@ -114,6 +119,12 @@ class ClientSettings extends ChangeNotifier {
     keepScreenOn = value;
     notifyListeners();
     await _store.write(_keepOnKey, value.toString());
+  }
+
+  Future<void> setAutoReconnect(bool value) async {
+    autoReconnect = value;
+    notifyListeners();
+    await _store.write(_reconnectKey, value.toString());
   }
 
   Future<void> setTouchMode(TouchMode value) async {

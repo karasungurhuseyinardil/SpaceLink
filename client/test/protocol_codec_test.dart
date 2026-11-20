@@ -15,11 +15,11 @@ void main() {
   const clientId = '3f2a9c1e5b7d4a608e1f2c3b4d5e6f70';
   const hostId = '9d8c7b6a5f4e3d2c1b0a998877665544';
   const token = 'q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c';
-  const mismatchText = 'Host uses protocol v2, client uses v3. Update SpaceLink on both devices to the same version.';
+  const mismatchText = 'Host uses protocol v3, client uses v4. Update SpaceLink on both devices to the same version.';
 
   final hellos = {
     'hello_android': const HelloMessage(
-      protocolVersion: 2,
+      protocolVersion: 3,
       clientId: clientId,
       clientName: 'Pixel 8',
       platform: 'android',
@@ -28,7 +28,7 @@ void main() {
       codecs: ['h264'],
     ),
     'hello_unicode_name': const HelloMessage(
-      protocolVersion: 2,
+      protocolVersion: 3,
       clientId: clientId,
       clientName: 'Ardıl\'ın "Tablet" ✓ 🚀',
       platform: 'ios',
@@ -40,7 +40,7 @@ void main() {
   final acks = {
     'hello_ack_accepted': const HelloAckMessage(
       accepted: true,
-      protocolVersion: 2,
+      protocolVersion: 3,
       hostId: hostId,
       hostName: 'DESKTOP-ARDIL',
       reason: '',
@@ -48,7 +48,7 @@ void main() {
     ),
     'hello_ack_version_mismatch': const HelloAckMessage(
       accepted: false,
-      protocolVersion: 2,
+      protocolVersion: 3,
       hostId: hostId,
       hostName: 'DESKTOP-ARDIL',
       reason: RejectReasons.versionMismatch,

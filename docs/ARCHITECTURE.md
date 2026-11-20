@@ -36,6 +36,8 @@ Use another device as a second screen for a Windows PC over the local network. T
 
 | D21 | QR pairing | The host's QR code is a `spacelink://pair` link with its addresses and current PIN (QRCoder on the host). Clients scan it with `mobile_scanner` (Android, iOS, browsers in a secure context) or paste the link (Windows, and as a fallback everywhere) | One step instead of typing an address and a PIN; Windows has no camera scanning in `mobile_scanner` |
 
+| D22 | Encryption (protocol v3) | TLS only (`wss://`) with a self-signed ECDSA P-256 certificate per host, kept in the user's Windows certificate store; native clients pin its SHA-256 per host (from the pairing link, else on first trusted use) and check it before sending the token; browsers accept it once on an https page the host serves | No certificate authority exists for LAN devices; pinning gives the same protection after pairing. `crypto` and `web` packages added to the client |
+
 D10 to D15 were taken during implementation and approved on 2026-11-14 together with D16 to D18. Changing any decision requires explicit approval.
 
 ## Components
@@ -145,7 +147,7 @@ Which parts are live today:
 
 ## Open points
 
-- **No encryption.** Pairing keeps unknown devices out, but anyone who can read the network traffic can read the PIN, tokens and, later, the screen. See "Security" in `PROTOCOL.md`.
+- Pairing by typed address trusts the host's certificate on first use; QR pairing checks it. See "Security" in `PROTOCOL.md`.
 - In a browser the camera is only available on https or localhost; the web client served over plain http on the LAN pairs by pasting the link instead.
 - The host UI has no automated tests (its project targets Windows and is not referenced by the test project). It was checked by running it.
 - Building the client on Windows needs Windows Developer Mode switched on (Flutter plugins use symlinks).

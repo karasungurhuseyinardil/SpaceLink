@@ -310,5 +310,12 @@
   "paste": "Paste",
   "cameraDenied": "Camera access was not allowed. Allow it in the system settings, or paste the pairing link below.",
   "cameraUnavailable": "The camera cannot be used here. In a browser this needs https; paste the pairing link below instead.",
-  "pairingCode": "Session verification code"
+  "pairingCode": "Session verification code",
+  "fingerprintTitle": "Computer's certificate fingerprint",
+  "fingerprintHelp": "It should match the one in SpaceLink Host > Settings > Security. If it does not, do not pair.",
+  "problemCertificateTitle": "Computer's Identity Changed",
+  "problemCertificateBody": "This computer presented a different certificate than when this device paired with it, so the connection was stopped. If SpaceLink Host was reinstalled or its certificate renewed, forget this computer here and pair again. Otherwise someone on the network may be impersonating it: do not continue.",
+  "forgetAndPair": "Forget and Pair Again",
+  "trustCertificate": "Trust This Computer's Certificate",
+  "problemUnreachableWeb": "In a browser, open the computer once over https and accept its certificate (button below), then try again."
 }

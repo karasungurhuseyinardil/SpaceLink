@@ -280,6 +280,13 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
     public string PrimaryAddress => IsRunning && PrimaryIp != Placeholder ? $"{PrimaryIp}:{Port}" : Placeholder;
 
+    /// <summary>SHA-256 of this host's TLS certificate; clients pin it.</summary>
+    public string CertificateFingerprint { get; private set; } = string.Empty;
+
+    /// <summary>The fingerprint in groups of four, for comparing with a client.</summary>
+    public string CertificateFingerprintText =>
+        CertificateFingerprint.Length == 0 ? Placeholder : TlsCertificates.FormatForPeople(CertificateFingerprint);
+
     /// <summary>What the QR code holds: addresses, port and the current PIN. Empty while not running.</summary>
     public string PairingLinkText { get; private set; } = string.Empty;
 
@@ -372,7 +379,10 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     public async Task StartAsync()
     {
         var video = new StreamHub(new DxgiScreenStreamSource(), Settings.ToStreamSettings(), Settings.DisplayId);
-        var server = new HostServer(new WebSocketTransport(), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video, new WindowsInputInjector());
+        var certificate = HostCertificate.LoadOrCreate(_trust.HostId);
+        CertificateFingerprint = TlsCertificates.Fingerprint(certificate);
+        Raise(nameof(CertificateFingerprint), nameof(CertificateFingerprintText));
+        var server = new HostServer(new WebSocketTransport(certificate), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video, new WindowsInputInjector());
         server.Activity += activity => _dispatcher.BeginInvoke(() => AddActivity(activity));
         server.SessionsChanged += () => _dispatcher.BeginInvoke(RefreshClients);
         server.Pairing.PendingChanged += () => _dispatcher.BeginInvoke(RefreshPending);
@@ -736,7 +746,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         var addresses = LocalAddresses().ToList();
         var text = addresses.Count == 0
             ? string.Empty
-            : new PairingLink(addresses, server.Port, _trust.HostId, HostName, server.Pairing.CurrentPin).ToString();
+            : new PairingLink(addresses, server.Port, _trust.HostId, HostName, server.Pairing.CurrentPin, CertificateFingerprint).ToString();
         if (text == PairingLinkText)
         {
             return;

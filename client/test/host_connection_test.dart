@@ -8,6 +8,7 @@ import 'package:spacelink_client/core/protocol/codec.dart';
 import 'package:spacelink_client/core/protocol/messages.dart';
 import 'package:spacelink_client/core/protocol_info.dart';
 import 'package:spacelink_client/core/session/credentials.dart';
+import 'package:spacelink_client/core/session/host_channel.dart';
 import 'package:spacelink_client/core/session/host_connection.dart';
 
 /// Runs the real [HostConnection] over loopback against a scripted WebSocket
@@ -47,6 +48,8 @@ void main() {
     PairingHandler? onPairing,
     Duration handshakeTimeout = const Duration(seconds: 5),
     Duration pingInterval = const Duration(seconds: 2),
+    String? presentedCertificate,
+    bool rejectCertificate = false,
   }) => HostConnection.connect(
     peer.uri,
     hello,
@@ -54,6 +57,10 @@ void main() {
     onPairing: onPairing ?? (_) => fail('unexpected pairing'),
     handshakeTimeout: handshakeTimeout,
     pingInterval: pingInterval,
+    // The loopback peer is plain ws; this stands in for what TLS would report.
+    open: (uri, {expectedCertificate}) => openPlainChannel(uri)
+      ..certificate = presentedCertificate
+      ..rejectedCertificate = rejectCertificate,
   );
 
   /// Answers Hello and Auth like a host that trusts every client.
@@ -405,12 +412,78 @@ void main() {
     });
   });
 
+  group('certificate pinning', () {
+    test('the first trusted session pins the certificate', () async {
+      acceptEveryone();
+
+      final connection = await connect(presentedCertificate: 'aa11');
+
+      expect(credentials.certificateFor(hostId), 'aa11');
+      await connection.close();
+    });
+
+    test('a different certificate stops before the token is sent', () async {
+      await credentials.saveToken(hostId, 'secret-token');
+      await credentials.saveCertificate(hostId, 'aa11');
+      acceptEveryone();
+
+      await expectLater(
+        connect(presentedCertificate: 'bb22'),
+        throwsA(
+          isA<ConnectionFailedException>()
+              .having((e) => e.kind, 'kind', ConnectionFailure.certificateChanged)
+              .having((e) => e.hostId, 'hostId', hostId),
+        ),
+      );
+      expect(peer.receivedAuth, isNull, reason: 'the token must not reach an impostor');
+      expect(credentials.certificateFor(hostId), 'aa11');
+    });
+
+    test('a refused certificate from a pairing link reads as changed', () async {
+      // TLS fails when the callback refuses the certificate; nothing listening gives the same error here.
+      await expectLater(
+        HostConnection.connect(
+          Uri.parse('ws://127.0.0.1:1/'),
+          hello,
+          credentials: credentials,
+          onPairing: (_) => fail('unexpected pairing'),
+          open: (uri, {expectedCertificate}) => openPlainChannel(uri)..rejectedCertificate = true,
+        ),
+        throwsA(isA<ConnectionFailedException>().having((e) => e.kind, 'kind', ConnectionFailure.certificateChanged)),
+      );
+    });
+
+    test('the pairing prompt shows the certificate', () async {
+      String? shown;
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(pairingRequired);
+          default:
+            break;
+        }
+      };
+
+      final attempt = connect(
+        presentedCertificate: 'cc33',
+        onPairing: (prompt) {
+          shown = prompt.certificate;
+          prompt.cancel();
+        },
+      );
+      await expectLater(attempt, throwsA(isA<ConnectionFailedException>()));
+      expect(shown, 'cc33');
+    });
+  });
+
   group('parseHostAddress', () {
     test('accepts host, host:port, IPv6 and ws:// forms', () {
-      expect(parseHostAddress(' 192.168.1.20 ').toString(), 'ws://192.168.1.20:47800/');
-      expect(parseHostAddress('desktop.local:5000').toString(), 'ws://desktop.local:5000/');
-      expect(parseHostAddress('[fe80::1]:5000').toString(), 'ws://[fe80::1]:5000/');
-      expect(parseHostAddress('ws://10.0.0.2').toString(), 'ws://10.0.0.2:47800/');
+      expect(parseHostAddress(' 192.168.1.20 ').toString(), 'wss://192.168.1.20:47800/');
+      expect(parseHostAddress('desktop.local:5000').toString(), 'wss://desktop.local:5000/');
+      expect(parseHostAddress('[fe80::1]:5000').toString(), 'wss://[fe80::1]:5000/');
+      expect(parseHostAddress('ws://10.0.0.2').toString(), 'wss://10.0.0.2:47800/');
     });
 
     test('rejects unusable input', () {

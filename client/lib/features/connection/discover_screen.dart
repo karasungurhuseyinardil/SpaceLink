@@ -562,7 +562,7 @@ class _WideLayout extends StatelessWidget {
               SlSectionHeader(
                 icon: Icons.lan_outlined,
                 title: l.manualTitle,
-                trailing: const SlBadge('TCP / WebSocket'),
+                trailing: const SlBadge('TLS / WSS'),
               ),
               const SizedBox(height: SlSpace.lg),
               ManualAddressForm(wide: true, onConnect: (uri) => connectTo(context, controller, uri)),

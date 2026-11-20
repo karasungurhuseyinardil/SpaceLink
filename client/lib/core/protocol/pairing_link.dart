@@ -8,6 +8,7 @@ class PairingLink {
     required this.hostId,
     required this.hostName,
     required this.pin,
+    this.certificate = '',
   });
 
   static const scheme = 'spacelink';
@@ -20,8 +21,11 @@ class PairingLink {
   final String hostName;
   final String pin;
 
+  /// SHA-256 of the host's TLS certificate (lowercase hex); empty when unknown.
+  final String certificate;
+
   /// WebSocket address for each of [addresses].
-  List<Uri> get uris => [for (final a in addresses) Uri(scheme: 'ws', host: a, port: port, path: '/')];
+  List<Uri> get uris => [for (final a in addresses) Uri(scheme: 'wss', host: a, port: port, path: '/')];
 
   /// Reads a link; null when it is not a SpaceLink pairing link this version understands.
   static PairingLink? tryParse(String text) {
@@ -42,14 +46,22 @@ class PairingLink {
       return null;
     }
     String get(String key) => Uri.decodeComponent(query[key] ?? '');
-    return PairingLink(addresses: addresses, port: port, hostId: get('id'), hostName: get('n'), pin: get('pin'));
+    return PairingLink(
+      addresses: addresses,
+      port: port,
+      hostId: get('id'),
+      hostName: get('n'),
+      pin: get('pin'),
+      certificate: get('f').toLowerCase(),
+    );
   }
 
   /// The link as text, parameters in a fixed order.
   @override
   String toString() =>
       '$scheme://pair?v=$formatVersion&id=${_escape(hostId)}&n=${_escape(hostName)}'
-      '&a=${addresses.map(_escape).join(',')}&p=$port&pin=${_escape(pin)}';
+      '&a=${addresses.map(_escape).join(',')}&p=$port&pin=${_escape(pin)}'
+      '${certificate.isEmpty ? '' : '&f=${_escape(certificate)}'}';
 
   /// Percent-encodes all but RFC 3986 unreserved characters, as .NET's
   /// Uri.EscapeDataString does; Dart's encodeComponent leaves !*'() as is.

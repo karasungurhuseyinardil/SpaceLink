@@ -67,7 +67,7 @@ class _AppShellState extends State<AppShell> {
           connectTo(
             context,
             widget.controller,
-            Uri(scheme: 'ws', host: '127.0.0.1', port: ProtocolInfo.defaultPort, path: '/'),
+            Uri(scheme: 'wss', host: '127.0.0.1', port: ProtocolInfo.defaultPort, path: '/'),
             name: 'USB (adb)',
           );
         },

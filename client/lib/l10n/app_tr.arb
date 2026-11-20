@@ -185,5 +185,12 @@
   "paste": "Yapıştır",
   "cameraDenied": "Kamera izni verilmedi. Sistem ayarlarından izin verin veya aşağıya eşleştirme bağlantısını yapıştırın.",
   "cameraUnavailable": "Kamera burada kullanılamıyor. Tarayıcıda https gerekir; bunun yerine aşağıya eşleştirme bağlantısını yapıştırın.",
-  "pairingCode": "Oturum doğrulama kodu"
+  "pairingCode": "Oturum doğrulama kodu",
+  "fingerprintTitle": "Bilgisayarın sertifika parmak izi",
+  "fingerprintHelp": "SpaceLink Host > Ayarlar > Güvenlik'teki ile aynı olmalı. Değilse eşleştirmeyin.",
+  "problemCertificateTitle": "Bilgisayarın Kimliği Değişti",
+  "problemCertificateBody": "Bu bilgisayar, bu cihazın eşleştiği zamankinden farklı bir sertifika sundu; bağlantı durduruldu. SpaceLink Host yeniden kurulduysa veya sertifikası yenilendiyse bu bilgisayarı burada unutup yeniden eşleştirin. Aksi hâlde ağdaki biri onun yerine geçiyor olabilir: devam etmeyin.",
+  "forgetAndPair": "Unut ve Yeniden Eşleştir",
+  "trustCertificate": "Bu Bilgisayarın Sertifikasına Güven",
+  "problemUnreachableWeb": "Tarayıcıda bilgisayarı bir kez https ile açıp sertifikasını kabul edin (aşağıdaki düğme), sonra yeniden deneyin."
 }

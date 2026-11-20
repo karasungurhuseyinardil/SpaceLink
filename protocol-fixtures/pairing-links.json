@@ -4,7 +4,10 @@
     {
       "name": "two_addresses",
       "text": "spacelink://pair?v=1&id=9d8c7b6a5f4e3d2c1b0a998877665544&n=DESKTOP-ARDIL&a=192.168.1.140,10.0.0.2&p=47800&pin=123456",
-      "addresses": ["192.168.1.140", "10.0.0.2"],
+      "addresses": [
+        "192.168.1.140",
+        "10.0.0.2"
+      ],
       "port": 47800,
       "hostId": "9d8c7b6a5f4e3d2c1b0a998877665544",
       "hostName": "DESKTOP-ARDIL",
@@ -13,11 +16,25 @@
     {
       "name": "unicode_name",
       "text": "spacelink://pair?v=1&id=abc&n=Ard%C4%B1l%27%C4%B1n%20PC%20%26%20Ofis&a=10.0.0.5&p=5000&pin=000042",
-      "addresses": ["10.0.0.5"],
+      "addresses": [
+        "10.0.0.5"
+      ],
       "port": 5000,
       "hostId": "abc",
       "hostName": "Ardıl'ın PC & Ofis",
       "pin": "000042"
+    },
+    {
+      "name": "with_certificate",
+      "text": "spacelink://pair?v=1&id=bad7c8a76c4f6730d73c1408a0897cee&n=REPZONE-ARDIL&a=192.168.1.140&p=47800&pin=635416&f=3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a",
+      "addresses": [
+        "192.168.1.140"
+      ],
+      "port": 47800,
+      "hostId": "bad7c8a76c4f6730d73c1408a0897cee",
+      "hostName": "REPZONE-ARDIL",
+      "pin": "635416",
+      "certificate": "3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a"
     }
   ],
   "invalid": [

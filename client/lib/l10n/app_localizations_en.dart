@@ -644,4 +644,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingCode => 'Session verification code';
+
+  @override
+  String get fingerprintTitle => 'Computer\'s certificate fingerprint';
+
+  @override
+  String get fingerprintHelp =>
+      'It should match the one in SpaceLink Host > Settings > Security. If it does not, do not pair.';
+
+  @override
+  String get problemCertificateTitle => 'Computer\'s Identity Changed';
+
+  @override
+  String get problemCertificateBody =>
+      'This computer presented a different certificate than when this device paired with it, so the connection was stopped. If SpaceLink Host was reinstalled or its certificate renewed, forget this computer here and pair again. Otherwise someone on the network may be impersonating it: do not continue.';
+
+  @override
+  String get forgetAndPair => 'Forget and Pair Again';
+
+  @override
+  String get trustCertificate => 'Trust This Computer\'s Certificate';
+
+  @override
+  String get problemUnreachableWeb =>
+      'In a browser, open the computer once over https and accept its certificate (button below), then try again.';
 }

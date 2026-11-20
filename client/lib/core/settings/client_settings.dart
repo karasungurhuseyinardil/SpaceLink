@@ -36,7 +36,7 @@ class RecentHost {
   final int port;
   final DateTime lastConnected;
 
-  Uri get uri => Uri(scheme: 'ws', host: address, port: port, path: '/');
+  Uri get uri => Uri(scheme: 'wss', host: address, port: port, path: '/');
 
   Map<String, Object?> toJson() => {
     'name': name,

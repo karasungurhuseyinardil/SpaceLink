@@ -645,4 +645,28 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pairingCode => 'Oturum doğrulama kodu';
+
+  @override
+  String get fingerprintTitle => 'Bilgisayarın sertifika parmak izi';
+
+  @override
+  String get fingerprintHelp =>
+      'SpaceLink Host > Ayarlar > Güvenlik\'teki ile aynı olmalı. Değilse eşleştirmeyin.';
+
+  @override
+  String get problemCertificateTitle => 'Bilgisayarın Kimliği Değişti';
+
+  @override
+  String get problemCertificateBody =>
+      'Bu bilgisayar, bu cihazın eşleştiği zamankinden farklı bir sertifika sundu; bağlantı durduruldu. SpaceLink Host yeniden kurulduysa veya sertifikası yenilendiyse bu bilgisayarı burada unutup yeniden eşleştirin. Aksi hâlde ağdaki biri onun yerine geçiyor olabilir: devam etmeyin.';
+
+  @override
+  String get forgetAndPair => 'Unut ve Yeniden Eşleştir';
+
+  @override
+  String get trustCertificate => 'Bu Bilgisayarın Sertifikasına Güven';
+
+  @override
+  String get problemUnreachableWeb =>
+      'Tarayıcıda bilgisayarı bir kez https ile açıp sertifikasını kabul edin (aşağıdaki düğme), sonra yeniden deneyin.';
 }

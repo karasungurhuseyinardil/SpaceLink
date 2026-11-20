@@ -2,6 +2,7 @@ import '../core/discovery/host_discovery.dart';
 import '../core/video/video_decoder.dart';
 
 export 'network_diagnosis_web.dart';
+export 'secure_channel_web.dart';
 
 /// Browsers cannot do mDNS; the user enters the host address instead.
 HostDiscovery createHostDiscovery() => const _NoDiscovery();

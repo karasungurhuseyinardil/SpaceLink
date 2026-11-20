@@ -150,6 +150,9 @@
     <s:String x:Key="S.Set.Protocol">Protocol version</s:String>
     <s:String x:Key="S.Set.FirewallHint">Allow this TCP port in Windows Firewall so other devices can connect.</s:String>
     <s:String x:Key="S.Set.FirewallDiag">Run Firewall Diagnosis</s:String>
+    <s:String x:Key="S.Set.Security">Security &amp; Encryption</s:String>
+    <s:String x:Key="S.Set.SecurityBody">Every connection is encrypted with TLS. This PC's certificate is kept in the Windows certificate store; paired devices remember its fingerprint and warn if it changes. You can compare the fingerprint a device shows with this one.</s:String>
+    <s:String x:Key="S.Set.Fingerprint">CERTIFICATE FINGERPRINT (SHA-256)</s:String>
     <s:String x:Key="S.Set.Version">Version &amp; Updates</s:String>
     <s:String x:Key="S.Set.AppVersion">Application version</s:String>
     <s:String x:Key="S.Set.AutoUpdate">Check for Updates Automatically</s:String>

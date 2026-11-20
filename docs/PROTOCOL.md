@@ -1,6 +1,8 @@
 # SpaceLink Protocol
 
-Version **2**. Handshake, authentication and pairing, keep-alive, the screen stream (DisplayConfig, VideoFrame, KeyFrameRequest), input (InputEvent, InputPermission), the host's mouse pointer (CursorShape, CursorPosition) and session end are specified.
+Version **3**. Handshake, authentication and pairing, keep-alive, the screen stream (DisplayConfig, VideoFrame, KeyFrameRequest), input (InputEvent, InputPermission), the host's mouse pointer (CursorShape, CursorPosition) and session end are specified.
+
+Version 3 requires TLS (`wss://`); the messages are those of version 2. Version 2 clients cannot reach a version 3 host (it answers plain connections with `426 Upgrade Required`).
 
 Input and pointer messages (5, 13–15) were added to version 2 without a version change: they are new message types, and receivers ignore types they do not know. A client that does not understand them simply has no input; a host that does not send InputPermission is treated as view-only.
 
@@ -37,17 +39,18 @@ The host registers a DNS-SD service over mDNS:
 - Port: the port the host listens on
 - TXT record: `v=<protocol version>`
 
-Native clients browse for `_spacelink._tcp`. Browsers cannot; there the user enters the host address. Every client also accepts a manually entered address: `host`, `host:port`, `[ipv6]:port` or `ws://host:port`. The port defaults to 47800.
+Native clients browse for `_spacelink._tcp`. Browsers cannot; there the user enters the host address. Every client also accepts a manually entered address: `host`, `host:port`, `[ipv6]:port`, `ws://host:port` or `wss://host:port` (both mean the encrypted connection). The port defaults to 47800.
 
 ## Transport
 
-A WebSocket (RFC 6455) connection to `ws://<host>:<port>/`. No subprotocol, no extensions.
+A WebSocket (RFC 6455) connection over TLS 1.2 or 1.3 to `wss://<host>:<port>/`. No subprotocol, no extensions.
 
 - Each WebSocket **binary** message carries exactly one SpaceLink message.
 - Text messages are a protocol error.
-- The host answers any request that is not a WebSocket version 13 upgrade with `400 Bad Request`.
+- A connection that does not start with a TLS handshake gets `426 Upgrade Required`.
+- Over TLS, a request that is not a WebSocket version 13 upgrade gets a short HTML page (`200`); a browser that opens `https://<host>:<port>/` shows it after the user accepted the certificate. Anything else gets `400 Bad Request`.
 
-The connection is **not encrypted**. See "Security" and "Not yet specified".
+The host's certificate is self-signed (ECDSA P-256, subject `CN=SpaceLink Host <hostId>`, ten years). Clients do not check it against a certificate authority; see "Security".
 
 ## Envelope
 
@@ -377,11 +380,19 @@ What pairing provides:
 - A token is bound to the `clientId` it was issued to and to the host that issued it. The host stores only the SHA-256 of each token, compares in constant time, and can forget a client at any time, which also ends its open sessions.
 - Guessing the PIN: 5 tries per request, then a 1-minute lockout for everyone and a new PIN. That allows about 5 guesses a minute, so finding one PIN takes months on average; the host user also sees every request.
 
-What it does not provide, because the connection is not encrypted:
+Encryption and the host's identity:
 
-- Anyone who can read the network traffic can read the PIN, the token, the screen content and what is typed, and can reuse the token. Encryption (`wss://`) is required before SpaceLink is used on networks that are not trusted.
+- Everything after the TCP connection is encrypted with TLS: PIN, token, screen, pointer and input.
+- The host's certificate fingerprint is the SHA-256 of its DER encoding, written as 64 lowercase hex digits (SpaceLink Host shows it in Settings, in groups of four).
+- Native clients pin it per `hostId`. The first session that authenticates pins the certificate it saw; every later connection must present the same one, checked after HelloAck and **before Auth**, so a token is never sent to a host with another certificate. A mismatch ends the attempt with "certificate changed"; the user can forget the host on the client and pair again (for example after reinstalling SpaceLink Host).
+- A pairing link (QR code) carries the fingerprint (`f`), so a client that pairs by QR code checks the certificate during the TLS handshake, before anything is sent. A client that pairs by typing an address trusts the certificate on first use; the PIN screen shows the fingerprint so the user can compare it with the host.
+- Browsers check certificates themselves and do not show them to the page, so the web client cannot pin. The user accepts the certificate once by opening `https://<host>:<port>/`; the browser then remembers that decision.
+
+What is still not protected:
+
+- Before a first pairing by address, someone who controls the network could put their own certificate in between; comparing the fingerprint on the PIN screen with the host's, or pairing by QR code, rules that out.
+- mDNS announcements are not authenticated; a fake host can appear in the list, but it cannot present the pinned certificate of a host the client already knows.
 
 ## Not yet specified
 
-- **Encryption** (`wss://` or an equivalent).
 - Audio.

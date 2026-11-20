@@ -42,8 +42,18 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
     final platform = kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase();
     return ConnectionController(
       discovery: createHostDiscovery(),
-      connector: (uri, hello, onPairing) =>
-          HostConnection.connect(uri, hello, credentials: credentials, onPairing: onPairing),
+      connector: (uri, hello, onPairing, certificate) => HostConnection.connect(
+        uri,
+        hello,
+        credentials: credentials,
+        onPairing: onPairing,
+        open: openHostChannel,
+        expectedCertificate: certificate,
+      ),
+      forgetHost: (hostId) async {
+        await credentials.removeToken(hostId);
+        await credentials.removeCertificate(hostId);
+      },
       clientId: credentials.clientId,
       clientName: deviceName() ?? _fallbackName(platform),
       platform: platform,

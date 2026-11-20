@@ -1213,6 +1213,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Session verification code'**
   String get pairingCode;
+
+  /// No description provided for @fingerprintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer\'s certificate fingerprint'**
+  String get fingerprintTitle;
+
+  /// No description provided for @fingerprintHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'It should match the one in SpaceLink Host > Settings > Security. If it does not, do not pair.'**
+  String get fingerprintHelp;
+
+  /// No description provided for @problemCertificateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer\'s Identity Changed'**
+  String get problemCertificateTitle;
+
+  /// No description provided for @problemCertificateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer presented a different certificate than when this device paired with it, so the connection was stopped. If SpaceLink Host was reinstalled or its certificate renewed, forget this computer here and pair again. Otherwise someone on the network may be impersonating it: do not continue.'**
+  String get problemCertificateBody;
+
+  /// No description provided for @forgetAndPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget and Pair Again'**
+  String get forgetAndPair;
+
+  /// No description provided for @trustCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust This Computer\'s Certificate'**
+  String get trustCertificate;
+
+  /// No description provided for @problemUnreachableWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'In a browser, open the computer once over https and accept its certificate (button below), then try again.'**
+  String get problemUnreachableWeb;
 }
 
 class _AppLocalizationsDelegate

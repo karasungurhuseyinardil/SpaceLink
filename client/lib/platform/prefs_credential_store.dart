@@ -11,13 +11,15 @@ import '../core/session/credentials.dart';
 /// Tokens are stored as plain values. They only let this client connect to
 /// the hosts that issued them, and each host can revoke its token.
 class PrefsCredentialStore implements CredentialStore {
-  PrefsCredentialStore._(this._prefs, this.clientId, this._tokens);
+  PrefsCredentialStore._(this._prefs, this.clientId, this._tokens, this._certificates);
 
   static const _clientIdKey = 'spacelink.clientId';
   static const _tokensKey = 'spacelink.tokens';
+  static const _certificatesKey = 'spacelink.certificates';
 
   final SharedPreferencesAsync _prefs;
   final Map<String, String> _tokens;
+  final Map<String, String> _certificates;
 
   @override
   final String clientId;
@@ -30,23 +32,45 @@ class PrefsCredentialStore implements CredentialStore {
       await prefs.setString(_clientIdKey, clientId);
     }
 
-    final tokens = <String, String>{};
-    final stored = await prefs.getString(_tokensKey);
-    if (stored != null) {
-      try {
-        final decoded = jsonDecode(stored);
-        if (decoded is Map<String, Object?>) {
-          for (final MapEntry(:key, :value) in decoded.entries) {
-            if (value is String) {
-              tokens[key] = value;
-            }
+    // Unreadable maps start empty: hosts ask to pair again, certificates are pinned again.
+    final tokens = _readMap(await prefs.getString(_tokensKey));
+    final certificates = _readMap(await prefs.getString(_certificatesKey));
+    return PrefsCredentialStore._(prefs, clientId, tokens, certificates);
+  }
+
+  static Map<String, String> _readMap(String? stored) {
+    final map = <String, String>{};
+    if (stored == null) {
+      return map;
+    }
+    try {
+      final decoded = jsonDecode(stored);
+      if (decoded is Map<String, Object?>) {
+        for (final MapEntry(:key, :value) in decoded.entries) {
+          if (value is String) {
+            map[key] = value;
           }
         }
-      } on FormatException {
-        // Unreadable: start without tokens; hosts will ask to pair again.
       }
+    } on FormatException {
+      // Unreadable.
     }
-    return PrefsCredentialStore._(prefs, clientId, tokens);
+    return map;
+  }
+
+  @override
+  String? certificateFor(String hostId) => _certificates[hostId];
+
+  @override
+  Future<void> saveCertificate(String hostId, String fingerprint) async {
+    _certificates[hostId] = fingerprint;
+    await _prefs.setString(_certificatesKey, jsonEncode(_certificates));
+  }
+
+  @override
+  Future<void> removeCertificate(String hostId) async {
+    _certificates.remove(hostId);
+    await _prefs.setString(_certificatesKey, jsonEncode(_certificates));
   }
 
   @override

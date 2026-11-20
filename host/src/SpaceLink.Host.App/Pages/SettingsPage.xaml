@@ -118,6 +118,19 @@
                         <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Set.VersionHelp}" />
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE72E;" Foreground="{StaticResource Tertiary}" FontSize="18" Margin="0,0,10,0" />
+                            <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Set.Security}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Set.SecurityBody}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <TextBlock Style="{StaticResource LabelSm}" Text="{DynamicResource S.Set.Fingerprint}" Margin="0,0,0,6" />
+                        <Border Style="{StaticResource Well}" Padding="12">
+                            <TextBlock Style="{StaticResource MonoValue}" Text="{Binding CertificateFingerprintText}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Grid>
         </StackPanel>

@@ -211,4 +211,9 @@ class SlLogo extends StatelessWidget {
   );
 }
 
+/// A certificate fingerprint in groups of four, as SpaceLink Host shows it.
+String formatFingerprint(String hex) => [
+  for (var i = 0; i + 4 <= hex.length; i += 4) hex.substring(i, i + 4).toUpperCase(),
+].join(' ');
+
 String formatLatency(Duration latency) => '${(latency.inMicroseconds / 1000).toStringAsFixed(1)} ms';

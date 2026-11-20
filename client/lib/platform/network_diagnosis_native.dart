@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:web_socket_channel/io.dart';
 
 import '../core/diagnosis/network_diagnosis.dart';
+import 'secure_channel_native.dart';
 
 /// Checks, in order, why a host might be unreachable: same network, name,
 /// TCP port, and whether SpaceLink answers there.
@@ -61,7 +61,8 @@ Future<List<DiagnosisResult>> diagnoseNetwork(Uri host) async {
 
   // WebSocket upgrade: something that speaks SpaceLink's transport is listening.
   try {
-    final channel = IOWebSocketChannel.connect(host, connectTimeout: timeout);
+    // Same TLS connection as the app: the host's self-signed certificate is accepted here.
+    final channel = openHostChannel(host).channel;
     await channel.ready.timeout(timeout);
     await channel.sink.close();
     results.add(const DiagnosisResult(DiagnosisCheck.webSocket, ok: true));

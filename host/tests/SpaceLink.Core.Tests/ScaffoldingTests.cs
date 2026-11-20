@@ -9,7 +9,7 @@ public class ScaffoldingTests
     public void ProtocolConstants_MatchSpec()
     {
         // Values documented in docs/PROTOCOL.md and mirrored in the Dart client.
-        Assert.Equal(2, ProtocolInfo.Version);
+        Assert.Equal(3, ProtocolInfo.Version);
         Assert.Equal(47800, ProtocolInfo.DefaultPort);
         Assert.Equal("_spacelink._tcp", ProtocolInfo.MdnsServiceType);
     }

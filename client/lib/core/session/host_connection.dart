@@ -7,6 +7,7 @@ import '../protocol/codec.dart';
 import '../protocol/messages.dart';
 import '../protocol_info.dart';
 import 'credentials.dart';
+import 'host_channel.dart';
 
 /// The host turned the client away: at HelloAck (protocol version) or while
 /// pairing (rejected, too many wrong PINs, timed out, pairing locked).
@@ -37,13 +38,21 @@ enum ConnectionFailure {
 
   /// The user abandoned the attempt (while pairing).
   cancelled,
+
+  /// The host's TLS certificate is not the one this client pinned for it
+  /// (or the one in the pairing link). It may have been reinstalled, or
+  /// someone may be intercepting the connection.
+  certificateChanged,
 }
 
 /// The host could not be reached or did not complete the handshake.
 class ConnectionFailedException implements Exception {
-  const ConnectionFailedException(this.kind, this.message);
+  const ConnectionFailedException(this.kind, this.message, {this.hostId});
 
   final ConnectionFailure kind;
+
+  /// The host's id, when it was learned before the failure ([ConnectionFailure.certificateChanged]).
+  final String? hostId;
 
   /// English description, for logs and command-line tools. UIs present
   /// [kind] in the user's language instead.
@@ -124,6 +133,10 @@ abstract interface class HostSession {
 abstract interface class PairingPrompt {
   String get hostName;
 
+  /// SHA-256 of the host's TLS certificate, for comparing with the one shown
+  /// in SpaceLink Host; null where the platform cannot tell (browsers).
+  String? get certificate;
+
   /// Wrong PINs allowed before the host drops the request.
   int get attemptsLeft;
 
@@ -140,7 +153,10 @@ typedef PairingHandler = void Function(PairingPrompt prompt);
 
 /// Opens a session, pairing first when the host asks for it. Throws
 /// [ConnectionRejectedException] or [ConnectionFailedException].
-typedef HostConnector = Future<HostSession> Function(Uri uri, HelloMessage hello, PairingHandler onPairing);
+/// Opens a session. [certificate] is the SHA-256 the host's TLS certificate
+/// must have (from a pairing link), or null.
+typedef HostConnector =
+    Future<HostSession> Function(Uri uri, HelloMessage hello, PairingHandler onPairing, String? certificate);
 
 enum _Stage { helloAck, auth, session }
 
@@ -229,8 +245,11 @@ class HostConnection implements HostSession {
     Duration handshakeTimeout = const Duration(seconds: 5),
     Duration pairingTimeout = const Duration(minutes: 3),
     Duration pingInterval = const Duration(seconds: 2),
+    HostChannelOpener open = openPlainChannel,
+    String? expectedCertificate,
   }) async {
-    final channel = WebSocketChannel.connect(uri);
+    final opened = open(uri, expectedCertificate: expectedCertificate);
+    final channel = opened.channel;
     final connection = HostConnection._(channel, pingInterval);
     final results = StreamIterator(connection._authResults.stream);
     try {
@@ -248,6 +267,17 @@ class HostConnection implements HostSession {
       }
       connection.hostName = ack.hostName;
 
+      // The certificate must be the one pinned for this host, if any.
+      final presented = opened.certificate;
+      final pinned = credentials.certificateFor(ack.hostId);
+      if (presented != null && pinned != null && presented != pinned) {
+        throw ConnectionFailedException(
+          ConnectionFailure.certificateChanged,
+          'The certificate of ${ack.hostName} changed since this device paired with it.',
+          hostId: ack.hostId,
+        );
+      }
+
       final heldToken = credentials.tokenFor(ack.hostId);
       connection._stage = _Stage.auth;
       connection._send(MessageType.auth, MessageCodec.encodeAuth(AuthMessage(token: heldToken ?? '')));
@@ -258,7 +288,7 @@ class HostConnection implements HostSession {
           // The host no longer knows this client (it was forgotten there).
           await credentials.removeToken(ack.hostId);
         }
-        final prompt = _Prompt(connection, ack.hostName, result.attemptsLeft);
+        final prompt = _Prompt(connection, ack.hostName, result.attemptsLeft, presented);
         onPairing(prompt);
         result = await prompt._waitForOutcome(results).timeout(pairingTimeout);
       }
@@ -267,6 +297,10 @@ class HostConnection implements HostSession {
         case AuthStatus.ok:
           if (result.token.isNotEmpty) {
             await credentials.saveToken(ack.hostId, result.token);
+          }
+          if (presented != null && pinned == null) {
+            // First trusted session with this host: pin its certificate.
+            await credentials.saveCertificate(ack.hostId, presented);
           }
           connection._stage = _Stage.session;
           connection._startPinging();
@@ -282,6 +316,10 @@ class HostConnection implements HostSession {
       }
     } on ConnectionRejectedException {
       connection._shutDown(SessionEnd.hostEnded);
+      rethrow;
+    } on ConnectionFailedException {
+      connection._sayGoodbye();
+      connection._shutDown(SessionEnd.userDisconnected);
       rethrow;
     } on _Cancelled {
       connection._sayGoodbye();
@@ -302,6 +340,12 @@ class HostConnection implements HostSession {
     } on Object catch (e) {
       // WebSocketChannelException, SocketException, or a browser error event.
       connection._shutDown(SessionEnd.connectionLost);
+      if (opened.rejectedCertificate) {
+        throw ConnectionFailedException(
+          ConnectionFailure.certificateChanged,
+          '${uri.host}:${uri.port} presented a different certificate than its pairing code.',
+        );
+      }
       throw ConnectionFailedException(
         ConnectionFailure.unreachable,
         'Cannot connect to ${uri.host}:${uri.port}. Check the address and that SpaceLink Host is running. ($e)',
@@ -485,7 +529,7 @@ class _Cancelled implements Exception {
 }
 
 class _Prompt implements PairingPrompt {
-  _Prompt(this._connection, this.hostName, this.attemptsLeft);
+  _Prompt(this._connection, this.hostName, this.attemptsLeft, this.certificate);
 
   final HostConnection _connection;
   final _cancelled = Completer<void>();
@@ -493,6 +537,9 @@ class _Prompt implements PairingPrompt {
 
   @override
   final String hostName;
+
+  @override
+  final String? certificate;
 
   @override
   int attemptsLeft;

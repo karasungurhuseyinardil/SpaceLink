@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_info.dart';
@@ -5,6 +6,7 @@ import '../../core/protocol/messages.dart';
 import '../../core/protocol_info.dart';
 import '../../core/session/host_connection.dart';
 import '../../l10n/app_localizations.dart';
+import '../../platform/platform_services.dart' show openTrustPage;
 import '../../ui/sl_theme.dart';
 import '../../ui/sl_widgets.dart';
 import 'connection_controller.dart';
@@ -211,12 +213,21 @@ class _Problem extends StatelessWidget {
       ConnectFailed(kind: ConnectionFailure.unreachable) => (
         Icons.cloud_off_outlined,
         l.problemOfflineTitle,
-        l.problemUnreachableBody(address, ProtocolInfo.defaultPort),
+        kIsWeb
+            ? '${l.problemUnreachableBody(address, ProtocolInfo.defaultPort)}\n\n${l.problemUnreachableWeb}'
+            : l.problemUnreachableBody(address, ProtocolInfo.defaultPort),
         'HOST_UNREACHABLE',
         true,
       ),
       // Cancelling clears the problem, so this case is not shown; listed for completeness.
       ConnectFailed(kind: ConnectionFailure.cancelled) => (Icons.close, l.problemOfflineTitle, '', 'CANCELLED', true),
+      ConnectFailed(kind: ConnectionFailure.certificateChanged) => (
+        Icons.gpp_bad_outlined,
+        l.problemCertificateTitle,
+        l.problemCertificateBody,
+        'CERTIFICATE_CHANGED',
+        false,
+      ),
       ConnectFailed(kind: ConnectionFailure.notSpaceLink) => (
         Icons.help_outline,
         l.problemNotSpaceLinkTitle,
@@ -325,6 +336,20 @@ class _Problem extends StatelessWidget {
             spacing: SlSpace.sm,
             runSpacing: SlSpace.sm,
             children: [
+              if (kIsWeb && target != null && problem is ConnectFailed && (problem as ConnectFailed).kind == ConnectionFailure.unreachable)
+                OutlinedButton.icon(
+                  key: const Key('trust-certificate'),
+                  onPressed: () => openTrustPage(target),
+                  icon: const Icon(Icons.lock_open_outlined, size: 18),
+                  label: Text(l.trustCertificate),
+                ),
+              if (problem case ConnectFailed(kind: ConnectionFailure.certificateChanged, hostId: _?))
+                OutlinedButton.icon(
+                  key: const Key('forget-host'),
+                  onPressed: controller.forgetHostAndRetry,
+                  icon: const Icon(Icons.restart_alt, size: 18, color: SlColors.error),
+                  label: Text(l.forgetAndPair),
+                ),
               if (target != null)
                 OutlinedButton.icon(
                   key: const Key('diagnose'),

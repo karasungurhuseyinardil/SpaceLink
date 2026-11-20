@@ -136,6 +136,29 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                       ],
                     ),
                   ),
+                  if (controller.pairingCertificate case final certificate?) ...[
+                    const SizedBox(height: SlSpace.md),
+                    SlCard(
+                      key: const Key('pairing-fingerprint'),
+                      color: SlColors.lowest,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.verified_user_outlined, size: 18, color: SlColors.tertiary),
+                              const SizedBox(width: SlSpace.sm),
+                              Expanded(child: Text(l.fingerprintTitle, style: SlText.labelMd)),
+                            ],
+                          ),
+                          const SizedBox(height: SlSpace.sm),
+                          Text(formatFingerprint(certificate), style: SlText.mono(12, color: SlColors.onSurfaceVariant)),
+                          const SizedBox(height: SlSpace.xs),
+                          Text(l.fingerprintHelp, style: SlText.bodySm.copyWith(color: SlColors.outline)),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: SlSpace.lg),
                   OutlinedButton(
                     key: const Key('pairing-cancel'),

@@ -26,9 +26,9 @@ void main() {
 
   ConnectionController controllerWith(HostConnector connector) => ConnectionController(
     discovery: discovery,
-    connector: (uri, hello, onPairing) {
+    connector: (uri, hello, onPairing, _) {
       attempts.add((uri, hello));
-      return connector(uri, hello, onPairing);
+      return connector(uri, hello, onPairing, null);
     },
     clientId: 'client-1',
     clientName: 'Test client',
@@ -78,7 +78,7 @@ void main() {
   Finder navTab(String label) => find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
 
   testWidgets('home shows brand, scan state and starts discovery', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     expect(find.text('SpaceLink'), findsOneWidget);
     expect(find.text('Ağ Taranıyor…'), findsOneWidget);
@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets('lists discovered hosts and connects on tap', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
     discovery.emit(const [DiscoveredHost(name: 'DESKTOP-ARDIL', address: '192.168.1.20', port: 47800)]);
     await tester.pump();
 
@@ -99,7 +99,7 @@ void main() {
     await settle(tester);
 
     final (uri, hello) = attempts.single;
-    expect(uri.toString(), 'ws://192.168.1.20:47800/');
+    expect(uri.toString(), 'wss://192.168.1.20:47800/');
     expect(hello.protocolVersion, ProtocolInfo.version);
     expect(hello.clientId, 'client-1');
     expect(hello.clientName, 'Test client');
@@ -109,10 +109,10 @@ void main() {
   });
 
   testWidgets('connects by typed address, shows latency, and disconnects', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     await connectByAddress(tester, '10.0.0.5', port: '5000');
-    expect(attempts.single.$1.toString(), 'ws://10.0.0.5:5000/');
+    expect(attempts.single.$1.toString(), 'wss://10.0.0.5:5000/');
 
     session.latencyController.add(const Duration(microseconds: 3400));
     await settle(tester);
@@ -126,15 +126,15 @@ void main() {
   });
 
   testWidgets('a full address in the host field overrides the port field', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     await connectByAddress(tester, '10.0.0.5:6000');
 
-    expect(attempts.single.$1.toString(), 'ws://10.0.0.5:6000/');
+    expect(attempts.single.$1.toString(), 'wss://10.0.0.5:6000/');
   });
 
   testWidgets('rejects an unusable typed address without connecting', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     await connectByAddress(tester, '');
 
@@ -145,10 +145,10 @@ void main() {
   testWidgets('explains a version mismatch in the user language, without retry', (tester) async {
     await pumpApp(
       tester,
-      (_, _, _) async => throw const ConnectionRejectedException(
+      (_, _, _, _) async => throw const ConnectionRejectedException(
         reason: RejectReasons.versionMismatch,
-        message: 'Host uses protocol v3, client uses v2.',
-        hostProtocolVersion: 3,
+        message: 'Host uses protocol v4, client uses v3.',
+        hostProtocolVersion: 4,
       ),
     );
 
@@ -156,7 +156,7 @@ void main() {
 
     expect(find.text('İzin Reddedildi'), findsOneWidget);
     expect(
-      find.text("Host protokol v3, bu uygulama v2 kullanıyor. İki cihazda da SpaceLink'i aynı sürüme güncelleyin."),
+      find.text("Host protokol v4, bu uygulama v3 kullanıyor. İki cihazda da SpaceLink'i aynı sürüme güncelleyin."),
       findsOneWidget,
     );
     expect(find.text('HATA_KODU: VERSION_MISMATCH'), findsOneWidget);
@@ -170,7 +170,7 @@ void main() {
   testWidgets('shows the host message for a rejection reason it does not know', (tester) async {
     await pumpApp(
       tester,
-      (_, _, _) async => throw const ConnectionRejectedException(
+      (_, _, _, _) async => throw const ConnectionRejectedException(
         reason: 'too_many_clients',
         message: 'The host already has four clients.',
         hostProtocolVersion: 1,
@@ -185,7 +185,7 @@ void main() {
 
   testWidgets('offers retry when the host is unreachable', (tester) async {
     var fail = true;
-    await pumpApp(tester, (_, _, _) async {
+    await pumpApp(tester, (_, _, _, _) async {
       if (fail) {
         throw const ConnectionFailedException(ConnectionFailure.unreachable, 'refused');
       }
@@ -204,13 +204,13 @@ void main() {
     await settle(tester);
 
     expect(attempts, hasLength(2));
-    expect(attempts.last.$1.toString(), 'ws://10.0.0.5:47800/');
+    expect(attempts.last.$1.toString(), 'wss://10.0.0.5:47800/');
     expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
   });
 
   testWidgets('shows the connecting steps and can cancel', (tester) async {
     final pending = Completer<HostSession>();
-    await pumpApp(tester, (_, _, _) => pending.future);
+    await pumpApp(tester, (_, _, _, _) => pending.future);
 
     await tester.tap(find.byKey(const Key('manual-card')));
     await settle(tester);
@@ -241,7 +241,7 @@ void main() {
   });
 
   testWidgets('shows why the session ended when the host goes away', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
     await connectByAddress(tester, '10.0.0.5');
 
     session.closedCompleter.complete(SessionEnd.hostClosed);
@@ -254,7 +254,7 @@ void main() {
 
   testWidgets('explains manual entry where discovery is unsupported', (tester) async {
     discovery.supported = false;
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     expect(find.textContaining('Tarayıcıda otomatik arama kullanılamaz'), findsOneWidget);
     expect(find.text('Otomatik arama yok'), findsOneWidget);
@@ -262,7 +262,7 @@ void main() {
   });
 
   testWidgets('pairing screen leads to manual entry', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     await tester.tap(find.byKey(const Key('qr-card')));
     await settle(tester);
@@ -278,7 +278,7 @@ void main() {
 
   testWidgets('a pasted pairing link connects, tries the next address, and enters the PIN', (tester) async {
     final prompt = _FakePrompt(correctPin: '635416', session: session);
-    await pumpApp(tester, (uri, _, onPairing) async {
+    await pumpApp(tester, (uri, _, onPairing, _) async {
       if (uri.host == '192.168.20.21') {
         throw const ConnectionFailedException(ConnectionFailure.unreachable, 'refused');
       }
@@ -307,7 +307,7 @@ void main() {
   });
 
   testWidgets('language can be switched in settings', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     await tester.tap(find.text('Ayarlar'));
     await settle(tester);
@@ -324,7 +324,7 @@ void main() {
   });
 
   testWidgets('wide screens use the two-column layout with an inline address form', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session, size: const Size(1400, 1200), locale: const Locale('en'));
+    await pumpApp(tester, (_, _, _, _) async => session, size: const Size(1400, 1200), locale: const Locale('en'));
 
     expect(find.text('Connect to Your Windows Computer'), findsOneWidget);
     expect(find.byKey(const Key('manual-card')), findsNothing);
@@ -333,13 +333,13 @@ void main() {
     await tester.tap(find.byKey(const Key('manual-connect')));
     await settle(tester);
 
-    expect(attempts.single.$1.toString(), 'ws://desktop.local:47800/');
+    expect(attempts.single.$1.toString(), 'wss://desktop.local:47800/');
     expect(find.text('Connected to Test Host'), findsOneWidget);
   });
 
   group('pairing', () {
     /// A connector that asks to pair, then completes with whatever [prompt] decides.
-    HostConnector pairingConnector(_FakePrompt prompt) => (_, _, onPairing) {
+    HostConnector pairingConnector(_FakePrompt prompt) => (_, _, onPairing, _) {
       onPairing(prompt);
       return prompt.outcome.future;
     };
@@ -425,7 +425,7 @@ void main() {
     Future<ConnectionController> connected(_FakeDecoder decoder) async {
       final controller = ConnectionController(
         discovery: discovery,
-        connector: (_, _, _) async => session,
+        connector: (_, _, _, _) async => session,
         clientId: 'client-1',
         clientName: 'Test client',
         platform: 'windows',
@@ -497,7 +497,7 @@ void main() {
       session.displayConfig = config;
       final controller = ConnectionController(
         discovery: discovery,
-        connector: (_, _, _) async => session,
+        connector: (_, _, _, _) async => session,
         clientId: 'client-1',
         clientName: 'Test client',
         platform: 'web',
@@ -513,13 +513,13 @@ void main() {
   });
 
   test('protocol constants match docs/PROTOCOL.md', () {
-    expect(ProtocolInfo.version, 2);
+    expect(ProtocolInfo.version, 3);
     expect(ProtocolInfo.defaultPort, 47800);
     expect(ProtocolInfo.mdnsServiceType, '_spacelink._tcp');
   });
 
   testWidgets('remembers connected computers and reconnects from History', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
     await connectByAddress(tester, '10.0.0.5');
     await tester.tap(find.byKey(const Key('disconnect')));
     await settle(tester);
@@ -533,12 +533,12 @@ void main() {
     await tester.tap(find.descendant(of: card, matching: find.text('Bağlan')));
     await settle(tester);
     expect(attempts, hasLength(2));
-    expect(attempts.last.$1.toString(), 'ws://10.0.0.5:47800/');
+    expect(attempts.last.$1.toString(), 'wss://10.0.0.5:47800/');
   });
 
   testWidgets('History can remove a computer and starts empty', (tester) async {
     await settings.rememberHost('Office PC', Uri.parse('ws://10.0.0.9:47800/'));
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
     await tester.tap(navTab('Geçmiş'));
     await settle(tester);
 
@@ -551,7 +551,7 @@ void main() {
   });
 
   testWidgets('Performance shows the idle state, then the last session', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
     await tester.tap(navTab('Performans'));
     await settle(tester);
     expect(find.byKey(const Key('perf-idle')), findsOneWidget);
@@ -581,7 +581,7 @@ void main() {
   });
 
   testWidgets('USB guide opens from home and connects through adb forwarding', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
 
     await tester.tap(find.byKey(const Key('usb-card')));
     await settle(tester);
@@ -591,12 +591,12 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('usb-loopback')));
     await tester.tap(find.byKey(const Key('usb-loopback')));
     await settle(tester);
-    expect(attempts.single.$1.toString(), 'ws://127.0.0.1:47800/');
+    expect(attempts.single.$1.toString(), 'wss://127.0.0.1:47800/');
     expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
   });
 
   testWidgets('picture fit and keep-screen-on are set from the dock', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
     await connectByAddress(tester, '10.0.0.5');
 
     await tester.tap(find.byKey(const Key('dock-picture')));
@@ -612,7 +612,7 @@ void main() {
   });
 
   testWidgets('no part of the home, history, performance or settings tabs is marked as coming', (tester) async {
-    await pumpApp(tester, (_, _, _) async => session);
+    await pumpApp(tester, (_, _, _, _) async => session);
     for (final tab in ['Geçmiş', 'Performans', 'Ayarlar']) {
       await tester.tap(navTab(tab));
       await settle(tester);
@@ -664,7 +664,7 @@ void main() {
       addTearDown(tester.view.reset);
       final controller = ConnectionController(
         discovery: discovery,
-        connector: (_, _, _) async => session,
+        connector: (_, _, _, _) async => session,
         clientId: 'client-1',
         clientName: 'Test client',
         platform: 'android',
@@ -883,7 +883,7 @@ void main() {
       expect(second.pictureFit, PictureFit.cover);
       expect(second.keepScreenOn, isFalse);
       expect(second.recentHosts.single.name, 'A');
-      expect(second.recentHosts.single.uri.toString(), 'ws://10.0.0.1:47800/');
+      expect(second.recentHosts.single.uri.toString(), 'wss://10.0.0.1:47800/');
     });
 
     test('keep one entry per address, newest first, at most ten', () async {
@@ -1028,6 +1028,9 @@ class _FakePrompt implements PairingPrompt {
   final String correctPin;
   final HostSession session;
   final received = <String>[];
+
+  @override
+  String? get certificate => '3f9a' * 16;
 
   // Lazy so the future is created inside the test's zone.
   late final outcome = Completer<HostSession>();

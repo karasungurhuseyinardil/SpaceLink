@@ -150,6 +150,9 @@
     <s:String x:Key="S.Set.Protocol">Protokol sürümü</s:String>
     <s:String x:Key="S.Set.FirewallHint">Diğer cihazların bağlanabilmesi için Windows Güvenlik Duvarı'nda bu TCP portuna izin verin.</s:String>
     <s:String x:Key="S.Set.FirewallDiag">Güvenlik Duvarı Teşhisini Çalıştır</s:String>
+    <s:String x:Key="S.Set.Security">Güvenlik ve Şifreleme</s:String>
+    <s:String x:Key="S.Set.SecurityBody">Tüm bağlantılar TLS ile şifrelenir. Bu bilgisayarın sertifikası Windows sertifika deposunda saklanır; eşleşen cihazlar parmak izini hatırlar ve değişirse uyarır. Bir cihazda gösterilen parmak izini buradakiyle karşılaştırabilirsiniz.</s:String>
+    <s:String x:Key="S.Set.Fingerprint">SERTİFİKA PARMAK İZİ (SHA-256)</s:String>
     <s:String x:Key="S.Set.Version">Sürüm &amp; Güncelleme</s:String>
     <s:String x:Key="S.Set.AppVersion">Uygulama sürümü</s:String>
     <s:String x:Key="S.Set.AutoUpdate">Otomatik Güncellemeleri Denetle</s:String>

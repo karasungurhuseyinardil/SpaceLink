@@ -17,6 +17,7 @@ void main() {
         hostId: f['hostId']! as String,
         hostName: f['hostName']! as String,
         pin: f['pin']! as String,
+        certificate: (f['certificate'] as String?) ?? '',
       );
       expect(link.toString(), f['text']);
       final parsed = PairingLink.tryParse(f['text']! as String)!;
@@ -24,7 +25,8 @@ void main() {
       expect(parsed.addresses, link.addresses);
       expect(parsed.hostName, link.hostName);
       expect(parsed.pin, link.pin);
-      expect(parsed.uris.first.toString(), 'ws://${link.addresses.first}:${link.port}/');
+      expect(parsed.certificate, link.certificate);
+      expect(parsed.uris.first.toString(), 'wss://${link.addresses.first}:${link.port}/');
     });
   }
 

@@ -12,20 +12,20 @@ public class MessageCodecTests
     private const string ClientId = "3f2a9c1e5b7d4a608e1f2c3b4d5e6f70";
     private const string HostId = "9d8c7b6a5f4e3d2c1b0a998877665544";
     private const string Token = "q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c";
-    private const string MismatchText = "Host uses protocol v2, client uses v3. Update SpaceLink on both devices to the same version.";
+    private const string MismatchText = "Host uses protocol v3, client uses v4. Update SpaceLink on both devices to the same version.";
 
     private static readonly Dictionary<string, byte[]> Fixtures = LoadFixtures();
 
     private static readonly Dictionary<string, HelloMessage> Hellos = new()
     {
-        ["hello_android"] = new(2, ClientId, "Pixel 8", "android", 2400, 1080, ["h264"]),
-        ["hello_unicode_name"] = new(2, ClientId, "Ardıl'ın \"Tablet\" ✓ 🚀", "ios", 2732, 2048, ["h264"]),
+        ["hello_android"] = new(3, ClientId, "Pixel 8", "android", 2400, 1080, ["h264"]),
+        ["hello_unicode_name"] = new(3, ClientId, "Ardıl'ın \"Tablet\" ✓ 🚀", "ios", 2732, 2048, ["h264"]),
     };
 
     private static readonly Dictionary<string, HelloAckMessage> Acks = new()
     {
-        ["hello_ack_accepted"] = new(true, 2, HostId, "DESKTOP-ARDIL", "", ""),
-        ["hello_ack_version_mismatch"] = new(false, 2, HostId, "DESKTOP-ARDIL", RejectReasons.VersionMismatch, MismatchText),
+        ["hello_ack_accepted"] = new(true, 3, HostId, "DESKTOP-ARDIL", "", ""),
+        ["hello_ack_version_mismatch"] = new(false, 3, HostId, "DESKTOP-ARDIL", RejectReasons.VersionMismatch, MismatchText),
     };
 
     private static readonly Dictionary<string, AuthMessage> Auths = new()

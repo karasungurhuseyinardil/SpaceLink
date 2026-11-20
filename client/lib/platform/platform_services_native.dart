@@ -9,6 +9,7 @@ import '../core/video/video_decoder.dart';
 import 'channel_video_decoder.dart';
 
 export 'network_diagnosis_native.dart';
+export 'secure_channel_native.dart';
 
 HostDiscovery createHostDiscovery() => _NsdHostDiscovery();
 

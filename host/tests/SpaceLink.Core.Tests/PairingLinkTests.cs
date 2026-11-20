@@ -25,7 +25,8 @@ public class PairingLinkTests
             f.GetProperty("port").GetInt32(),
             f.GetProperty("hostId").GetString()!,
             f.GetProperty("hostName").GetString()!,
-            f.GetProperty("pin").GetString()!);
+            f.GetProperty("pin").GetString()!,
+            f.TryGetProperty("certificate", out var certificate) ? certificate.GetString()! : "");
         var text = f.GetProperty("text").GetString()!;
 
         Assert.Equal(text, link.ToString());

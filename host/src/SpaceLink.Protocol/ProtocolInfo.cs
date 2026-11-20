@@ -7,7 +7,7 @@ namespace SpaceLink.Protocol;
 public static class ProtocolInfo
 {
     /// <summary>Incremented on any incompatible wire change.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>Default TCP port the host listens on for WebSocket connections.</summary>
     public const int DefaultPort = 47800;

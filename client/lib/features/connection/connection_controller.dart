@@ -19,9 +19,12 @@ sealed class ConnectionProblem {
 
 /// The host could not be reached or did not behave like a SpaceLink host.
 class ConnectFailed extends ConnectionProblem {
-  const ConnectFailed(this.kind);
+  const ConnectFailed(this.kind, {this.hostId});
 
   final ConnectionFailure kind;
+
+  /// Known for [ConnectionFailure.certificateChanged] once the host said who it is.
+  final String? hostId;
 }
 
 /// The host turned the client away (protocol version, or pairing).
@@ -56,7 +59,12 @@ class ConnectionController extends ChangeNotifier {
     required this.platform,
     VideoDecoder videoDecoder = const UnsupportedVideoDecoder(),
     this.onConnected,
+    this.forgetHost,
   }) : _decoder = videoDecoder;
+
+  /// Deletes this client's token and pinned certificate for a host, so the
+  /// next connection pairs from scratch.
+  final Future<void> Function(String hostId)? forgetHost;
 
   /// Samples kept for the performance graphs: one per second.
   static const historyLength = 60;
@@ -198,6 +206,7 @@ class ConnectionController extends ChangeNotifier {
         screenWidth: screenWidth,
         screenHeight: screenHeight,
         pin: link.pin.isEmpty ? null : link.pin,
+        certificate: link.certificate.isEmpty ? null : link.certificate,
       );
       final failed = problem;
       final unreachable =
@@ -217,6 +226,7 @@ class ConnectionController extends ChangeNotifier {
     required int screenWidth,
     required int screenHeight,
     String? pin,
+    String? certificate,
   }) async {
     if (status != ConnectionStatus.idle) {
       return;
@@ -248,6 +258,7 @@ class ConnectionController extends ChangeNotifier {
       }
       _prompt = prompt;
       pairingHostName = prompt.hostName;
+      pairingCertificate = prompt.certificate;
       pinAttemptsLeft = prompt.attemptsLeft;
       lastPinWrong = false;
       pinPending = false;
@@ -261,7 +272,7 @@ class ConnectionController extends ChangeNotifier {
 
     final HostSession session;
     try {
-      session = await _connector(uri, hello, onPairing);
+      session = await _connector(uri, hello, onPairing, certificate);
     } on ConnectionRejectedException catch (e) {
       if (attempt == _attempt) {
         _toIdle(ConnectRejected(reason: e.reason, hostMessage: e.message, hostProtocolVersion: e.hostProtocolVersion));
@@ -269,7 +280,7 @@ class ConnectionController extends ChangeNotifier {
       return;
     } on ConnectionFailedException catch (e) {
       if (attempt == _attempt) {
-        _toIdle(e.kind == ConnectionFailure.cancelled ? null : ConnectFailed(e.kind));
+        _toIdle(e.kind == ConnectionFailure.cancelled ? null : ConnectFailed(e.kind, hostId: e.hostId));
       }
       return;
     }
@@ -353,6 +364,19 @@ class ConnectionController extends ChangeNotifier {
     _notify();
   }
 
+  /// After [ConnectionFailure.certificateChanged]: forgets what this client
+  /// knew about the host and connects again, which pairs anew.
+  Future<void> forgetHostAndRetry() async {
+    final failed = problem;
+    if (failed is ConnectFailed && failed.hostId != null) {
+      await forgetHost?.call(failed.hostId!);
+      await retry();
+    }
+  }
+
+  /// Certificate fingerprint of the host asking to pair, for comparison with SpaceLink Host.
+  String? pairingCertificate;
+
   /// Tries [target] again after a problem.
   Future<void> retry() async {
     final uri = target;
@@ -395,6 +419,7 @@ class ConnectionController extends ChangeNotifier {
   void _clearPairing() {
     _prompt = null;
     pairingHostName = null;
+    pairingCertificate = null;
     pinAttemptsLeft = 0;
     lastPinWrong = false;
     pinPending = false;

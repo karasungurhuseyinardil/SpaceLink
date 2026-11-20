@@ -1,8 +1,11 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Runtime.CompilerServices;
+using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Channels;
 
@@ -12,9 +15,17 @@ namespace SpaceLink.Core.Transport;
 /// WebSocket server built on <see cref="TcpListener"/> and
 /// <see cref="WebSocket.CreateFromStream(Stream, bool, string?, TimeSpan)"/>.
 /// Platform-neutral; needs no administrator rights or URL reservation.
+///
+/// With a certificate it speaks only TLS (wss://): a connection that does not
+/// start with a TLS handshake gets "426 Upgrade Required". A browser that
+/// opens https:// on the port gets a short page, which is how a user lets the
+/// browser trust the host's self-signed certificate for the web client.
+/// Without a certificate (tests only) it speaks plain ws://.
 /// </summary>
-public sealed class WebSocketTransport : ITransport
+public sealed class WebSocketTransport(X509Certificate2? certificate = null) : ITransport
 {
+    private const byte TlsHandshakeRecord = 0x16;
+
     private const int MaxRequestHeaderBytes = 8 * 1024;
     private const string WebSocketGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     private static readonly TimeSpan UpgradeTimeout = TimeSpan.FromSeconds(5);
@@ -99,17 +110,44 @@ public sealed class WebSocketTransport : ITransport
         try
         {
             client.NoDelay = true;
-            var stream = client.GetStream();
+            Stream stream = client.GetStream();
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
             timeout.CancelAfter(UpgradeTimeout);
+
+            if (certificate is not null)
+            {
+                var first = new byte[1];
+                var peeked = await client.Client.ReceiveAsync(first, SocketFlags.Peek, timeout.Token).ConfigureAwait(false);
+                if (peeked == 0 || first[0] != TlsHandshakeRecord)
+                {
+                    var plain = "HTTP/1.1 426 Upgrade Required\r\nUpgrade: TLS/1.3, TLS/1.2\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"u8.ToArray();
+                    await stream.WriteAsync(plain, timeout.Token).ConfigureAwait(false);
+                    client.Dispose();
+                    return;
+                }
+
+                var tls = new SslStream(stream, leaveInnerStreamOpen: false);
+                await tls.AuthenticateAsServerAsync(
+                    new SslServerAuthenticationOptions
+                    {
+                        ServerCertificate = certificate,
+                        EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+                        ClientCertificateRequired = false,
+                    },
+                    timeout.Token).ConfigureAwait(false);
+                stream = tls;
+            }
 
             var headers = await ReadRequestHeadersAsync(stream, timeout.Token).ConfigureAwait(false);
             var key = headers is null ? null : GetWebSocketKey(headers);
             if (key is null)
             {
-                var reject = "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"u8.ToArray();
+                var reject = headers is not null && certificate is not null && headers.StartsWith("GET ", StringComparison.Ordinal)
+                    ? TrustPage()
+                    : "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"u8.ToArray();
                 await stream.WriteAsync(reject, timeout.Token).ConfigureAwait(false);
+                await stream.FlushAsync(timeout.Token).ConfigureAwait(false);
                 client.Dispose();
                 return;
             }
@@ -131,10 +169,29 @@ public sealed class WebSocketTransport : ITransport
                 await connection.DisposeAsync().ConfigureAwait(false);
             }
         }
-        catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or ObjectDisposedException or AuthenticationException)
         {
             client.Dispose();
         }
+    }
+
+    /// <summary>What a browser sees on https://host:port: proof that it now trusts this host.</summary>
+    private static byte[] TrustPage()
+    {
+        const string html = """
+            <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+            <title>SpaceLink Host</title></head>
+            <body style="font-family:system-ui,sans-serif;background:#10131b;color:#e0e2ed;padding:32px;line-height:1.5">
+            <h1 style="color:#c0c1ff">SpaceLink Host</h1>
+            <p>This browser now trusts this computer. Go back to SpaceLink and connect again.</p>
+            <p lang="tr">Bu tarayıcı artık bu bilgisayara güveniyor. SpaceLink'e dönüp yeniden bağlanın.</p>
+            </body></html>
+            """;
+        var body = Encoding.UTF8.GetBytes(html);
+        var head = Encoding.ASCII.GetBytes(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n" +
+            $"Content-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+        return [.. head, .. body];
     }
 
     /// <summary>Shows IPv4 clients as IPv4 although the dual-mode socket reports them as IPv6-mapped.</summary>
@@ -146,7 +203,7 @@ public sealed class WebSocketTransport : ITransport
     };
 
     /// <summary>Reads up to the blank line ending the HTTP request head. Null when malformed or too long.</summary>
-    private static async Task<string?> ReadRequestHeadersAsync(NetworkStream stream, CancellationToken cancellationToken)
+    private static async Task<string?> ReadRequestHeadersAsync(Stream stream, CancellationToken cancellationToken)
     {
         // One byte at a time so nothing after the blank line is consumed;
         // those bytes belong to the WebSocket.

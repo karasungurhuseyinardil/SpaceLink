@@ -4,7 +4,6 @@
     <!-- Türkçe. Strings.en.xaml ile aynı anahtarları taşımalıdır. -->
 
     <!-- Kabuk -->
-    <s:String x:Key="S.Soon">Yakında</s:String>
     <s:String x:Key="S.Online">Çevrimiçi</s:String>
     <s:String x:Key="S.Offline">Çevrimdışı</s:String>
     <s:String x:Key="S.Connect">Bağlantı Kur</s:String>
@@ -110,7 +109,8 @@
     <s:String x:Key="S.Pair.Heading">Yeni İstemci Cihaz Eşleştirme</s:String>
     <s:String x:Key="S.Pair.Sub">İstemci uygulamasında bu bilgisayarı seçin. İlk bağlantıda cihaz, aşağıdaki PIN'i girerek veya buradan onaylanarak eşleşir.</s:String>
     <s:String x:Key="S.Pair.Qr">Hızlı QR Tarama</s:String>
-    <s:String x:Key="S.Pair.QrBody">QR kod ile eşleştirme henüz kullanılamıyor.</s:String>
+    <s:String x:Key="S.Pair.QrBody">Telefon veya tabletteki SpaceLink uygulamasında "QR Kod Tara" ile okutun; bağlanır ve PIN'i kendisi girer. Kod, PIN ile birlikte yenilenir.</s:String>
+    <s:String x:Key="S.Pair.CopyLink">Eşleştirme Bağlantısını Kopyala</s:String>
     <s:String x:Key="S.Pair.Manual">Manuel PIN ve Ağ Bilgileri</s:String>
     <s:String x:Key="S.Pair.Pin">6 HANELİ TEK SEFERLİK PIN KODU</s:String>
     <s:String x:Key="S.Pair.Params">Yerel Host Bağlantı Parametreleri</s:String>

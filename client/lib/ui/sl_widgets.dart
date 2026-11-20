@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
 import 'sl_theme.dart';
 
 /// Hairline-framed surface: the basic container of the design system.
@@ -82,28 +81,6 @@ class SlBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Marks a part of the UI whose feature is not built yet.
-class SoonBadge extends StatelessWidget {
-  const SoonBadge({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      SlBadge(AppLocalizations.of(context).soon, color: SlColors.outline, icon: Icons.schedule);
-}
-
-/// Shows [child] dimmed and non-interactive: the design's layout for a
-/// feature that does not exist yet. Pair with a [SoonBadge].
-class Unavailable extends StatelessWidget {
-  const Unavailable({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: IgnorePointer(child: Opacity(opacity: 0.45, child: child)),
-  );
 }
 
 /// Icon in a small bordered square, as used at the start of cards and rows.

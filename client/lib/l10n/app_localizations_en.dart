@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get soon => 'Soon';
-
-  @override
   String get connect => 'Connect';
 
   @override
@@ -71,7 +68,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qrTitle => 'Scan QR Code';
 
   @override
-  String get qrSubtitle => 'Pair quickly from the monitor';
+  String get qrSubtitle => 'Pair in one step from the monitor';
 
   @override
   String get qrAction => 'Open Camera';
@@ -253,21 +250,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingSubtitle => 'Host search channel';
 
   @override
-  String get pairingSoonBody =>
-      'Pairing by QR code is not available yet. When you connect to a new computer from the list or by address, it asks for the PIN shown on that computer.';
-
-  @override
   String get pairingAlign =>
       'Align the SpaceLink QR code on your monitor inside the frame';
 
   @override
-  String get pairingOrPin => 'Or connect with a 6-digit PIN';
-
-  @override
-  String get pairingCode => 'Session verification code';
-
-  @override
-  String get pairingConnect => 'Connect with PIN';
+  String get pairingConnect => 'Connect and Pair';
 
   @override
   String get pairingManual => 'Connect by Manual IP';
@@ -618,4 +605,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get viewOnlyHelp =>
       'The computer has not allowed this device to control it. Turn on Control for this device in SpaceLink Host > Devices.';
+
+  @override
+  String get pairingLinkTitle => 'Pairing link';
+
+  @override
+  String get pairingLinkHelp =>
+      'No camera? In SpaceLink Host > Connections, choose \"Copy Pairing Link\" and paste it here.';
+
+  @override
+  String get pairingLinkHelpNoCamera =>
+      'In SpaceLink Host > Connections, choose \"Copy Pairing Link\" and paste it here. It connects and enters the PIN for you.';
+
+  @override
+  String get pairingLinkInvalid => 'This is not a SpaceLink pairing link.';
+
+  @override
+  String get pairingNotSpaceLink =>
+      'That code is not a SpaceLink pairing code. Scan the code in SpaceLink Host > Connections.';
+
+  @override
+  String get pairingPinLater =>
+      'Connecting by address instead? If this device is new to the computer, you enter the 6-digit PIN shown in SpaceLink Host right after connecting.';
+
+  @override
+  String get pairingWithLink => 'Scan QR code or paste a pairing link';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get cameraDenied =>
+      'Camera access was not allowed. Allow it in the system settings, or paste the pairing link below.';
+
+  @override
+  String get cameraUnavailable =>
+      'The camera cannot be used here. In a browser this needs https; paste the pairing link below instead.';
+
+  @override
+  String get pairingCode => 'Session verification code';
 }

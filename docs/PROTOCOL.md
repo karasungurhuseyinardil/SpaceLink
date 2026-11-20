@@ -295,6 +295,21 @@ A payload whose length does not match is a protocol error. Pointer pixels that W
 
 The position of the pointer's hotspot. Sent when the pointer moves, at most about every 8 ms; `visible` is false when the pointer is hidden or on another display.
 
+## Pairing link
+
+The QR code in SpaceLink Host holds a link that lets a client connect and pair in one step:
+
+```
+spacelink://pair?v=1&id=<hostId>&n=<host name>&a=<address>,<address>&p=<port>&pin=<PIN>
+```
+
+- Parameters in this order; values percent-encoded except RFC 3986 unreserved characters (`A–Z a–z 0–9 - . _ ~`). Examples in `protocol-fixtures/pairing-links.json`, tested in both languages.
+- `a`: the host's IPv4 addresses, those of adapters with a gateway first. The client tries them in order and moves on only when one cannot be reached.
+- `pin`: the PIN shown on the host at that moment. The client sends it as soon as the host asks to pair. The QR code changes whenever the PIN does, so a photo of an old code does not pair.
+- `v` other than 1, a missing `a` or a port outside 1–65535: not a link this version understands.
+
+The link carries the PIN, so it is as sensitive as the PIN on the screen: anyone who sees the QR code while it is valid can pair once. The host user also sees every pairing in the Devices list and can remove it.
+
 ## Ping (6) and Pong (7)
 
 - Payload is exactly 8 bytes, opaque to the receiver. Any other length is a protocol error.

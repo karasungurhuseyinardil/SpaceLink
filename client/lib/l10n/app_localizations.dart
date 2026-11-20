@@ -98,12 +98,6 @@ abstract class AppLocalizations {
     Locale('tr'),
   ];
 
-  /// No description provided for @soon.
-  ///
-  /// In en, this message translates to:
-  /// **'Soon'**
-  String get soon;
-
   /// No description provided for @connect.
   ///
   /// In en, this message translates to:
@@ -215,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Pair quickly from the monitor'**
+  /// **'Pair in one step from the monitor'**
   String get qrSubtitle;
 
   /// No description provided for @qrAction.
@@ -524,34 +518,16 @@ abstract class AppLocalizations {
   /// **'Host search channel'**
   String get pairingSubtitle;
 
-  /// No description provided for @pairingSoonBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Pairing by QR code is not available yet. When you connect to a new computer from the list or by address, it asks for the PIN shown on that computer.'**
-  String get pairingSoonBody;
-
   /// No description provided for @pairingAlign.
   ///
   /// In en, this message translates to:
   /// **'Align the SpaceLink QR code on your monitor inside the frame'**
   String get pairingAlign;
 
-  /// No description provided for @pairingOrPin.
-  ///
-  /// In en, this message translates to:
-  /// **'Or connect with a 6-digit PIN'**
-  String get pairingOrPin;
-
-  /// No description provided for @pairingCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Session verification code'**
-  String get pairingCode;
-
   /// No description provided for @pairingConnect.
   ///
   /// In en, this message translates to:
-  /// **'Connect with PIN'**
+  /// **'Connect and Pair'**
   String get pairingConnect;
 
   /// No description provided for @pairingManual.
@@ -1171,6 +1147,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The computer has not allowed this device to control it. Turn on Control for this device in SpaceLink Host > Devices.'**
   String get viewOnlyHelp;
+
+  /// No description provided for @pairingLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing link'**
+  String get pairingLinkTitle;
+
+  /// No description provided for @pairingLinkHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera? In SpaceLink Host > Connections, choose \"Copy Pairing Link\" and paste it here.'**
+  String get pairingLinkHelp;
+
+  /// No description provided for @pairingLinkHelpNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'In SpaceLink Host > Connections, choose \"Copy Pairing Link\" and paste it here. It connects and enters the PIN for you.'**
+  String get pairingLinkHelpNoCamera;
+
+  /// No description provided for @pairingLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a SpaceLink pairing link.'**
+  String get pairingLinkInvalid;
+
+  /// No description provided for @pairingNotSpaceLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not a SpaceLink pairing code. Scan the code in SpaceLink Host > Connections.'**
+  String get pairingNotSpaceLink;
+
+  /// No description provided for @pairingPinLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting by address instead? If this device is new to the computer, you enter the 6-digit PIN shown in SpaceLink Host right after connecting.'**
+  String get pairingPinLater;
+
+  /// No description provided for @pairingWithLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code or paste a pairing link'**
+  String get pairingWithLink;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @cameraDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access was not allowed. Allow it in the system settings, or paste the pairing link below.'**
+  String get cameraDenied;
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera cannot be used here. In a browser this needs https; paste the pairing link below instead.'**
+  String get cameraUnavailable;
+
+  /// No description provided for @pairingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Session verification code'**
+  String get pairingCode;
 }
 
 class _AppLocalizationsDelegate

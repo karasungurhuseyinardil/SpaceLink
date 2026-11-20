@@ -1,8 +1,8 @@
 <UserControl x:Class="SpaceLink.Host.App.Pages.ConnectionsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Design: host-03-device-pairing. The connection parameters are live. QR, PIN and
-         approval of incoming requests need pairing, which is not built. -->
+    <!-- Design: host-03-device-pairing. QR code (pairing link with the current PIN), live PIN,
+         connection parameters and approval of incoming requests. -->
     <StackPanel>
         <TextBlock Style="{StaticResource HeadlineXl}" Text="{DynamicResource S.Pair.Heading}" />
         <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Pair.Sub}" Margin="0,6,0,16" />
@@ -15,22 +15,34 @@
                 <ColumnDefinition Width="3*" />
             </Grid.ColumnDefinitions>
 
-            <!-- QR: not built -->
+            <!-- QR: the pairing link, renewed with the PIN -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,12">
-                        <ContentControl DockPanel.Dock="Right" Style="{StaticResource SoonBadge}" />
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xED14;" Foreground="{StaticResource Primary}" FontSize="18" Margin="0,0,10,0" />
                             <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Pair.Qr}" />
                         </StackPanel>
                     </DockPanel>
                     <Border Style="{StaticResource Divider}" Margin="0,0,0,20" />
-                    <Border Style="{StaticResource Unavailable}" Width="220" Height="220" CornerRadius="8" Background="{StaticResource Lowest}"
-                            BorderBrush="{StaticResource Primary}" BorderThickness="1" HorizontalAlignment="Center">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xED14;" FontSize="96" HorizontalAlignment="Center" />
+                    <Border Width="232" Height="232" CornerRadius="8" Background="White" Padding="4"
+                            BorderBrush="{StaticResource Primary}" BorderThickness="1" HorizontalAlignment="Center"
+                            AutomationProperties.Name="{DynamicResource S.Pair.Qr}">
+                        <Grid>
+                            <Image Source="{Binding PairingQr}" RenderOptions.BitmapScalingMode="NearestNeighbor" Stretch="Uniform" />
+                            <TextBlock Style="{StaticResource Muted}" Foreground="#555" Text="{DynamicResource S.Status.NoNetwork}" TextWrapping="Wrap"
+                                       TextAlignment="Center" VerticalAlignment="Center" Margin="12"
+                                       Visibility="{Binding HasPairingQr, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+                        </Grid>
                     </Border>
-                    <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Pair.QrBody}" TextAlignment="Center" Margin="0,16,0,0" />
+                    <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Pair.QrBody}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,8" />
+                    <Button x:Name="CopyLinkButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Click="OnCopyLinkClick"
+                            ToolTip="{Binding PairingLinkText}" IsEnabled="{Binding HasPairingQr}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="CopyLinkText" Text="{DynamicResource S.Pair.CopyLink}" FontWeight="Medium" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Border>
 

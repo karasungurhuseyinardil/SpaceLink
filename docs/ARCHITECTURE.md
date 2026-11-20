@@ -21,9 +21,9 @@ Use another device as a second screen for a Windows PC over the local network. T
 | D9 | Protocol | Versioned; one spec in `PROTOCOL.md`, implemented independently in C# and Dart | No cross-language code generation dependency |
 | D10 | Envelope | One type byte + payload per WebSocket binary message; control payloads are JSON restricted to integers, booleans and strings; Ping/Pong are 8 opaque bytes | Debuggable, no schema tooling, and both languages can emit identical bytes for shared fixtures. Video payloads will be binary |
 | D11 | Host networking | WebSocket server on `TcpListener` with a hand-written HTTP upgrade; mDNS through Windows `DnsServiceRegister` | No third-party packages, no administrator rights or URL reservation |
-| D12 | Client packages | `web_socket_channel` (WebSocket on all targets including web), `nsd` (mDNS through each OS's own service), `shared_preferences` (pairing tokens, added with D16) | Each needed for the approved targets |
+| D12 | Client packages | `web_socket_channel` (WebSocket on all targets including web), `nsd` (mDNS through each OS's own service), `shared_preferences` (pairing tokens, added with D16), `mobile_scanner` (QR, D21). Host: `QRCoder` (D21) | Each needed for the approved targets |
 
-| D13 | UI | Google Stitch designs in `designs/stitch/` ("Obsidian Telemetry" design system). Every designed screen exists; a part whose feature is not built is shown dimmed with a "Soon" tag and never shows sample data | Requested: all screens as skeletons, no fake data |
+| D13 | UI | Google Stitch designs in `designs/stitch/` ("Obsidian Telemetry" design system). Every designed screen exists; a part whose feature is not built was shown dimmed with a "Soon" tag and never sample data. Since QR pairing no "Soon" part remains; virtual displays were removed from the UI instead (milestone 6) | Requested: all screens as skeletons, no fake data |
 | D14 | Languages | Turkish and English. Client: Flutter `gen-l10n` with ARB files. Host: one XAML resource dictionary per language, read with `DynamicResource` | Requested. Both switch at runtime; both follow the system language at start |
 | D15 | Events as data | Core reports what happened as typed values (`HostActivity`, `ConnectionFailure`, `SessionEnd`), not text; the UI turns them into the user's language | Needed for D14; keeps Core free of UI strings |
 
@@ -33,6 +33,8 @@ Use another device as a second screen for a Windows PC over the local network. T
 | D19 | Video seam | `IScreenStreamSource` / `IScreenStream` replace the milestone 0 draft `IScreenCapturer` + `IVideoEncoder` (CPU frames between them) | Capture, scaling and colour conversion stay on the GPU that drives the display; only the NV12 picture is read back. The draft already marked the CPU frame shape as provisional |
 
 | D20 | Input and pointer (milestone 3) | Clients send input as JSON InputEvents in picture coordinates 0–65535; `InputRouter` (Core) checks ranges and tracks what is held, `IInputInjector` (Windows: SendInput with scan codes, touch injection, synthetic pen) puts it in. Each paired device has a Control permission, on by default. The pointer is sent as its own messages and drawn by the client | Coordinates independent of resolution; physical keys follow the host's layout; nothing stays pressed when a client drops; the pointer moves without waiting for a video frame |
+
+| D21 | QR pairing | The host's QR code is a `spacelink://pair` link with its addresses and current PIN (QRCoder on the host). Clients scan it with `mobile_scanner` (Android, iOS, browsers in a secure context) or paste the link (Windows, and as a fallback everywhere) | One step instead of typing an address and a PIN; Windows has no camera scanning in `mobile_scanner` |
 
 D10 to D15 were taken during implementation and approved on 2026-11-14 together with D16 to D18. Changing any decision requires explicit approval.
 
@@ -144,6 +146,7 @@ Which parts are live today:
 ## Open points
 
 - **No encryption.** Pairing keeps unknown devices out, but anyone who can read the network traffic can read the PIN, tokens and, later, the screen. See "Security" in `PROTOCOL.md`.
+- In a browser the camera is only available on https or localhost; the web client served over plain http on the LAN pairs by pasting the link instead.
 - The host UI has no automated tests (its project targets Windows and is not referenced by the test project). It was checked by running it.
 - Building the client on Windows needs Windows Developer Mode switched on (Flutter plugins use symlinks).
 - Android needs `CHANGE_WIFI_MULTICAST_STATE` for discovery; without it the `nsd` plugin refuses to browse. Found on a real device.

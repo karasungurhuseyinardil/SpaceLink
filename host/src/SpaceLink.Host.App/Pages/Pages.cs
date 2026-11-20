@@ -93,7 +93,19 @@ public partial class ConnectionsPage : UserControl
         {
             _copiedTimer.Stop();
             CopyText.SetResourceReference(TextBlock.TextProperty, "S.Pair.Copy");
+            CopyLinkText.SetResourceReference(TextBlock.TextProperty, "S.Pair.CopyLink");
         };
+    }
+
+    private void OnCopyLinkClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is HostState { PairingLinkText.Length: > 0 } state)
+        {
+            Clipboard.SetText(state.PairingLinkText);
+            CopyLinkText.SetResourceReference(TextBlock.TextProperty, "S.Pair.Copied");
+            _copiedTimer.Stop();
+            _copiedTimer.Start();
+        }
     }
 
     private void OnCopyClick(object sender, RoutedEventArgs e)

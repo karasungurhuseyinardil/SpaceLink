@@ -1,0 +1,31 @@
+{
+  "description": "Pairing links (docs/PROTOCOL.md, \"Pairing link\"). Both implementations must format each value to exactly this text and parse the text back to the values.",
+  "links": [
+    {
+      "name": "two_addresses",
+      "text": "spacelink://pair?v=1&id=9d8c7b6a5f4e3d2c1b0a998877665544&n=DESKTOP-ARDIL&a=192.168.1.140,10.0.0.2&p=47800&pin=123456",
+      "addresses": ["192.168.1.140", "10.0.0.2"],
+      "port": 47800,
+      "hostId": "9d8c7b6a5f4e3d2c1b0a998877665544",
+      "hostName": "DESKTOP-ARDIL",
+      "pin": "123456"
+    },
+    {
+      "name": "unicode_name",
+      "text": "spacelink://pair?v=1&id=abc&n=Ard%C4%B1l%27%C4%B1n%20PC%20%26%20Ofis&a=10.0.0.5&p=5000&pin=000042",
+      "addresses": ["10.0.0.5"],
+      "port": 5000,
+      "hostId": "abc",
+      "hostName": "Ardıl'ın PC & Ofis",
+      "pin": "000042"
+    }
+  ],
+  "invalid": [
+    "https://example.com/pair?v=1&a=1.2.3.4&p=1",
+    "spacelink://pair?v=2&a=1.2.3.4&p=47800",
+    "spacelink://pair?v=1&p=47800",
+    "spacelink://pair?v=1&a=1.2.3.4&p=0",
+    "spacelink://other?v=1&a=1.2.3.4&p=47800",
+    "not a link"
+  ]
+}

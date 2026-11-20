@@ -9,9 +9,6 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get soon => 'Yakında';
-
-  @override
   String get connect => 'Bağlan';
 
   @override
@@ -71,7 +68,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get qrTitle => 'QR Kodu Tara';
 
   @override
-  String get qrSubtitle => 'Monitörden hızlı eşle';
+  String get qrSubtitle => 'Ekrandan tek adımda eşleş';
 
   @override
   String get qrAction => 'Kamerayı Aç';
@@ -252,21 +249,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingSubtitle => 'Host arama kanalı';
 
   @override
-  String get pairingSoonBody =>
-      'QR kod ile eşleştirme henüz kullanılamıyor. Listeden veya adresle yeni bir bilgisayara bağlandığınızda, o bilgisayarda görünen PIN istenir.';
-
-  @override
   String get pairingAlign =>
       'Monitörünüzdeki SpaceLink QR kodunu kare içine hizalayın';
 
   @override
-  String get pairingOrPin => 'Veya 6 haneli PIN ile bağlan';
-
-  @override
-  String get pairingCode => 'Oturum Doğrulama Kodu';
-
-  @override
-  String get pairingConnect => 'PIN ile Bağlan';
+  String get pairingConnect => 'Bağlan ve Eşleş';
 
   @override
   String get pairingManual => 'Manuel IP ile Bağlan';
@@ -617,4 +604,45 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get viewOnlyHelp =>
       'Bilgisayar bu cihazın kontrol etmesine izin vermedi. SpaceLink Host > Cihazlar bölümünde bu cihaz için Kontrol\'ü açın.';
+
+  @override
+  String get pairingLinkTitle => 'Eşleştirme bağlantısı';
+
+  @override
+  String get pairingLinkHelp =>
+      'Kamera yok mu? SpaceLink Host > Bağlantılar\'da \"Eşleştirme Bağlantısını Kopyala\"yı seçip buraya yapıştırın.';
+
+  @override
+  String get pairingLinkHelpNoCamera =>
+      'SpaceLink Host > Bağlantılar\'da \"Eşleştirme Bağlantısını Kopyala\"yı seçip buraya yapıştırın. Bağlanır ve PIN\'i sizin yerinize girer.';
+
+  @override
+  String get pairingLinkInvalid =>
+      'Bu bir SpaceLink eşleştirme bağlantısı değil.';
+
+  @override
+  String get pairingNotSpaceLink =>
+      'Bu kod bir SpaceLink eşleştirme kodu değil. SpaceLink Host > Bağlantılar\'daki kodu okutun.';
+
+  @override
+  String get pairingPinLater =>
+      'Adresle mi bağlanıyorsunuz? Bu cihaz bilgisayar için yeniyse, SpaceLink Host\'ta görünen 6 haneli PIN\'i bağlandıktan hemen sonra girersiniz.';
+
+  @override
+  String get pairingWithLink =>
+      'QR kod okut veya eşleştirme bağlantısı yapıştır';
+
+  @override
+  String get paste => 'Yapıştır';
+
+  @override
+  String get cameraDenied =>
+      'Kamera izni verilmedi. Sistem ayarlarından izin verin veya aşağıya eşleştirme bağlantısını yapıştırın.';
+
+  @override
+  String get cameraUnavailable =>
+      'Kamera burada kullanılamıyor. Tarayıcıda https gerekir; bunun yerine aşağıya eşleştirme bağlantısını yapıştırın.';
+
+  @override
+  String get pairingCode => 'Oturum doğrulama kodu';
 }

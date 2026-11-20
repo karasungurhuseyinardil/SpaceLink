@@ -10,6 +10,7 @@ import '../../platform/system_services.dart';
 import '../../ui/sl_theme.dart';
 import '../../ui/sl_widgets.dart';
 import '../history/history_screen.dart';
+import '../../core/protocol/pairing_link.dart';
 import '../pairing/pairing_screen.dart';
 import 'connection_controller.dart';
 
@@ -47,6 +48,28 @@ void connectTo(BuildContext context, ConnectionController controller, Uri uri, {
   final size = View.of(context).physicalSize;
   controller.connect(uri, name: name, screenWidth: size.width.round(), screenHeight: size.height.round());
 }
+
+/// Connects with a pairing link, announcing this screen's size in physical pixels.
+void connectLink(BuildContext context, ConnectionController controller, PairingLink link) {
+  final size = View.of(context).physicalSize;
+  controller.connectLink(link, screenWidth: size.width.round(), screenHeight: size.height.round());
+}
+
+/// Opens the QR scanner / pairing-link screen.
+Future<void> openPairing(BuildContext context, ConnectionController controller) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => PairingScreen(
+      onLink: (pairingContext, link) {
+        Navigator.of(pairingContext).pop();
+        connectLink(context, controller, link);
+      },
+      onManualAddress: (pairingContext) {
+        Navigator.of(pairingContext).pop();
+        showManualAddressSheet(context, controller);
+      },
+    ),
+  ),
+);
 
 /// Opens the manual address sheet (narrow layout).
 Future<void> showManualAddressSheet(BuildContext context, ConnectionController controller) {
@@ -186,34 +209,6 @@ class _ManualAddressFormState extends State<ManualAddressForm> {
       ],
     );
   }
-}
-
-/// Six empty PIN digit boxes.
-class PinBoxes extends StatelessWidget {
-  const PinBoxes({super.key, this.height = 52});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (var i = 0; i < 6; i++) ...[
-        if (i > 0) const SizedBox(width: SlSpace.sm),
-        Expanded(
-          child: Container(
-            height: height,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: SlColors.high,
-              borderRadius: SlRadius.control,
-              border: Border.all(color: SlColors.outlineVariant),
-            ),
-            child: Text('–', style: SlText.mono(20, color: SlColors.outline)),
-          ),
-        ),
-      ],
-    ],
-  );
 }
 
 class _ScanStatus extends StatelessWidget {
@@ -446,17 +441,7 @@ class _NarrowLayout extends StatelessWidget {
                   title: l.qrTitle,
                   subtitle: l.qrSubtitle,
                   action: l.qrAction,
-                  soon: true,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => PairingScreen(
-                        onManualAddress: (pairingContext) {
-                          Navigator.of(pairingContext).pop();
-                          showManualAddressSheet(context, controller);
-                        },
-                      ),
-                    ),
-                  ),
+                  onTap: () => openPairing(context, controller),
                 ),
               ),
               const SizedBox(width: SlSpace.md),
@@ -518,7 +503,6 @@ class _ActionCard extends StatelessWidget {
     this.iconColor = SlColors.primary,
     this.actionColor = SlColors.primary,
     this.filledIcon = false,
-    this.soon = false,
   });
 
   final IconData icon;
@@ -529,7 +513,6 @@ class _ActionCard extends StatelessWidget {
   final Color iconColor;
   final Color actionColor;
   final bool filledIcon;
-  final bool soon;
 
   @override
   Widget build(BuildContext context) => SlCard(
@@ -537,17 +520,7 @@ class _ActionCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SlIconBox(icon, color: iconColor, filled: filledIcon),
-            const SizedBox(width: SlSpace.sm),
-            // Expanded so a long translation wraps inside the card instead of overflowing.
-            Expanded(
-              child: soon ? const Align(alignment: Alignment.topRight, child: SoonBadge()) : const SizedBox.shrink(),
-            ),
-          ],
-        ),
+        SlIconBox(icon, color: iconColor, filled: filledIcon),
         const SizedBox(height: SlSpace.md),
         Text(title, style: SlText.headlineMd),
         Text(subtitle, style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant)),
@@ -593,6 +566,16 @@ class _WideLayout extends StatelessWidget {
               ),
               const SizedBox(height: SlSpace.lg),
               ManualAddressForm(wide: true, onConnect: (uri) => connectTo(context, controller, uri)),
+              const SizedBox(height: SlSpace.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('wide-pairing-link'),
+                  onPressed: () => openPairing(context, controller),
+                  icon: const Icon(Icons.qr_code_scanner, size: 18),
+                  label: Text(l.pairingWithLink),
+                ),
+              ),
             ],
           ),
         ),

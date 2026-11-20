@@ -280,6 +280,14 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
     public string PrimaryAddress => IsRunning && PrimaryIp != Placeholder ? $"{PrimaryIp}:{Port}" : Placeholder;
 
+    /// <summary>What the QR code holds: addresses, port and the current PIN. Empty while not running.</summary>
+    public string PairingLinkText { get; private set; } = string.Empty;
+
+    /// <summary>The pairing link as a QR code; null while not running.</summary>
+    public System.Windows.Media.Imaging.BitmapSource? PairingQr { get; private set; }
+
+    public bool HasPairingQr => PairingQr is not null;
+
     public string AllAddresses
     {
         get
@@ -516,6 +524,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         PinRefreshText = Loc.Format("S.Pair.Refresh", left.ToString(@"m\:ss", CultureInfo.InvariantCulture));
         IsPairingLockedOut = pairing.IsLockedOut;
         Raise(nameof(PinDigits), nameof(PinRefreshText), nameof(IsPairingLockedOut));
+        RefreshPairingQr(server);
     }
 
     private void RefreshVideoRates()
@@ -711,13 +720,51 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         _ => "", // laptop
     };
 
+    /// <summary>LAN IPv4 addresses; those of adapters with a gateway (the usual Wi-Fi or Ethernet) first.</summary>
     private static IEnumerable<string> LocalAddresses() =>
         NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .OrderBy(n => n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork) ? 0 : 1)
             .SelectMany(n => n.GetIPProperties().UnicastAddresses)
-            .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
+            .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork && !a.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
             .Select(a => a.Address.ToString())
             .Distinct();
+
+    /// <summary>Re-renders the QR code when the PIN or the addresses changed.</summary>
+    private void RefreshPairingQr(HostServer server)
+    {
+        var addresses = LocalAddresses().ToList();
+        var text = addresses.Count == 0
+            ? string.Empty
+            : new PairingLink(addresses, server.Port, _trust.HostId, HostName, server.Pairing.CurrentPin).ToString();
+        if (text == PairingLinkText)
+        {
+            return;
+        }
+
+        PairingLinkText = text;
+        PairingQr = text.Length == 0 ? null : RenderQr(text);
+        Raise(nameof(PairingLinkText), nameof(PairingQr), nameof(HasPairingQr));
+    }
+
+    /// <summary>Black on white with a quiet zone: what phone cameras read best.</summary>
+    private static System.Windows.Media.Imaging.BitmapSource RenderQr(string text)
+    {
+        using var generator = new QRCoder.QRCodeGenerator();
+        using var data = generator.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
+        var png = new QRCoder.PngByteQRCode(data).GetGraphic(8, [0, 0, 0, 255], [255, 255, 255, 255], drawQuietZones: true);
+        var image = new System.Windows.Media.Imaging.BitmapImage();
+        using (var stream = new System.IO.MemoryStream(png))
+        {
+            image.BeginInit();
+            image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+        }
+
+        image.Freeze();
+        return image;
+    }
 
     private void Raise(params string[] properties)
     {

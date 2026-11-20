@@ -261,19 +261,49 @@ void main() {
     expect(discovery.started, isFalse);
   });
 
-  testWidgets('pairing screen is reachable, marked as coming, and leads to manual entry', (tester) async {
+  testWidgets('pairing screen leads to manual entry', (tester) async {
     await pumpApp(tester, (_, _, _) async => session);
 
     await tester.tap(find.byKey(const Key('qr-card')));
     await settle(tester);
 
     expect(find.text('Cihaz Eşleştirme'), findsOneWidget);
-    expect(find.textContaining('henüz kullanılamıyor'), findsOneWidget);
+    expect(find.byKey(const Key('pairing-link')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('pairing-manual')));
     await settle(tester);
 
     expect(find.byKey(const Key('manual-host')), findsOneWidget);
+  });
+
+  testWidgets('a pasted pairing link connects, tries the next address, and enters the PIN', (tester) async {
+    final prompt = _FakePrompt(correctPin: '635416', session: session);
+    await pumpApp(tester, (uri, _, onPairing) async {
+      if (uri.host == '192.168.20.21') {
+        throw const ConnectionFailedException(ConnectionFailure.unreachable, 'refused');
+      }
+      onPairing(prompt);
+      return prompt.outcome.future;
+    });
+
+    await tester.tap(find.byKey(const Key('qr-card')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('pairing-link')), 'not a link');
+    await tester.tap(find.byKey(const Key('pairing-link-connect')));
+    await settle(tester);
+    expect(find.text('Bu bir SpaceLink eşleştirme bağlantısı değil.'), findsOneWidget);
+    expect(attempts, isEmpty);
+
+    await tester.enterText(
+      find.byKey(const Key('pairing-link')),
+      'spacelink://pair?v=1&id=abc&n=REPZONE-ARDIL&a=192.168.20.21,192.168.1.140&p=47800&pin=635416',
+    );
+    await tester.tap(find.byKey(const Key('pairing-link-connect')));
+    await settle(tester);
+
+    expect(attempts.map((a) => a.$1.host), ['192.168.20.21', '192.168.1.140']);
+    expect(prompt.received, ['635416']);
+    expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
   });
 
   testWidgets('language can be switched in settings', (tester) async {

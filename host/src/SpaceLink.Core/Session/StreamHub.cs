@@ -433,9 +433,10 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
             }
 
             // Queue full: the frames after this one would not decode. Wait for a key frame.
-            Dropped++;
+            // Asked for before the drop is counted, so whoever sees the count also sees the request.
             _waitingForKeyFrame = true;
             _hub.RequestKeyFrame();
+            Dropped++;
         }
 
         internal void Complete(Exception error) => _queue.Writer.TryComplete(error);

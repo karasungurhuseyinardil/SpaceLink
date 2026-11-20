@@ -4,7 +4,6 @@
     <!-- English. Must carry the same keys as Strings.tr.xaml. -->
 
     <!-- Shell -->
-    <s:String x:Key="S.Soon">Soon</s:String>
     <s:String x:Key="S.Online">Online</s:String>
     <s:String x:Key="S.Offline">Offline</s:String>
     <s:String x:Key="S.Connect">Connect a Device</s:String>
@@ -110,7 +109,8 @@
     <s:String x:Key="S.Pair.Heading">Pair a New Client Device</s:String>
     <s:String x:Key="S.Pair.Sub">In the client app, pick this computer. On its first connection a device pairs by entering the PIN below or by being approved here.</s:String>
     <s:String x:Key="S.Pair.Qr">Quick QR Scan</s:String>
-    <s:String x:Key="S.Pair.QrBody">Pairing by QR code is not available yet.</s:String>
+    <s:String x:Key="S.Pair.QrBody">Scan it with "Scan QR Code" in the SpaceLink app on a phone or tablet; it connects and enters the PIN itself. The code changes with the PIN.</s:String>
+    <s:String x:Key="S.Pair.CopyLink">Copy Pairing Link</s:String>
     <s:String x:Key="S.Pair.Manual">Manual PIN and Network Details</s:String>
     <s:String x:Key="S.Pair.Pin">6-DIGIT ONE-TIME PIN</s:String>
     <s:String x:Key="S.Pair.Params">Local Host Connection Parameters</s:String>

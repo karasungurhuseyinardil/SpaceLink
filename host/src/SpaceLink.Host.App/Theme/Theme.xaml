@@ -106,13 +106,6 @@
         <Setter Property="Background" Value="{StaticResource Hairline}" />
     </Style>
 
-    <!-- A part of the design whose feature is not built: dimmed, inert. -->
-    <Style x:Key="Unavailable" TargetType="FrameworkElement">
-        <Setter Property="Opacity" Value="0.45" />
-        <Setter Property="IsHitTestVisible" Value="False" />
-        <Setter Property="Focusable" Value="False" />
-    </Style>
-
     <!-- Monospaced status tag, tinted by Foreground. -->
     <Style x:Key="Badge" TargetType="ContentControl">
         <Setter Property="Foreground" Value="{StaticResource OnSurfaceVariant}" />
@@ -138,10 +131,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-    </Style>
-    <Style x:Key="SoonBadge" TargetType="ContentControl" BasedOn="{StaticResource Badge}">
-        <Setter Property="Foreground" Value="{StaticResource Outline}" />
-        <Setter Property="Content" Value="{DynamicResource S.Soon}" />
     </Style>
 
     <!-- Buttons: 4px radius, no shadows. -->

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/discovery/host_discovery.dart';
 import '../../core/protocol/messages.dart';
+import '../../core/protocol/pairing_link.dart';
 import '../../core/protocol_info.dart';
 import '../../core/session/host_connection.dart';
 import '../../core/video/video_decoder.dart';
@@ -185,8 +186,38 @@ class ConnectionController extends ChangeNotifier {
     }
   }
 
-  /// [screenWidth] and [screenHeight] are physical pixels.
-  Future<void> connect(Uri uri, {String? name, required int screenWidth, required int screenHeight}) async {
+  /// Connects with a pairing link from the host's QR code: tries its
+  /// addresses in order until one answers, and enters its PIN if the host
+  /// asks to pair. [screenWidth] and [screenHeight] are physical pixels.
+  Future<void> connectLink(PairingLink link, {required int screenWidth, required int screenHeight}) async {
+    final uris = link.uris;
+    for (final (index, uri) in uris.indexed) {
+      await connect(
+        uri,
+        name: link.hostName.isEmpty ? null : link.hostName,
+        screenWidth: screenWidth,
+        screenHeight: screenHeight,
+        pin: link.pin.isEmpty ? null : link.pin,
+      );
+      final failed = problem;
+      final unreachable =
+          failed is ConnectFailed &&
+          (failed.kind == ConnectionFailure.unreachable || failed.kind == ConnectionFailure.timeout);
+      if (status != ConnectionStatus.idle || !unreachable || index == uris.length - 1) {
+        return;
+      }
+    }
+  }
+
+  /// [screenWidth] and [screenHeight] are physical pixels. When [pin] is
+  /// given it is sent as soon as the host asks to pair.
+  Future<void> connect(
+    Uri uri, {
+    String? name,
+    required int screenWidth,
+    required int screenHeight,
+    String? pin,
+  }) async {
     if (status != ConnectionStatus.idle) {
       return;
     }
@@ -209,6 +240,7 @@ class ConnectionController extends ChangeNotifier {
       codecs: const ['h264'],
     );
 
+    var autoPinSent = false;
     void onPairing(PairingPrompt prompt) {
       if (attempt != _attempt || _disposed) {
         prompt.cancel();
@@ -221,6 +253,10 @@ class ConnectionController extends ChangeNotifier {
       pinPending = false;
       status = ConnectionStatus.pairing;
       _notify();
+      if (pin != null && !autoPinSent) {
+        autoPinSent = true;
+        unawaited(submitPin(pin));
+      }
     }
 
     final HostSession session;

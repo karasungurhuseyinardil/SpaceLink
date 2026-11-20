@@ -21,8 +21,13 @@ namespace SpaceLink.Core.Transport;
 /// opens https:// on the port gets a short page, which is how a user lets the
 /// browser trust the host's self-signed certificate for the web client.
 /// Without a certificate (tests only) it speaks plain ws://.
+///
+/// With a <c>webRoot</c> folder, https:// requests that are not WebSocket
+/// upgrades get files from it: the web client, served by the host itself,
+/// so the browser accepts one certificate and the page runs in a secure
+/// context (WebCodecs and the camera need one).
 /// </summary>
-public sealed class WebSocketTransport(X509Certificate2? certificate = null) : ITransport
+public sealed class WebSocketTransport(X509Certificate2? certificate = null, string? webRoot = null) : ITransport
 {
     private const byte TlsHandshakeRecord = 0x16;
 
@@ -143,11 +148,19 @@ public sealed class WebSocketTransport(X509Certificate2? certificate = null) : I
             var key = headers is null ? null : GetWebSocketKey(headers);
             if (key is null)
             {
-                var reject = headers is not null && certificate is not null && headers.StartsWith("GET ", StringComparison.Ordinal)
-                    ? TrustPage()
-                    : "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"u8.ToArray();
-                await stream.WriteAsync(reject, timeout.Token).ConfigureAwait(false);
-                await stream.FlushAsync(timeout.Token).ConfigureAwait(false);
+                if (headers is not null && certificate is not null && headers.StartsWith("GET ", StringComparison.Ordinal))
+                {
+                    // A browser: the web client, or the trust page when there is none.
+                    using var files = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
+                    files.CancelAfter(TimeSpan.FromSeconds(60));
+                    await ServeAsync(stream, headers, files.Token).ConfigureAwait(false);
+                }
+                else
+                {
+                    await stream.WriteAsync("HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"u8.ToArray(), timeout.Token).ConfigureAwait(false);
+                }
+
+                await stream.FlushAsync(shutdown).ConfigureAwait(false);
                 client.Dispose();
                 return;
             }
@@ -173,6 +186,62 @@ public sealed class WebSocketTransport(X509Certificate2? certificate = null) : I
         {
             client.Dispose();
         }
+    }
+
+    private static readonly Dictionary<string, string> ContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".html"] = "text/html; charset=utf-8",
+        [".js"] = "text/javascript; charset=utf-8",
+        [".mjs"] = "text/javascript; charset=utf-8",
+        [".css"] = "text/css; charset=utf-8",
+        [".json"] = "application/json",
+        [".wasm"] = "application/wasm",
+        [".png"] = "image/png",
+        [".ico"] = "image/x-icon",
+        [".svg"] = "image/svg+xml",
+        [".otf"] = "font/otf",
+        [".ttf"] = "font/ttf",
+        [".woff2"] = "font/woff2",
+        [".txt"] = "text/plain; charset=utf-8",
+        [".map"] = "application/json",
+    };
+
+    /// <summary>Answers a browser's GET: a file of the web client, its index for unknown paths, or the trust page.</summary>
+    private async Task ServeAsync(Stream stream, string requestHead, CancellationToken cancellationToken)
+    {
+        var path = WebFilePath(requestHead);
+        if (path is null)
+        {
+            await stream.WriteAsync(TrustPage(), cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var type = ContentTypes.GetValueOrDefault(Path.GetExtension(path), "application/octet-stream");
+        await using var file = File.OpenRead(path);
+        var head = Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 200 OK\r\nContent-Type: {type}\r\nContent-Length: {file.Length}\r\n" +
+            "Cache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+        await stream.WriteAsync(head, cancellationToken).ConfigureAwait(false);
+        await file.CopyToAsync(stream, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The file a GET asks for inside the web root; index.html for "/" and for
+    /// paths that name no file; null without a web root. Never outside the root.
+    /// </summary>
+    internal string? WebFilePath(string requestHead)
+    {
+        if (webRoot is null || !File.Exists(Path.Combine(webRoot, "index.html")))
+        {
+            return null;
+        }
+
+        var root = Path.GetFullPath(webRoot).TrimEnd(Path.DirectorySeparatorChar);
+        var target = requestHead.Split(' ', 3) is [_, var t, ..] ? t : "/";
+        target = Uri.UnescapeDataString(target.Split('?', '#')[0]).TrimStart('/');
+        var candidate = Path.GetFullPath(Path.Combine(root, target.Replace('/', Path.DirectorySeparatorChar)));
+        var inside = candidate.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        return inside && File.Exists(candidate) ? candidate : Path.Combine(root, "index.html");
     }
 
     /// <summary>What a browser sees on https://host:port: proof that it now trusts this host.</summary>

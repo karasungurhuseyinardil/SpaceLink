@@ -241,7 +241,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noVideoYet =>
-      'This browser cannot decode the screen stream. Use the Windows or Android app.';
+      'This browser cannot decode the screen. Open SpaceLink from the computer (https://<computer address>:47800) in a current Chrome, Edge or Safari, or use the Windows or Android app.';
 
   @override
   String get pairingTitle => 'Device Pairing';
@@ -668,4 +668,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get problemUnreachableWeb =>
       'In a browser, open the computer once over https and accept its certificate (button below), then try again.';
+
+  @override
+  String get capabilityDiscoveryOrigin => 'The computer that served this page';
 }

@@ -27,4 +27,8 @@
     <PackageReference Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
 
+  <!-- The web client, served by the host over https. Build it first in client/ with the web resources bundled (no CDN). -->
+  <ItemGroup Condition="Exists('..\..\..\client\build\web\index.html')">
+    <None Include="..\..\..\client\build\web\**\*" LinkBase="web" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

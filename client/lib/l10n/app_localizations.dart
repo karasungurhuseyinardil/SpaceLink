@@ -503,7 +503,7 @@ abstract class AppLocalizations {
   /// No description provided for @noVideoYet.
   ///
   /// In en, this message translates to:
-  /// **'This browser cannot decode the screen stream. Use the Windows or Android app.'**
+  /// **'This browser cannot decode the screen. Open SpaceLink from the computer (https://<computer address>:47800) in a current Chrome, Edge or Safari, or use the Windows or Android app.'**
   String get noVideoYet;
 
   /// No description provided for @pairingTitle.
@@ -1255,6 +1255,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In a browser, open the computer once over https and accept its certificate (button below), then try again.'**
   String get problemUnreachableWeb;
+
+  /// No description provided for @capabilityDiscoveryOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer that served this page'**
+  String get capabilityDiscoveryOrigin;
 }
 
 class _AppLocalizationsDelegate

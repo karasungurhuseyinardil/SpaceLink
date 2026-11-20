@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../core/protocol/messages.dart';
 import '../../core/settings/client_settings.dart';
 import '../../l10n/app_localizations.dart';
+import '../../platform/platform_services.dart' show videoView;
 import '../../ui/sl_theme.dart';
 import '../connection/connection_controller.dart';
 import 'key_codes.dart';
@@ -95,11 +96,7 @@ class _RemotePictureState extends State<RemotePicture> {
               children: [
                 Positioned.fromRect(
                   rect: geometry.rect,
-                  child: Texture(
-                    key: const Key('hud-picture'),
-                    textureId: controller.textureId!,
-                    filterQuality: FilterQuality.medium,
-                  ),
+                  child: KeyedSubtree(key: const Key('hud-picture'), child: videoView(controller.textureId!)),
                 ),
                 if (controller.cursorShape case final shape?)
                   _Cursor(shape: shape, position: controller.cursorPosition, geometry: geometry),

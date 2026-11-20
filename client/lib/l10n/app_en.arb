@@ -143,7 +143,7 @@
       }
     }
   },
-  "noVideoYet": "This browser cannot decode the screen stream. Use the Windows or Android app.",
+  "noVideoYet": "This browser cannot decode the screen. Open SpaceLink from the computer (https://<computer address>:47800) in a current Chrome, Edge or Safari, or use the Windows or Android app.",
   "pairingTitle": "Device Pairing",
   "pairingSubtitle": "Host search channel",
   "pairingAlign": "Align the SpaceLink QR code on your monitor inside the frame",
@@ -317,5 +317,6 @@
   "problemCertificateBody": "This computer presented a different certificate than when this device paired with it, so the connection was stopped. If SpaceLink Host was reinstalled or its certificate renewed, forget this computer here and pair again. Otherwise someone on the network may be impersonating it: do not continue.",
   "forgetAndPair": "Forget and Pair Again",
   "trustCertificate": "Trust This Computer's Certificate",
-  "problemUnreachableWeb": "In a browser, open the computer once over https and accept its certificate (button below), then try again."
+  "problemUnreachableWeb": "In a browser, open the computer once over https and accept its certificate (button below), then try again.",
+  "capabilityDiscoveryOrigin": "The computer that served this page"
 }

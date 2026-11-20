@@ -38,6 +38,9 @@ Use another device as a second screen for a Windows PC over the local network. T
 
 | D22 | Encryption (protocol v3) | TLS only (`wss://`) with a self-signed ECDSA P-256 certificate per host, kept in the user's Windows certificate store; native clients pin its SHA-256 per host (from the pairing link, else on first trusted use) and check it before sending the token; browsers accept it once on an https page the host serves | No certificate authority exists for LAN devices; pinning gives the same protection after pairing. `crypto` and `web` packages added to the client |
 
+| D23 | Web client delivery | SpaceLink Host serves the Flutter web build (`--no-web-resources-cdn`, copied into its output) on its TLS port; the web client decodes with WebCodecs into a canvas shown by HtmlElementView | WebCodecs and the camera need a secure context; one origin means one certificate to accept, and no internet access is needed |
+| D24 | App icons | Drawn from the Stitch logo by `client/tool/make_icons.py` (Pillow) at 4096 px and scaled down: Android legacy and adaptive, iOS, web favicon/PWA/maskable, Windows `.ico`, in-app logo | The design's 240 px PNG is too small for 512–1024 px icons; a script keeps them reproducible |
+
 D10 to D15 were taken during implementation and approved on 2026-11-14 together with D16 to D18. Changing any decision requires explicit approval.
 
 ## Components

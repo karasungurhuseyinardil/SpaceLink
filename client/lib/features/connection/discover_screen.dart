@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_info.dart';
@@ -621,7 +622,11 @@ class _WideLayout extends StatelessWidget {
                 icon: Icons.track_changes,
                 title: l.capabilityDiscovery,
                 ok: controller.discoverySupported,
-                detail: controller.discoverySupported ? 'mDNS / DNS-SD' : l.capabilityDiscoveryMissing,
+                detail: !controller.discoverySupported
+                    ? l.capabilityDiscoveryMissing
+                    : kIsWeb
+                    ? l.capabilityDiscoveryOrigin
+                    : 'mDNS / DNS-SD',
               ),
               const SizedBox(height: SlSpace.sm),
               _CapabilityRow(

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:nsd/nsd.dart' as nsd;
 
 import '../core/discovery/host_discovery.dart';
@@ -23,6 +25,9 @@ String? videoDecoderName() => Platform.isAndroid
     : Platform.isWindows
     ? 'Windows Media Foundation'
     : null;
+
+/// The decoded picture of texture [id].
+Widget videoView(int id) => Texture(textureId: id, filterQuality: FilterQuality.medium);
 
 /// Network name of this device, or null when the OS gives nothing useful
 /// (Android and iOS report "localhost").

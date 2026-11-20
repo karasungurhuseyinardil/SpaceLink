@@ -67,7 +67,7 @@
   "latencyMeasuring": "Gecikme ölçülüyor…",
   "latencyValue": "{value} Gecikme",
   "connectedTo": "{host} bilgisayarına bağlı",
-  "noVideoYet": "Bu tarayıcı ekran yayınını çözemiyor. Windows veya Android uygulamasını kullanın.",
+  "noVideoYet": "Bu tarayıcı ekranı çözemiyor. SpaceLink'i bilgisayardan (https://<bilgisayar adresi>:47800) güncel bir Chrome, Edge veya Safari ile açın ya da Windows veya Android uygulamasını kullanın.",
   "pairingTitle": "Cihaz Eşleştirme",
   "pairingSubtitle": "Host arama kanalı",
   "pairingAlign": "Monitörünüzdeki SpaceLink QR kodunu kare içine hizalayın",
@@ -192,5 +192,6 @@
   "problemCertificateBody": "Bu bilgisayar, bu cihazın eşleştiği zamankinden farklı bir sertifika sundu; bağlantı durduruldu. SpaceLink Host yeniden kurulduysa veya sertifikası yenilendiyse bu bilgisayarı burada unutup yeniden eşleştirin. Aksi hâlde ağdaki biri onun yerine geçiyor olabilir: devam etmeyin.",
   "forgetAndPair": "Unut ve Yeniden Eşleştir",
   "trustCertificate": "Bu Bilgisayarın Sertifikasına Güven",
-  "problemUnreachableWeb": "Tarayıcıda bilgisayarı bir kez https ile açıp sertifikasını kabul edin (aşağıdaki düğme), sonra yeniden deneyin."
+  "problemUnreachableWeb": "Tarayıcıda bilgisayarı bir kez https ile açıp sertifikasını kabul edin (aşağıdaki düğme), sonra yeniden deneyin.",
+  "capabilityDiscoveryOrigin": "Bu sayfayı sunan bilgisayar"
 }

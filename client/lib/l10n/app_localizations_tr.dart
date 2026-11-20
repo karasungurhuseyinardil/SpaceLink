@@ -240,7 +240,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get noVideoYet =>
-      'Bu tarayıcı ekran yayınını çözemiyor. Windows veya Android uygulamasını kullanın.';
+      'Bu tarayıcı ekranı çözemiyor. SpaceLink\'i bilgisayardan (https://<bilgisayar adresi>:47800) güncel bir Chrome, Edge veya Safari ile açın ya da Windows veya Android uygulamasını kullanın.';
 
   @override
   String get pairingTitle => 'Cihaz Eşleştirme';
@@ -669,4 +669,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get problemUnreachableWeb =>
       'Tarayıcıda bilgisayarı bir kez https ile açıp sertifikasını kabul edin (aşağıdaki düğme), sonra yeniden deneyin.';
+
+  @override
+  String get capabilityDiscoveryOrigin => 'Bu sayfayı sunan bilgisayar';
 }

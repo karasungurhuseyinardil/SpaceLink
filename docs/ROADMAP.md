@@ -54,13 +54,14 @@ Acceptance:
 - [x] Mouse buttons, scroll, and keyboard text entry work — tested through the protocol and router; the injector moves the real pointer to the exact pixel on this PC
 - [ ] Tried by hand on a phone or tablet (touch, trackpad mode, on-screen keyboard, pen)
 
-## 4. Web client
+## 4. Web client — done
 
-Flutter web build decodes with WebCodecs and connects by manual address or QR code.
+Flutter web build decodes with WebCodecs and connects by manual address or QR code. SpaceLink Host serves the web client itself over https on its port, so the page is a secure context (WebCodecs and the camera need one), the browser accepts one certificate, and the host that served the page is listed automatically.
 
 Acceptance:
-- Works in current Chrome and Edge
-- Unsupported browsers get a clear message
+- [x] Works in current Chrome and Edge — checked in Chromium: served by the host, paired by PIN, showed the host's screen live with its pointer (about 15 fps in headless Chromium with software decoding)
+- [x] Unsupported browsers get a clear message — without WebCodecs (or over plain http) the connected screen says how to open the page from the host
+- [ ] Tried in a browser on a phone or tablet
 
 ## 5. UI from Stitch designs — skeleton done, brought forward
 
@@ -70,7 +71,7 @@ Acceptance:
 - [x] Design system (colors, Inter + JetBrains Mono, spacing, shapes) applied to host and client
 - [x] All 13 designed screens exist and are reachable; unbuilt parts are disabled and tagged "Soon", with no sample data
 - [x] Turkish and English, switchable at runtime
-- [ ] Each "Soon" section switched on as its feature lands. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android, iOS), real client capabilities, and a saved language. QR pairing (scan on Android, iOS and secure-context browsers; paste the link anywhere) and input are done too. Encryption (TLS, protocol v3) is done too. Left: web video. Virtual displays were removed from the UI by decision (milestone 6).
+- [ ] Each "Soon" section switched on as its feature lands. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android, iOS), real client capabilities, and a saved language. QR pairing (scan on Android, iOS and secure-context browsers; paste the link anywhere) and input are done too. Encryption (TLS, protocol v3) and web video are done too. Virtual displays were removed from the UI by decision (milestone 6).
 - [ ] Host and client screens match the approved designs in full (possible only once the features exist)
 
 Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths; the client's Performance view and History against a live host. Not verified: Android on a device (keep screen on, orientation lock, USB tethering).

@@ -31,7 +31,7 @@ The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and En
 
 ## Build and test
 
-Host:
+Host (build the web client first if the host should serve it; see below):
 
 ```
 cd host
@@ -49,13 +49,22 @@ flutter test
 flutter run -d windows        # or: -d chrome, -d <android device>
 ```
 
+Web client, served by SpaceLink Host at `https://<computer>:47800/` (the browser asks once to accept the host's certificate; WebCodecs and the camera need https):
+
+```
+cd client
+flutter build web --no-web-resources-cdn   # then build the host: it copies client/build/web into its output
+```
+
+App icons are drawn by `client/tool/make_icons.py` (Python with Pillow) for Android, iOS, web and Windows.
+
 Check a running host from the command line (uses the client's own connection code):
 
 ```
 cd client
 dart run tool/probe.dart 192.168.1.20               # waits for approval on the host, then prints latency
 dart run tool/probe.dart 192.168.1.20 --pin 123456  # pairs with the PIN shown on the host
-dart run tool/probe.dart 192.168.1.20 --version 3   # shows the version-mismatch rejection
+dart run tool/probe.dart 192.168.1.20 --version 4   # shows the version-mismatch rejection
 ```
 
 The host listens on TCP port 47800. Allow it through Windows Firewall when asked, or other devices cannot connect.

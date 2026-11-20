@@ -1,31 +1,58 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
+
 import '../core/discovery/host_discovery.dart';
 import '../core/video/video_decoder.dart';
+import 'web_video_decoder.dart';
 
 export 'network_diagnosis_web.dart';
 export 'secure_channel_web.dart';
 
-/// Browsers cannot do mDNS; the user enters the host address instead.
-HostDiscovery createHostDiscovery() => const _NoDiscovery();
+/// Browsers cannot do mDNS. When SpaceLink Host itself served this page
+/// (https://host:port/), that host is listed; otherwise the user enters an
+/// address.
+HostDiscovery createHostDiscovery() => _OriginDiscovery();
 
-/// Browsers decode with WebCodecs, which arrives in milestone 4.
-VideoDecoder createVideoDecoder() => const UnsupportedVideoDecoder();
+/// WebCodecs, in secure contexts (https or localhost).
+VideoDecoder createVideoDecoder() => WebVideoDecoder();
 
-String? videoDecoderName() => null;
+String? videoDecoderName() => 'WebCodecs';
 
 /// Browsers do not expose a device name.
 String? deviceName() => null;
 
-class _NoDiscovery implements HostDiscovery {
-  const _NoDiscovery();
+/// The decoded picture of decoder [id]: its canvas.
+Widget videoView(int id) => HtmlElementView(viewType: videoViewType(id));
+
+/// Lists the host that served this page, if any.
+class _OriginDiscovery implements HostDiscovery {
+  final _hosts = StreamController<List<DiscoveredHost>>.broadcast();
+
+  static DiscoveredHost? get _origin {
+    final location = web.window.location;
+    if (location.protocol != 'https:' || location.hostname.isEmpty) {
+      return null;
+    }
+    final port = int.tryParse(location.port) ?? 443;
+    return DiscoveredHost(name: location.hostname, address: location.hostname, port: port);
+  }
 
   @override
-  bool get isSupported => false;
+  bool get isSupported => _origin != null;
 
   @override
-  Stream<List<DiscoveredHost>> get hosts => const Stream.empty();
+  Stream<List<DiscoveredHost>> get hosts => _hosts.stream;
 
   @override
-  Future<void> start() async {}
+  Future<void> start() async {
+    final origin = _origin;
+    if (origin != null) {
+      // After the listener is attached.
+      scheduleMicrotask(() => _hosts.add([origin]));
+    }
+  }
 
   @override
   Future<void> stop() async {}

@@ -95,6 +95,27 @@ public sealed class TlsTransportTests : IAsyncLifetime
             client.ConnectAsync(new Uri($"wss://127.0.0.1:{_transport.Port}/"), CancellationToken.None).WaitAsync(Timeout));
     }
 
+    [Fact]
+    public async Task WebRoot_ServesTheWebClient_AndNeverLeavesTheFolder()
+    {
+        var root = Directory.CreateTempSubdirectory("spacelink-web-").FullName;
+        await File.WriteAllTextAsync(Path.Combine(root, "index.html"), "<html>client</html>");
+        await File.WriteAllTextAsync(Path.Combine(root, "main.dart.js"), "console.log(1)");
+        await File.WriteAllTextAsync(Path.Combine(Path.GetDirectoryName(root)!, "secret.txt"), "secret");
+        await using var transport = new WebSocketTransport(_certificate, root);
+        await transport.StartAsync(0, CancellationToken.None);
+        using var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, _, _, _) => true };
+        using var http = new HttpClient(handler) { Timeout = Timeout };
+        var origin = $"https://127.0.0.1:{transport.Port}";
+
+        var script = await http.GetAsync($"{origin}/main.dart.js");
+        Assert.Equal("text/javascript", script.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("console.log(1)", await script.Content.ReadAsStringAsync());
+        Assert.Equal("<html>client</html>", await http.GetStringAsync($"{origin}/"));
+        Assert.Equal("<html>client</html>", await http.GetStringAsync($"{origin}/no/such/page"));
+        Assert.Equal("<html>client</html>", await http.GetStringAsync($"{origin}/..%2Fsecret.txt"));
+    }
+
     private async Task<ITransportConnection> AcceptOneAsync()
     {
         await foreach (var connection in _transport.AcceptAsync(CancellationToken.None))

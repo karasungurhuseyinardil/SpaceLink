@@ -382,7 +382,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         var certificate = HostCertificate.LoadOrCreate(_trust.HostId);
         CertificateFingerprint = TlsCertificates.Fingerprint(certificate);
         Raise(nameof(CertificateFingerprint), nameof(CertificateFingerprintText));
-        var server = new HostServer(new WebSocketTransport(certificate), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video, new WindowsInputInjector());
+        var server = new HostServer(new WebSocketTransport(certificate, System.IO.Path.Combine(AppContext.BaseDirectory, "web")), new DnsSdDiscoveryService(), _trust, new HostServerOptions(HostName), video, new WindowsInputInjector());
         server.Activity += activity => _dispatcher.BeginInvoke(() => AddActivity(activity));
         server.SessionsChanged += () => _dispatcher.BeginInvoke(RefreshClients);
         server.Pairing.PendingChanged += () => _dispatcher.BeginInvoke(RefreshPending);

@@ -34,7 +34,7 @@ Capture one physical display, hardware H.264 encode, stream, decode, and render 
 Steps:
 - **2a Pairing — done.** Protocol v2 (Auth, AuthResult, PairPin), PIN and host approval, per-client tokens, forgetting devices. Verified live: approval from the host window, PIN pairing with the PIN changing after use, wrong-PIN countdown and the 2-minute timeout.
 - **2b Host capture and encode — done.** Desktop Duplication on the GPU that drives the display, GPU scaling and NV12 conversion, Media Foundation H.264 (hardware first, software fallback), Baseline profile, CBR, key frames on request. Verified on this PC: Intel Quick Sync and the Microsoft software encoder both produce streams that Windows' own decoder decodes frame for frame; the primary display (1920x1080) streamed at 1280x720 and about 29 fps. Not yet: the mouse pointer is not drawn into the picture.
-- **2c Stream and render — done on Windows, Android not yet seen on a device.** DisplayConfig, VideoFrame and KeyFrameRequest on both sides; `StreamHub` shares one capture between all viewers and lets a slow viewer skip to the next key frame. Clients decode natively (D18): Media Foundation into a pixel-buffer texture on Windows, MediaCodec into a surface texture on Android. Verified: an end-to-end test over loopback (720p, about 29 fps, every frame decodable), and the Windows client showing the host's screen live at 1080p, about 24 fps while the screen changed, about 10 Mbit/s. The Android build compiles; it has not run on the phone yet.
+- **2c Stream and render — done.** DisplayConfig, VideoFrame and KeyFrameRequest on both sides; `StreamHub` shares one capture between all viewers and lets a slow viewer skip to the next key frame. Clients decode natively (D18): Media Foundation into a pixel-buffer texture on Windows, MediaCodec into a surface texture on Android. Verified: an end-to-end test over loopback (720p, about 29 fps, every frame decodable), and the Windows client showing the host's screen live at 1080p, about 24 fps while the screen changed, about 10 Mbit/s. On a Galaxy S10+ (Android 12) over Wi-Fi: paired by PIN over TLS, MediaCodec showed the host's screen live with its pointer, about 18 fps while the screen changed, 10–35 ms round trip.
 
 Acceptance:
 - [x] Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent
@@ -52,7 +52,8 @@ Touch, mouse, pen and keyboard from the client injected on the host (D20), with 
 Acceptance:
 - [x] Touch maps to correct screen coordinates at any client aspect ratio — picture coordinates follow the fitted or filled picture; tested for both fits
 - [x] Mouse buttons, scroll, and keyboard text entry work — tested through the protocol and router; the injector moves the real pointer to the exact pixel on this PC
-- [ ] Tried by hand on a phone or tablet (touch, trackpad mode, on-screen keyboard, pen)
+- [x] Tried on a phone (Galaxy S10+, Android 12, over wireless adb): a direct touch on the host's window clicked it (found and fixed: Windows refuses injected touch flagged as primary, error 87); trackpad mode moved the host's pointer
+- [ ] Not tried on a device yet: on-screen keyboard, pen (the S10+ has none), QR scanning with the camera
 
 ## 4. Web client — done
 
@@ -74,7 +75,7 @@ Acceptance:
 - [ ] Each "Soon" section switched on as its feature lands. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android, iOS), real client capabilities, and a saved language. QR pairing (scan on Android, iOS and secure-context browsers; paste the link anywhere) and input are done too. Encryption (TLS, protocol v3) and web video are done too. Virtual displays were removed from the UI by decision (milestone 6).
 - [ ] Host and client screens match the approved designs in full (possible only once the features exist)
 
-Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths; the client's Performance view and History against a live host. Not verified: Android on a device (keep screen on, orientation lock, USB tethering).
+Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths; the client's Performance view and History against a live host. On the Galaxy S10+: keep screen on (FLAG_KEEP_SCREEN_ON set while connected), orientation lock, full screen while connected, and the side dock in landscape. Not tried: USB tethering.
 
 ## 6. Extended desktop
 

@@ -36,9 +36,21 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   @override
+  void initState() {
+    super.initState();
+    if (_canRotate) {
+      // The host's screen gets the whole display; a swipe from an edge shows the system bars.
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
+  }
+
+  @override
   void dispose() {
     if (_orientation != _Orientation.auto) {
       SystemChrome.setPreferredOrientations(const []);
+    }
+    if (_canRotate) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     super.dispose();
   }
@@ -61,175 +73,206 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
     final l = AppLocalizations.of(context);
     final controller = widget.controller;
     final latency = controller.latency;
-    final compact = MediaQuery.sizeOf(context).width < _DockItem.compactBelow;
+    final size = MediaQuery.sizeOf(context);
+    // A phone held sideways: the dock moves to the right edge so the picture gets the height.
+    final side = size.width > size.height && size.height < 520;
+    final compact = side || size.width < _DockItem.compactBelow;
+
+    final stats = [
+      _Stat(dot: true, text: l.connected, color: SlColors.onSurface),
+      _Stat(
+        key: const Key('hud-latency'),
+        icon: Icons.speed,
+        text: latency == null ? l.latencyMeasuring : l.latencyValue(formatLatency(latency)),
+        color: SlColors.tertiary,
+      ),
+      _Stat(
+        key: const Key('hud-fps'),
+        text: controller.videoFps == null ? '— FPS' : '${controller.videoFps} FPS',
+        color: controller.videoFps == null ? SlColors.outline : SlColors.secondary,
+      ),
+      if (controller.videoMbps case final mbps?)
+        _Stat(key: const Key('hud-bitrate'), text: '${mbps.toStringAsFixed(1)} Mbps', color: SlColors.primary),
+    ];
+
+    final dockItems = <Widget>[
+      if (controller.inputAllowed) ...[
+        _DockItem(
+          key: const Key('dock-touch-mode'),
+          compact: compact,
+          icon: widget.settings.touchMode == TouchMode.direct ? Icons.touch_app_outlined : Icons.mouse_outlined,
+          label: widget.settings.touchMode == TouchMode.direct ? l.touchModeDirect : l.touchModeTrackpad,
+          onTap: () => widget.settings.setTouchMode(
+            widget.settings.touchMode == TouchMode.direct ? TouchMode.trackpad : TouchMode.direct,
+          ),
+        ),
+        _DockItem(
+          key: const Key('dock-keyboard'),
+          compact: compact,
+          icon: Icons.keyboard_outlined,
+          label: l.keyboard,
+          selected: _keyboard,
+          onTap: () => setState(() => _keyboard = !_keyboard),
+        ),
+      ] else
+        Padding(
+          key: const Key('view-only'),
+          padding: const EdgeInsets.all(SlSpace.sm),
+          child: Tooltip(
+            message: '${l.viewOnly}. ${l.viewOnlyHelp}',
+            child: compact
+                ? const Icon(Icons.visibility_outlined, size: 20, color: SlColors.outline)
+                : SlBadge(l.viewOnly, color: SlColors.outline, icon: Icons.visibility_outlined),
+          ),
+        ),
+      if (_canRotate)
+        _DockItem(
+          key: const Key('dock-rotate'),
+          compact: compact,
+          icon: switch (_orientation) {
+            _Orientation.auto => Icons.screen_rotation_outlined,
+            _Orientation.landscape => Icons.stay_current_landscape,
+            _Orientation.portrait => Icons.stay_current_portrait,
+          },
+          label: switch (_orientation) {
+            _Orientation.auto => l.orientationAuto,
+            _Orientation.landscape => l.orientationLandscape,
+            _Orientation.portrait => l.orientationPortrait,
+          },
+          onTap: _rotate,
+        ),
+      _DockItem(
+        key: const Key('dock-picture'),
+        compact: compact,
+        icon: Icons.tune,
+        label: l.pictureOptions,
+        onTap: () => showPictureOptions(context, widget.settings),
+      ),
+      _DockItem(
+        key: const Key('dock-stats'),
+        compact: compact,
+        icon: Icons.insights,
+        label: l.tabPerformance,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              appBar: AppBar(),
+              body: SafeArea(child: PerformanceScreen(controller: controller, onFindHost: () {})),
+            ),
+          ),
+        ),
+      ),
+    ];
+
+    final disconnect = Tooltip(
+      message: l.disconnect,
+      child: OutlinedButton.icon(
+        key: const Key('disconnect'),
+        onPressed: controller.disconnect,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: SlColors.error,
+          backgroundColor: SlColors.errorContainer.withValues(alpha: 0.25),
+          side: BorderSide(color: SlColors.error.withValues(alpha: 0.4)),
+          padding: compact ? const EdgeInsets.symmetric(horizontal: SlSpace.md) : null,
+          minimumSize: compact ? const Size(44, 40) : null,
+        ),
+        icon: const Icon(Icons.power_settings_new, size: 18),
+        label: compact ? const SizedBox.shrink() : Text(l.disconnect),
+      ),
+    );
+
+    final viewport = Column(
+      children: [
+        Expanded(
+          child: controller.textureId != null && controller.video != null
+              ? RemotePicture(controller: controller, settings: widget.settings)
+              : _Waiting(controller: controller),
+        ),
+        if (_keyboard && controller.inputAllowed) ...[
+          const SizedBox(height: SlSpace.sm),
+          SoftKeyboardBar(key: const Key('soft-keyboard'), send: controller.sendInput),
+        ],
+      ],
+    );
+
+    final panel = BoxDecoration(
+      color: SlColors.low,
+      borderRadius: SlRadius.overlay,
+      border: Border.all(color: SlColors.outlineVariant),
+    );
+
+    final Widget body;
+    if (side) {
+      body = Row(
+        children: [
+          Expanded(child: viewport),
+          const SizedBox(width: SlSpace.sm),
+          Container(
+            key: const Key('side-dock'),
+            width: 64,
+            padding: const EdgeInsets.symmetric(vertical: SlSpace.sm),
+            decoration: panel,
+            child: Column(
+              children: [
+                Text(
+                  controller.videoFps == null ? '—' : '${controller.videoFps}',
+                  style: SlText.mono(13, color: SlColors.secondary),
+                ),
+                Text('FPS', style: SlText.labelSm.copyWith(color: SlColors.outline)),
+                const SizedBox(height: SlSpace.xs),
+                Text(
+                  latency == null ? '—' : (latency.inMicroseconds / 1000).toStringAsFixed(0),
+                  style: SlText.mono(13, color: SlColors.tertiary),
+                ),
+                Text('ms', style: SlText.labelSm.copyWith(color: SlColors.outline)),
+                const Divider(height: SlSpace.lg),
+                Expanded(child: SingleChildScrollView(child: Column(children: dockItems))),
+                disconnect,
+              ],
+            ),
+          ),
+        ],
+      );
+    } else {
+      body = Column(
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: SlSpace.md, vertical: SlSpace.sm),
+              decoration: panel,
+              child: Wrap(
+                spacing: SlSpace.md,
+                runSpacing: SlSpace.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: stats,
+              ),
+            ),
+          ),
+          const SizedBox(height: SlSpace.md),
+          Expanded(child: viewport),
+          const SizedBox(height: SlSpace.md),
+          Container(
+            padding: const EdgeInsets.all(SlSpace.sm),
+            decoration: panel,
+            child: Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: dockItems)),
+                ),
+                const SizedBox(width: SlSpace.sm),
+                disconnect,
+              ],
+            ),
+          ),
+        ],
+      );
+    }
 
     return Scaffold(
       backgroundColor: SlColors.lowest,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(SlSpace.md),
-          child: Column(
-            children: [
-              // Status strip.
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: SlSpace.md, vertical: SlSpace.sm),
-                  decoration: BoxDecoration(
-                    color: SlColors.low,
-                    borderRadius: SlRadius.overlay,
-                    border: Border.all(color: SlColors.outlineVariant),
-                  ),
-                  child: Wrap(
-                    spacing: SlSpace.md,
-                    runSpacing: SlSpace.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _Stat(dot: true, text: l.connected, color: SlColors.onSurface),
-                      _Stat(
-                        key: const Key('hud-latency'),
-                        icon: Icons.speed,
-                        text: latency == null ? l.latencyMeasuring : l.latencyValue(formatLatency(latency)),
-                        color: SlColors.tertiary,
-                      ),
-                      _Stat(
-                        key: const Key('hud-fps'),
-                        text: controller.videoFps == null ? '— FPS' : '${controller.videoFps} FPS',
-                        color: controller.videoFps == null ? SlColors.outline : SlColors.secondary,
-                      ),
-                      if (controller.videoMbps case final mbps?)
-                        _Stat(
-                          key: const Key('hud-bitrate'),
-                          text: '${mbps.toStringAsFixed(1)} Mbps',
-                          color: SlColors.primary,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: SlSpace.md),
-
-              // Viewport.
-              Expanded(
-                child: controller.textureId != null && controller.video != null
-                    ? RemotePicture(controller: controller, settings: widget.settings)
-                    : _Waiting(controller: controller),
-              ),
-              if (_keyboard && controller.inputAllowed) ...[
-                const SizedBox(height: SlSpace.sm),
-                SoftKeyboardBar(key: const Key('soft-keyboard'), send: controller.sendInput),
-              ],
-              const SizedBox(height: SlSpace.md),
-
-              // Control dock.
-              Container(
-                padding: const EdgeInsets.all(SlSpace.sm),
-                decoration: BoxDecoration(
-                  color: SlColors.low,
-                  borderRadius: SlRadius.overlay,
-                  border: Border.all(color: SlColors.outlineVariant),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            if (controller.inputAllowed) ...[
-                              _DockItem(
-                                key: const Key('dock-touch-mode'),
-                                icon: widget.settings.touchMode == TouchMode.direct
-                                    ? Icons.touch_app_outlined
-                                    : Icons.mouse_outlined,
-                                label: widget.settings.touchMode == TouchMode.direct
-                                    ? l.touchModeDirect
-                                    : l.touchModeTrackpad,
-                                selected: false,
-                                onTap: () => widget.settings.setTouchMode(
-                                  widget.settings.touchMode == TouchMode.direct ? TouchMode.trackpad : TouchMode.direct,
-                                ),
-                              ),
-                              _DockItem(
-                                key: const Key('dock-keyboard'),
-                                icon: Icons.keyboard_outlined,
-                                label: l.keyboard,
-                                selected: _keyboard,
-                                onTap: () => setState(() => _keyboard = !_keyboard),
-                              ),
-                            ] else
-                              Padding(
-                                key: const Key('view-only'),
-                                padding: const EdgeInsets.symmetric(horizontal: SlSpace.sm),
-                                child: Tooltip(
-                                  message: '${l.viewOnly}. ${l.viewOnlyHelp}',
-                                  child: MediaQuery.sizeOf(context).width < _DockItem.compactBelow
-                                      ? const Icon(Icons.visibility_outlined, size: 20, color: SlColors.outline)
-                                      : SlBadge(l.viewOnly, color: SlColors.outline, icon: Icons.visibility_outlined),
-                                ),
-                              ),
-                            if (_canRotate)
-                              _DockItem(
-                                key: const Key('dock-rotate'),
-                                icon: switch (_orientation) {
-                                  _Orientation.auto => Icons.screen_rotation_outlined,
-                                  _Orientation.landscape => Icons.stay_current_landscape,
-                                  _Orientation.portrait => Icons.stay_current_portrait,
-                                },
-                                label: switch (_orientation) {
-                                  _Orientation.auto => l.orientationAuto,
-                                  _Orientation.landscape => l.orientationLandscape,
-                                  _Orientation.portrait => l.orientationPortrait,
-                                },
-                                onTap: _rotate,
-                              ),
-                            _DockItem(
-                              key: const Key('dock-picture'),
-                              icon: Icons.tune,
-                              label: l.pictureOptions,
-                              onTap: () => showPictureOptions(context, widget.settings),
-                            ),
-                            _DockItem(
-                              key: const Key('dock-stats'),
-                              icon: Icons.insights,
-                              label: l.tabPerformance,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => Scaffold(
-                                    appBar: AppBar(),
-                                    body: SafeArea(
-                                      child: PerformanceScreen(controller: controller, onFindHost: () {}),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: SlSpace.sm),
-                    Tooltip(
-                      message: l.disconnect,
-                      child: OutlinedButton.icon(
-                        key: const Key('disconnect'),
-                        onPressed: controller.disconnect,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: SlColors.error,
-                          backgroundColor: SlColors.errorContainer.withValues(alpha: 0.25),
-                          side: BorderSide(color: SlColors.error.withValues(alpha: 0.4)),
-                          padding: compact ? const EdgeInsets.symmetric(horizontal: SlSpace.md) : null,
-                        ),
-                        icon: const Icon(Icons.power_settings_new, size: 18),
-                        label: compact ? const SizedBox.shrink() : Text(l.disconnect),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: Padding(padding: EdgeInsets.all(side ? SlSpace.sm : SlSpace.md), child: body),
       ),
     );
   }
@@ -391,19 +434,28 @@ class _Stat extends StatelessWidget {
 }
 
 class _DockItem extends StatelessWidget {
-  const _DockItem({super.key, required this.icon, required this.label, required this.onTap, this.selected = false});
+  const _DockItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.compact,
+    this.selected = false,
+  });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool selected;
 
+  /// Icon only, with the label as tooltip.
+  final bool compact;
+
   /// Below this width the dock shows icons only, with the label as tooltip.
   static const compactBelow = 600.0;
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < compactBelow;
     return Tooltip(
       message: compact ? label : '',
       child: InkWell(

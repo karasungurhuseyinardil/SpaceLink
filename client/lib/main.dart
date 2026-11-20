@@ -10,5 +10,6 @@ Future<void> main() async {
   final credentials = await PrefsCredentialStore.load();
   final settings = ClientSettings(PrefsClientSettingsStore());
   await settings.load();
-  runApp(SpaceLinkApp(credentials: credentials, settings: settings));
+  final name = await SystemInfo.deviceName();
+  runApp(SpaceLinkApp(credentials: credentials, settings: settings, clientName: name));
 }

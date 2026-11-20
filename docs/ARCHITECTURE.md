@@ -158,7 +158,7 @@ Which parts are live today:
 - The host needs an inbound Windows Firewall allowance for its port; Windows asks on first run.
 - The encoder reads NV12 back from the GPU (about 3 MB per 1080p frame). Feeding textures to the encoder through a DXGI device manager would remove that copy if it ever limits frame rate.
 - Input into programs running as administrator, and on the lock screen or UAC prompt, is blocked by Windows unless the host runs elevated.
-- Input was checked end to end with automated tests (protocol, router, host server with a recording injector, and the real injector moving the pointer to an exact pixel). Driving the host from the Windows client on the same PC cannot be tried by hand (the pointer would feed back into itself); touch, pen and the on-screen keyboard need a test on a phone or tablet.
+- Input was checked end to end with automated tests (protocol, router, host server with a recording injector, and the real injector moving the pointer to an exact pixel). Driving the host from the Windows client on the same PC cannot be tried by hand (the pointer would feed back into itself); touch and trackpad mode were checked from a phone; the on-screen keyboard and pen still need a device test.
 - The Windows client converts NV12 to RGBA on the CPU (BT.709 limited range); fine at 1080p30, a GPU path would be needed for higher rates.
 - On Android, the decoder does not yet handle the app going to the background and back (the texture surface is recreated); reconnecting restores the picture.
 - A dropped connection is not reconnected automatically.

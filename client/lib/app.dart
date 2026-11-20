@@ -12,7 +12,7 @@ import 'platform/platform_services.dart';
 import 'ui/sl_theme.dart';
 
 class SpaceLinkApp extends StatefulWidget {
-  const SpaceLinkApp({super.key, this.controller, this.credentials, this.settings, this.locale});
+  const SpaceLinkApp({super.key, this.controller, this.credentials, this.settings, this.locale, this.clientName});
 
   /// Supplied by tests; the app builds its own otherwise. Either way the app
   /// disposes it when it goes away.
@@ -27,18 +27,21 @@ class SpaceLinkApp extends StatefulWidget {
   /// Initial language override; null follows the system language.
   final Locale? locale;
 
+  /// Name announced to hosts; the platform's host name or a generic name when null.
+  final String? clientName;
+
   @override
   State<SpaceLinkApp> createState() => _SpaceLinkAppState();
 }
 
 class _SpaceLinkAppState extends State<SpaceLinkApp> {
   late final ClientSettings _settings = widget.settings ?? ClientSettings(MemoryClientSettingsStore());
-  late final ConnectionController _controller = widget.controller ?? _createController(widget.credentials!, _settings);
+  late final ConnectionController _controller = widget.controller ?? _createController(widget.credentials!, _settings, widget.clientName);
   late final ValueNotifier<Locale?> _locale = ValueNotifier(
     widget.locale ?? (_settings.languageCode == null ? null : Locale(_settings.languageCode!)),
   )..addListener(() => _settings.setLanguage(_locale.value?.languageCode));
 
-  static ConnectionController _createController(CredentialStore credentials, ClientSettings settings) {
+  static ConnectionController _createController(CredentialStore credentials, ClientSettings settings, String? name) {
     final platform = kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase();
     return ConnectionController(
       discovery: createHostDiscovery(),
@@ -55,7 +58,7 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
         await credentials.removeCertificate(hostId);
       },
       clientId: credentials.clientId,
-      clientName: deviceName() ?? _fallbackName(platform),
+      clientName: name ?? deviceName() ?? _fallbackName(platform),
       platform: platform,
       videoDecoder: createVideoDecoder(),
       onConnected: settings.rememberHost,

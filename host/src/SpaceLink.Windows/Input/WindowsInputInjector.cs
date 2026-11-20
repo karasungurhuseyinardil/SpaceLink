@@ -158,7 +158,7 @@ public sealed class WindowsInputInjector : IInputInjector
                 {
                     PointerType = PtPen,
                     PointerId = 1,
-                    PointerFlags = flags | PointerFlagPrimary,
+                    PointerFlags = flags,
                     PixelLocation = p,
                 },
                 PenFlags = penFlags,
@@ -338,7 +338,8 @@ public sealed class WindowsInputInjector : IInputInjector
                 {
                     PointerType = PtTouch,
                     PointerId = (uint)id,
-                    PointerFlags = c.Flags | (i == 1 ? PointerFlagPrimary : 0),
+                    // Windows picks the primary contact itself; setting the flag makes the call fail (87).
+                    PointerFlags = c.Flags,
                     PixelLocation = new Point { X = c.X, Y = c.Y },
                 },
                 TouchMask = TouchMaskContactArea | TouchMaskPressure,

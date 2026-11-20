@@ -126,7 +126,8 @@ internal sealed class H264Encoder : IDisposable
 
             foreach (var activate in activates)
             {
-                var name = TryGetString(activate, TransformAttributeKeys.MftFriendlyNameAttribute) ?? (hardware ? "Hardware H.264 encoder" : "H.264 encoder");
+                var name = RepairMojibake(TryGetString(activate, TransformAttributeKeys.MftFriendlyNameAttribute))
+                    ?? (hardware ? "Hardware H.264 encoder" : "H.264 encoder");
                 IMFTransform? transform = null;
                 try
                 {
@@ -354,6 +355,29 @@ internal sealed class H264Encoder : IDisposable
 
     private static uint? TryGetUInt32(IMFAttributes attributes, Guid key) =>
         attributes.GetUInt32(key, out var value).Success ? value : null;
+
+    /// <summary>
+    /// Some drivers register their name as UTF-8 bytes read as Latin-1
+    /// ("IntelÂ® Quick Sync"). Such text is decoded again; anything else is
+    /// returned unchanged.
+    /// </summary>
+    internal static string? RepairMojibake(string? text)
+    {
+        if (text is null || !text.Any(c => c is >= '' and <= 'ÿ') || text.Any(c => c > 'ÿ'))
+        {
+            return text;
+        }
+
+        try
+        {
+            var strict = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+            return strict.GetString(System.Text.Encoding.Latin1.GetBytes(text));
+        }
+        catch (System.Text.DecoderFallbackException)
+        {
+            return text; // Real Latin-1 text, such as "Encodeur vidéo".
+        }
+    }
 
     private static string? TryGetString(IMFAttributes attributes, Guid key)
     {

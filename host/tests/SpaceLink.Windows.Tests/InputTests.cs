@@ -21,6 +21,13 @@ public class InputTests
         Assert.Equal(scans.Count, scans.Distinct().Count());
     }
 
+    [Theory]
+    [InlineData("IntelÂ® Quick Sync Video H.264 Encoder MFT", "Intel® Quick Sync Video H.264 Encoder MFT")]
+    [InlineData("Encodeur vidéo", "Encodeur vidéo")]
+    [InlineData("H264 Encoder MFT", "H264 Encoder MFT")]
+    public void EncoderNames_DecodedTwiceByTheDriver_AreRepaired(string registered, string shown) =>
+        Assert.Equal(shown, SpaceLink.Windows.Video.H264Encoder.RepairMojibake(registered));
+
     [Fact]
     public void MonochromeCursor_InvertingPixels_BecomeBlackWithAWhiteEdge()
     {
@@ -106,6 +113,82 @@ public class InputTests
             await Task.Delay(50);
             RestoreCursor(original);
         }
+    }
+
+    /// <summary>
+    /// Taps the middle of a window in another process (a safe target) with
+    /// injected touch. Windows accepts the contacts and promotes the tap to
+    /// the mouse, which puts the pointer where the finger was. (Found on a
+    /// phone: a touch flagged as primary is refused with error 87.)
+    /// </summary>
+    [Fact]
+    public async Task Touch_IsAcceptedAndLandsWhereTapped()
+    {
+        const string script = """
+            Add-Type -AssemblyName System.Windows.Forms
+            [void][System.Windows.Forms.Application]::SetHighDpiMode('PerMonitorV2')
+            $f = New-Object System.Windows.Forms.Form
+            $f.StartPosition = 'Manual'; $f.Left = 300; $f.Top = 300; $f.Width = 300; $f.Height = 200
+            $f.TopMost = $true; $f.FormBorderStyle = 'None'; $f.ShowInTaskbar = $false
+            $f.Add_Shown({ [Console]::Out.WriteLine('shown ' + $f.Handle); [Console]::Out.Flush() })
+            $t = New-Object System.Windows.Forms.Timer; $t.Interval = 15000; $t.Add_Tick({ $f.Close() }); $t.Start()
+            [System.Windows.Forms.Application]::Run($f)
+            """;
+        using var window = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            ArgumentList = { "-NoProfile", "-Sta", "-Command", script },
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })!;
+        try
+        {
+            var shown = await window.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.StartsWith("shown ", shown);
+            var handle = new IntPtr(long.Parse(shown!["shown ".Length..], System.Globalization.CultureInfo.InvariantCulture));
+            await Task.Delay(300);
+
+            var previous = NativeInput.SetThreadDpiAwarenessContext(NativeInput.DpiAwarenessPerMonitorV2);
+            GetWindowRect(handle, out var rect);
+            NativeInput.SetThreadDpiAwarenessContext(previous);
+            var (name, display) = WindowsInputInjector.ReadMonitors().First(m =>
+                rect.L >= m.Value.Left && rect.L < m.Value.Right && rect.T >= m.Value.Top && rect.T < m.Value.Bottom);
+            int Map(int value, int start, int end) => (int)Math.Round((value - start) * 65535.0 / (end - start - 1));
+            var x = Map((rect.L + rect.R) / 2, display.Left, display.Right);
+            var y = Map((rect.T + rect.B) / 2, display.Top, display.Bottom);
+
+            using var injector = new WindowsInputInjector();
+            injector.Touch(name, 0, SpaceLink.Core.Input.PointerPhase.Down, x, y, 512);
+            await Task.Delay(50);
+            injector.Touch(name, 0, SpaceLink.Core.Input.PointerPhase.Up, x, y, 0);
+
+            await Task.Delay(500);
+            previous = NativeInput.SetThreadDpiAwarenessContext(NativeInput.DpiAwarenessPerMonitorV2);
+            NativeInput.GetCursorPos(out var cursor);
+            NativeInput.SetThreadDpiAwarenessContext(previous);
+            Assert.Null(injector.LastError);
+            Assert.InRange(cursor.X, (rect.L + rect.R) / 2 - 2, (rect.L + rect.R) / 2 + 2);
+            Assert.InRange(cursor.Y, (rect.T + rect.B) / 2 - 2, (rect.T + rect.B) / 2 + 2);
+        }
+        finally
+        {
+            if (!window.HasExited)
+            {
+                window.Kill();
+            }
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr handle, out WindowRect rect);
+
+    private struct WindowRect
+    {
+        public int L;
+        public int T;
+        public int R;
+        public int B;
     }
 
     private static void PerMonitorCursorPos(out NativeInput.Point point)

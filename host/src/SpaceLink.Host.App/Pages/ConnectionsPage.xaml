@@ -1,4 +1,4 @@
-<UserControl x:Class="SpaceLink.Host.App.Pages.ConnectionsPage"
+﻿<UserControl x:Class="SpaceLink.Host.App.Pages.ConnectionsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Design: host-03-device-pairing. QR code (pairing link with the current PIN), live PIN,
@@ -7,6 +7,68 @@
         <TextBlock Style="{StaticResource HeadlineXl}" Text="{DynamicResource S.Pair.Heading}" />
         <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Pair.Sub}" Margin="0,6,0,16" />
         <Border Style="{StaticResource Divider}" Margin="0,0,0,20" />
+
+        <!-- Clients waiting to pair or to connect: first on the page, so Approve and Reject are in view
+             when a request brings the window up. Hidden while nobody waits. -->
+        <Border Style="{StaticResource Card}" Margin="0,0,0,20" BorderBrush="{StaticResource Warning}"
+                Visibility="{Binding HasPending, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{StaticResource Warning}" FontSize="18" Margin="0,0,10,0" />
+                    <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Pair.Pending}" />
+                    <ContentControl Style="{StaticResource Badge}" Foreground="{StaticResource Warning}" Margin="12,0,0,0"
+                                    Content="{Binding PendingCountText}"
+                                    Visibility="{Binding HasPending, Converter={StaticResource Visible}}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding PendingRequests}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Well}" BorderBrush="{StaticResource Warning}" Padding="16" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource IconBox}" Width="48" Height="48" VerticalAlignment="Top" Margin="0,0,16,0">
+                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Foreground="{StaticResource Secondary}" FontSize="22" HorizontalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource HeadlineMd}" FontSize="20" Text="{Binding Name}" />
+                                            <ContentControl Style="{StaticResource Badge}" Foreground="{StaticResource Tertiary}" Margin="10,0,0,0"
+                                                            Content="{DynamicResource S.Pair.KnownDevice}"
+                                                            Visibility="{Binding IsKnownDevice, Converter={StaticResource Visible}}" />
+                                            <TextBlock Style="{StaticResource Label}" Text="{Binding RequestedAt}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="{Binding Detail}" Margin="0,4,0,8" />
+                                        <TextBlock x:Name="Question" Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Pair.RequestQuestion}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                        <Button Style="{StaticResource SecondaryButton}" MinHeight="44" Margin="0,0,10,0"
+                                                Command="{Binding DataContext.RejectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Id}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="12" Margin="0,0,8,0" />
+                                                <TextBlock Text="{DynamicResource S.Pair.Reject}" FontWeight="Medium" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource ApproveButton}" MinHeight="44"
+                                                Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Id}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="#003915" FontSize="13" Margin="0,0,8,0" />
+                                                <TextBlock Text="{DynamicResource S.Pair.Approve}" Foreground="#003915" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
 
         <Grid Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
@@ -129,66 +191,5 @@
             </Border>
         </Grid>
 
-        <!-- Clients waiting to pair: approve here, or they pair by entering the PIN. -->
-        <Border Style="{StaticResource Card}">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{StaticResource Warning}" FontSize="18" Margin="0,0,10,0" />
-                    <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Pair.Pending}" />
-                    <ContentControl Style="{StaticResource Badge}" Foreground="{StaticResource Warning}" Margin="12,0,0,0"
-                                    Content="{Binding PendingCountText}"
-                                    Visibility="{Binding HasPending, Converter={StaticResource Visible}}" />
-                </StackPanel>
-                <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Pair.NoPending}"
-                           Visibility="{Binding HasPending, Converter={StaticResource Visible}, ConverterParameter=invert}" />
-                <ItemsControl ItemsSource="{Binding PendingRequests}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource Well}" BorderBrush="{StaticResource Warning}" Padding="16" Margin="0,0,0,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Style="{StaticResource IconBox}" Width="48" Height="48" VerticalAlignment="Top" Margin="0,0,16,0">
-                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Foreground="{StaticResource Secondary}" FontSize="22" HorizontalAlignment="Center" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Style="{StaticResource HeadlineMd}" FontSize="20" Text="{Binding Name}" />
-                                            <ContentControl Style="{StaticResource Badge}" Foreground="{StaticResource Tertiary}" Margin="10,0,0,0"
-                                                            Content="{DynamicResource S.Pair.KnownDevice}"
-                                                            Visibility="{Binding IsKnownDevice, Converter={StaticResource Visible}}" />
-                                            <TextBlock Style="{StaticResource Label}" Text="{Binding RequestedAt}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                                        </StackPanel>
-                                        <TextBlock Style="{StaticResource Label}" Text="{Binding Detail}" Margin="0,4,0,8" />
-                                        <TextBlock x:Name="Question" Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Pair.RequestQuestion}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                                        <Button Style="{StaticResource SecondaryButton}" MinHeight="44" Margin="0,0,10,0"
-                                                Command="{Binding DataContext.RejectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding Id}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="12" Margin="0,0,8,0" />
-                                                <TextBlock Text="{DynamicResource S.Pair.Reject}" FontWeight="Medium" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Style="{StaticResource ApproveButton}" MinHeight="44"
-                                                Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding Id}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="#003915" FontSize="13" Margin="0,0,8,0" />
-                                                <TextBlock Text="{DynamicResource S.Pair.Approve}" Foreground="#003915" FontWeight="SemiBold" />
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
     </StackPanel>
 </UserControl>

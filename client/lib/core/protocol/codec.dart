@@ -106,6 +106,11 @@ abstract final class MessageCodec {
 
   static Uint8List encodeCursorPosition(CursorPositionMessage message) => _encodeJson(message.toJson());
 
+  static Uint8List encodeClientDisplay(ClientDisplayMessage message) => _encodeJson(message.toJson());
+
+  static ClientDisplayMessage decodeClientDisplay(Uint8List payload) =>
+      ClientDisplayMessage.fromJson(_decodeJson(payload, 'ClientDisplay'));
+
   static CursorPositionMessage decodeCursorPosition(Uint8List payload) =>
       CursorPositionMessage.fromJson(_decodeJson(payload, 'CursorPosition'));
 

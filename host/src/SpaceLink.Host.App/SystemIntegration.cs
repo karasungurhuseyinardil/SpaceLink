@@ -16,6 +16,9 @@ public sealed class HostSettings
     /// <summary>Closing the window keeps the host running in the notification area.</summary>
     public bool MinimizeToTray { get; set; } = true;
 
+    /// <summary>mirror, extend or second: what clients are to this PC's desktop (Win+P).</summary>
+    public string DisplayMode { get; set; } = "mirror";
+
     /// <summary>Paired devices also wait for approval each time they connect.</summary>
     public bool AskBeforeConnecting { get; set; } = true;
 

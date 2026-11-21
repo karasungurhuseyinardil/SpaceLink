@@ -404,6 +404,20 @@ class CursorPositionMessage {
   Map<String, Object?> toJson() => {'x': x, 'y': y, 'visible': visible};
 }
 
+/// Client → host. This device's screen in physical pixels, sent when it
+/// changes (rotation); a host that made this device a monitor resizes it.
+class ClientDisplayMessage {
+  const ClientDisplayMessage({required this.width, required this.height});
+
+  factory ClientDisplayMessage.fromJson(Map<String, Object?> json) =>
+      ClientDisplayMessage(width: _field<int>(json, 'width'), height: _field<int>(json, 'height'));
+
+  final int width;
+  final int height;
+
+  Map<String, Object?> toJson() => {'width': width, 'height': height};
+}
+
 /// Host → client. The pointer's image: straight-alpha RGBA, hotspot at the
 /// pointer position, sized for a display [displayWidth] pixels wide.
 class CursorShapeMessage {

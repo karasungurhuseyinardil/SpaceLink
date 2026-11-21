@@ -59,6 +59,56 @@
             </StackPanel>
         </Border>
 
+        <!-- What clients are to this PC, as in Windows' Project menu (Win+P). -->
+        <Border Style="{StaticResource Card}" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Vd.Heading}" Margin="0,0,0,4" />
+                <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Vd.Body}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                <UniformGrid Columns="3" Margin="-8,0">
+                    <RadioButton x:Name="ModeMirror" Style="{StaticResource ChoiceCard}" GroupName="DisplayMode" Tag="mirror" Margin="8,0" Checked="OnModeChecked">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xEBC6;" FontSize="22" Foreground="{StaticResource Primary}" Margin="0,0,0,10" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource BodyLg}" FontWeight="SemiBold" Text="{DynamicResource S.Vd.Mirror}" />
+                            <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Vd.MirrorBody}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="ModeExtend" Style="{StaticResource ChoiceCard}" GroupName="DisplayMode" Tag="extend" Margin="8,0" Checked="OnModeChecked"
+                                 IsEnabled="{Binding VirtualDisplayInstalled}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" FontSize="22" Foreground="{StaticResource Primary}" Margin="0,0,0,10" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource BodyLg}" FontWeight="SemiBold" Text="{DynamicResource S.Vd.Extend}" />
+                            <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Vd.ExtendBody}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="ModeSecond" Style="{StaticResource ChoiceCard}" GroupName="DisplayMode" Tag="second" Margin="8,0" Checked="OnModeChecked"
+                                 IsEnabled="{Binding VirtualDisplayInstalled}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A7;" FontSize="22" Foreground="{StaticResource Primary}" Margin="0,0,0,10" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource BodyLg}" FontWeight="SemiBold" Text="{DynamicResource S.Vd.Second}" />
+                            <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Vd.SecondBody}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </RadioButton>
+                </UniformGrid>
+                <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,14,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding InstallVirtualDisplayCommand}" VerticalAlignment="Center"
+                                Visibility="{Binding VirtualDisplayInstalled, Converter={StaticResource Visible}, ConverterParameter=invert}">
+                            <TextBlock Text="{DynamicResource S.Vd.Install}" FontWeight="Medium" Foreground="{StaticResource OnPrimary}" />
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Command="{Binding UninstallVirtualDisplayCommand}" VerticalAlignment="Center"
+                                Visibility="{Binding VirtualDisplayInstalled, Converter={StaticResource Visible}}">
+                            <TextBlock Text="{DynamicResource S.Vd.Uninstall}" FontWeight="Medium" />
+                        </Button>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Style="{StaticResource BodyLg}" FontWeight="Medium" Text="{Binding VirtualDisplayStatusText}" />
+                            <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Vd.DriverNote}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Foreground="{StaticResource Error}" Text="{Binding VirtualDisplayError}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
         <!-- One row per monitor -->
         <Border Style="{StaticResource Card}">
             <StackPanel>

@@ -130,6 +130,20 @@ public static class MessageCodec
 
     public static CursorPositionMessage DecodeCursorPosition(ReadOnlySpan<byte> payload) => DecodeJson<CursorPositionMessage>(payload, "CursorPosition");
 
+    public static byte[] EncodeClientDisplay(ClientDisplayMessage message) => EncodeJson(message);
+
+    /// <summary>Throws <see cref="ProtocolException"/> unless both sides are 1 to 16384 pixels.</summary>
+    public static ClientDisplayMessage DecodeClientDisplay(ReadOnlySpan<byte> payload)
+    {
+        var message = DecodeJson<ClientDisplayMessage>(payload, "ClientDisplay");
+        if (message.Width is < 1 or > 16384 || message.Height is < 1 or > 16384)
+        {
+            throw new ProtocolException("ClientDisplay size out of range.");
+        }
+
+        return message;
+    }
+
     /// <summary>Size of the CursorShape header before the pixels.</summary>
     public const int CursorShapeHeaderSize = 10;
 

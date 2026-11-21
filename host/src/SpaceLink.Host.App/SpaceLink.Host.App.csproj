@@ -24,6 +24,7 @@
     <Resource Include="Assets\Fonts\*.ttf" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\virtual-display.ps1" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.9.0" />

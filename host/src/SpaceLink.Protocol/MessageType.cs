@@ -24,4 +24,5 @@ public enum MessageType : byte
     CursorPosition = 15,
     ScreenshotRequest = 16,
     Screenshot = 17,
+    ClientDisplay = 18,
 }

@@ -76,6 +76,9 @@ public sealed record InputPermissionMessage(bool Allowed);
 /// <summary>Host → client. Where the host's mouse pointer is, 0–65535 across the streamed picture.</summary>
 public sealed record CursorPositionMessage(int X, int Y, bool Visible);
 
+/// <summary>The client's screen in pixels, sent when it changes (the device was rotated).</summary>
+public sealed record ClientDisplayMessage(int Width, int Height);
+
 /// <summary>
 /// Host → client. The mouse pointer's image. Binary payload, not JSON:
 /// uint16 width, uint16 height, uint16 hotspot x, uint16 hotspot y,

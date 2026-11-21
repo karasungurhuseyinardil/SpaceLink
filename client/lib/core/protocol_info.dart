@@ -30,7 +30,8 @@ enum MessageType {
   cursorShape(14),
   cursorPosition(15),
   screenshotRequest(16),
-  screenshot(17);
+  screenshot(17),
+  clientDisplay(18);
 
   const MessageType(this.wireValue);
 

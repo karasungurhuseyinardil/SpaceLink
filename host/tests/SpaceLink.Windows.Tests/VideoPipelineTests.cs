@@ -130,6 +130,8 @@ public class VideoPipelineTests(ITestOutputHelper log)
     [InlineData(1366, 768, 1920, 1080, 1366, 768)]
     [InlineData(3840, 2160, 1280, 720, 1280, 720)]
     [InlineData(1081, 721, 1920, 1080, 1080, 720)]
+    [InlineData(1080, 2400, 1920, 1080, 864, 1920)] // portrait virtual display: limits apply to the long and short side
+    [InlineData(1440, 2160, 1280, 720, 720, 1080)]
     public void FitWithin_KeepsAspect_AndEvenSizes(int w, int h, int maxW, int maxH, int expectedW, int expectedH)
     {
         Assert.Equal((expectedW, expectedH), DxgiScreenStream.FitWithin(w, h, maxW, maxH));

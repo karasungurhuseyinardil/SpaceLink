@@ -113,6 +113,9 @@ abstract interface class HostSession {
   /// Asks the host for a full-resolution PNG of its screen; null when it has none or does not answer.
   Future<Uint8List?> requestScreenshot();
 
+  /// Tells the host this device's screen size changed (it was rotated).
+  void sendClientDisplay(int width, int height);
+
   /// Latest image of the host's pointer, or null before the first.
   CursorShapeMessage? get cursorShape;
 
@@ -223,6 +226,16 @@ class HostConnection implements HostSession {
   }
 
   Completer<Uint8List?>? _screenshot;
+
+  @override
+  void sendClientDisplay(int width, int height) {
+    if (!_closed.isCompleted) {
+      _send(
+        MessageType.clientDisplay,
+        MessageCodec.encodeClientDisplay(ClientDisplayMessage(width: width, height: height)),
+      );
+    }
+  }
 
   @override
   Future<Uint8List?> requestScreenshot() async {

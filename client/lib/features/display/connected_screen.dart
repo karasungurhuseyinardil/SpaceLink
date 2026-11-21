@@ -102,6 +102,10 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
   Widget _build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final controller = widget.controller;
+    final physical = View.of(context).physicalSize;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => controller.reportScreenSize(physical.width.round(), physical.height.round()),
+    );
     final latency = controller.latency;
     final size = MediaQuery.sizeOf(context);
     // A phone held sideways: the dock moves to the right edge so the picture gets the height.

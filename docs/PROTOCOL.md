@@ -87,6 +87,7 @@ Values are part of the wire format: never renumber, only append.
 | 15 | CursorPosition | host → client | JSON | specified |
 | 16 | ScreenshotRequest | client → host | empty | specified |
 | 17 | Screenshot | host → client | binary (PNG) | specified |
+| 18 | ClientDisplay | client → host | JSON | specified |
 
 ## JSON payloads
 
@@ -310,6 +311,16 @@ Empty. Asks for a picture of the streamed display at its full resolution (not th
 ### Screenshot (17)
 
 A PNG (8-bit RGB) of the display, or an empty payload when the host has no picture (nothing is streamed yet). The client saves it on its own device.
+
+## Client screen
+
+### ClientDisplay (18)
+
+```json
+{"width":1080,"height":2400}
+```
+
+The client's screen in physical pixels, sent when it changes after Hello (the device was rotated or its window resized). Both sides are 1 to 16384; anything else is a protocol error. A host that made the client a monitor of its own (Extend, Second screen only) gives that monitor the mode nearest to the new shape; the stream then restarts with a new DisplayConfig.
 
 ## Pairing link
 

@@ -388,6 +388,19 @@ class ConnectionController extends ChangeNotifier {
     _notify();
   }
 
+  /// This device's screen in physical pixels, from the connected screen as
+  /// it is laid out; a change (rotation) is sent to the host, which turns a
+  /// virtual monitor made for this device with it. Also used by the next
+  /// connection's Hello.
+  void reportScreenSize(int width, int height) {
+    if (width <= 0 || height <= 0 || (width == _screenWidth && height == _screenHeight)) {
+      return;
+    }
+    _screenWidth = width;
+    _screenHeight = height;
+    _session?.sendClientDisplay(width, height);
+  }
+
   /// Sends one input event to the host when it allows input.
   void sendInput(InputEventMessage event) {
     final session = _session;

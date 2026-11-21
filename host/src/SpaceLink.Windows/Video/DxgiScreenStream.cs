@@ -118,9 +118,18 @@ internal sealed class DxgiScreenStream : IScreenStream
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Largest even size within the limits that keeps the display's aspect ratio.</summary>
+    /// <summary>
+    /// Largest even size within the limits that keeps the display's aspect ratio.
+    /// The limits are for the long and the short side, so a portrait display
+    /// (a virtual one for a phone held upright) is not shrunk to fit a landscape box.
+    /// </summary>
     internal static (int Width, int Height) FitWithin(int width, int height, int maxWidth, int maxHeight)
     {
+        if ((height > width) != (maxHeight > maxWidth))
+        {
+            (maxWidth, maxHeight) = (maxHeight, maxWidth);
+        }
+
         var scale = Math.Min(1.0, Math.Min((double)maxWidth / width, (double)maxHeight / height));
         return ((int)(width * scale) & ~1, (int)(height * scale) & ~1);
     }

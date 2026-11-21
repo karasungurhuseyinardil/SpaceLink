@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using SpaceLink.Core;
 using SpaceLink.Core.Security;
+using SpaceLink.Core.Display;
 using SpaceLink.Core.Session;
 using SpaceLink.Core.Transport;
 using SpaceLink.Protocol;
@@ -148,6 +149,8 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
             }
         });
         IdentifyCommand = new RelayCommand(_ => IdentifyRequested?.Invoke());
+        InstallVirtualDisplayCommand = new RelayCommand(_ => RunDriverInstaller(install: true));
+        UninstallVirtualDisplayCommand = new RelayCommand(_ => RunDriverInstaller(install: false));
         CheckFirewallCommand = new RelayCommand(_ => CheckFirewall());
     }
 
@@ -200,6 +203,87 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         {
             Autostart.Set(value);
             Raise(nameof(StartWithWindows));
+        }
+    }
+
+    private readonly SpaceLink.Windows.Display.WindowsVirtualDisplay _virtualDisplay = new();
+    private VirtualDisplayPolicy? _policy;
+    private bool _driverBusy;
+    private string _driverError = string.Empty;
+
+    private HostDisplayMode Mode => Settings.DisplayMode switch
+    {
+        "extend" => HostDisplayMode.Extend,
+        "second" => HostDisplayMode.SecondScreenOnly,
+        _ => HostDisplayMode.Mirror,
+    };
+
+    /// <summary>mirror, extend or second (Win+P): saved, and applied to connected clients at once.</summary>
+    public string DisplayMode
+    {
+        get => Settings.DisplayMode;
+        set
+        {
+            Settings.DisplayMode = value;
+            Settings.Save();
+            Raise(nameof(DisplayMode), nameof(VirtualDisplayStatusText));
+            if (_policy is { } policy)
+            {
+                _ = policy.RefreshAsync();
+            }
+        }
+    }
+
+    /// <summary>The virtual display driver is installed and running.</summary>
+    public bool VirtualDisplayInstalled => SpaceLink.Windows.Display.WindowsVirtualDisplay.FindDevice() is not null;
+
+    public bool VirtualDisplayBusy => _driverBusy;
+
+    public string VirtualDisplayStatusText =>
+        _driverBusy ? Loc.Get("S.Vd.Working")
+        : !VirtualDisplayInstalled ? Loc.Get("S.Vd.NotInstalled")
+        : _policy?.ShownSize is { } size ? Loc.Format("S.Vd.Shown", $"{size.Width}×{size.Height}")
+        : Loc.Get("S.Vd.Ready");
+
+    /// <summary>Why installing or showing the virtual display failed, or empty.</summary>
+    public string VirtualDisplayError => _driverError.Length > 0 ? _driverError : _policy?.LastError ?? string.Empty;
+
+    public RelayCommand? InstallVirtualDisplayCommand { get; private set; }
+
+    public RelayCommand? UninstallVirtualDisplayCommand { get; private set; }
+
+    private async void RunDriverInstaller(bool install)
+    {
+        if (_driverBusy)
+        {
+            return;
+        }
+
+        _driverBusy = true;
+        _driverError = string.Empty;
+        Raise(nameof(VirtualDisplayBusy), nameof(VirtualDisplayStatusText), nameof(VirtualDisplayError));
+        if (!install && _policy is { } policy)
+        {
+            // Detach the monitor before its driver goes away.
+            var mode = Settings.DisplayMode;
+            Settings.DisplayMode = "mirror";
+            await policy.RefreshAsync();
+            Settings.DisplayMode = mode;
+        }
+
+        var failure = await VirtualDisplayInstaller.RunAsync(install);
+        _driverBusy = false;
+        _driverError = failure switch
+        {
+            null => string.Empty,
+            "cancelled" => Loc.Get("S.Vd.Cancelled"),
+            _ => Loc.Format("S.Vd.Failed", failure, VirtualDisplayInstaller.LogPath),
+        };
+        Raise(nameof(VirtualDisplayBusy), nameof(VirtualDisplayInstalled), nameof(VirtualDisplayStatusText), nameof(VirtualDisplayError));
+        RefreshDisplays();
+        if (_policy is { } p)
+        {
+            await p.RefreshAsync();
         }
     }
 
@@ -396,7 +480,22 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
     public async Task StartAsync()
     {
+        try
+        {
+            SpaceLink.Windows.Display.WindowsVirtualDisplay.CleanUpAfterUnexpectedExit();
+        }
+        catch (Exception e) when (e is InvalidOperationException or SharpGen.Runtime.SharpGenException)
+        {
+            // Not fatal: the user can detach it in Windows' display settings.
+        }
+
         var video = new StreamHub(new DxgiScreenStreamSource(), Settings.ToStreamSettings(), Settings.DisplayId);
+        _policy = new VirtualDisplayPolicy(_virtualDisplay, video, () => Mode, () => Settings.DisplayId, Settings.ToStreamSettings);
+        _policy.Changed += () => _dispatcher.BeginInvoke(() =>
+        {
+            RefreshDisplays();
+            Raise(nameof(VirtualDisplayStatusText), nameof(VirtualDisplayError));
+        });
         var certificate = HostCertificate.LoadOrCreate(_trust.HostId);
         CertificateFingerprint = TlsCertificates.Fingerprint(certificate);
         Raise(nameof(CertificateFingerprint), nameof(CertificateFingerprintText));
@@ -409,6 +508,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         try
         {
             server.AskBeforeConnecting = Settings.AskBeforeConnecting;
+            server.DisplayPolicy = _policy;
             await server.StartAsync(CancellationToken.None);
             _server = server;
             _clock.Start();
@@ -671,7 +771,8 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
             var bottom = displays.Max(d => d.Top + d.Height);
             var scale = Math.Min(600.0 / (right - left), 160.0 / (bottom - top));
             var offsetX = (600 - ((right - left) * scale)) / 2;
-            var streamed = displays.FirstOrDefault(d => d.Id == Settings.DisplayId) ?? displays.FirstOrDefault(d => d.IsPrimary);
+            var streamedId = _server?.Video?.DisplayId ?? Settings.DisplayId;
+            var streamed = displays.FirstOrDefault(d => d.Id == streamedId) ?? displays.FirstOrDefault(d => d.IsPrimary);
             var number = 1;
             foreach (var display in displays.OrderBy(d => d.Left).ThenBy(d => d.Top))
             {
@@ -704,7 +805,8 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
         try
         {
-            await video.ReconfigureAsync(Settings.ToStreamSettings(), Settings.DisplayId);
+            // While the virtual monitor is shown it stays streamed; the chosen PC display is for Duplicate.
+            await video.ReconfigureAsync(Settings.ToStreamSettings(), _policy?.ShownSize is null ? Settings.DisplayId : video.DisplayId);
             StreamApplyError = string.Empty;
         }
         catch (Exception e) when (e is InvalidOperationException or SharpGen.Runtime.SharpGenException)

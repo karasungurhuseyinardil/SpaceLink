@@ -642,7 +642,7 @@ public class HostServerTests
         Assert.Empty(host.Server.Sessions);
     }
 
-    private sealed class TestHost : IAsyncDisposable
+    internal sealed class TestHost : IAsyncDisposable
     {
         private readonly List<HostActivity> _log = [];
         private readonly string _directory;
@@ -754,7 +754,7 @@ public class HostServerTests
         }
     }
 
-    private sealed class TestClient(ClientWebSocket socket) : IAsyncDisposable
+    internal sealed class TestClient(ClientWebSocket socket) : IAsyncDisposable
     {
         public const string DefaultClientId = "client-1";
 

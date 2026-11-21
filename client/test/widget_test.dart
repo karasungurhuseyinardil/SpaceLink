@@ -765,6 +765,20 @@ void main() {
     expect(settings.keepScreenOn, isFalse);
   });
 
+  testWidgets('turning the device tells the host the new screen size', (tester) async {
+    await pumpApp(tester, (_, _, _, _) async => session, size: const Size(400, 900));
+    await connectByAddress(tester, '10.0.0.5');
+    expect(attempts.single.$2.screenWidth, 400);
+    expect(session.clientDisplays, isEmpty, reason: 'Hello already said 400 x 900');
+
+    tester.view.physicalSize = const Size(900, 400);
+    await settle(tester);
+    expect(session.clientDisplays, [(900, 400)]);
+
+    await tester.pump();
+    expect(session.clientDisplays, [(900, 400)], reason: 'sent once per change');
+  });
+
   testWidgets('the dock takes a screenshot and says where it was saved', (tester) async {
     final saved = <(int, String)>[];
     await pumpApp(
@@ -1137,6 +1151,7 @@ void main() {
         'cursorPosition': 15,
         'screenshotRequest': 16,
         'screenshot': 17,
+        'clientDisplay': 18,
       },
     );
   });
@@ -1221,6 +1236,11 @@ class _FakeSession implements HostSession {
 
   @override
   Stream<CursorPositionMessage> get cursorPositions => const Stream.empty();
+
+  final clientDisplays = <(int, int)>[];
+
+  @override
+  void sendClientDisplay(int width, int height) => clientDisplays.add((width, height));
 
   /// What [requestScreenshot] answers.
   Uint8List? screenshot;

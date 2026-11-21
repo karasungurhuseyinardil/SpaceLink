@@ -36,8 +36,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tabSettings => 'Ayarlar';
 
   @override
-  String get historyBody =>
-      'Bu cihazın bağlandığı bilgisayarlar. Yeniden bağlanmak için Bağlan\'a dokunun.';
+  String get historyBody => 'Bu cihazın bağlandığı bilgisayarlar. Yeniden bağlanmak için Bağlan\'a dokunun.';
 
   @override
   String get performanceBody =>
@@ -61,8 +60,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get usbTitle => 'Doğrudan kablo hattı';
 
   @override
-  String get usbBody =>
-      'USB kabloyla USB tethering veya adb port yönlendirme ile bağlanın.';
+  String get usbBody => 'USB kabloyla USB tethering veya adb port yönlendirme ile bağlanın.';
 
   @override
   String get qrTitle => 'QR Kodu Tara';
@@ -86,8 +84,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get manualTitle => 'Yerel Ağdaki Bilgisayarı Bul veya Manuel IP Gir';
 
   @override
-  String get manualHelp =>
-      'Bilgisayardaki SpaceLink Host uygulamasında görünen adresi girin.';
+  String get manualHelp => 'Bilgisayardaki SpaceLink Host uygulamasında görünen adresi girin.';
 
   @override
   String get manualHostLabel => 'Host IP / Bilgisayar Adı';
@@ -114,8 +111,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Tarayıcıda otomatik arama kullanılamaz. SpaceLink Host uygulamasında görünen adresi girin.';
 
   @override
-  String get hostsSearchFailed =>
-      'Ağ aranamadı. Adres girerek yine de bağlanabilirsiniz.';
+  String get hostsSearchFailed => 'Ağ aranamadı. Adres girerek yine de bağlanabilirsiniz.';
 
   @override
   String get hostSubtitle => 'SpaceLink Host';
@@ -213,8 +209,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Host bu uygulamanın anlamadığı bir veri gönderdi. İki cihazın da güncellenmesi gerekebilir.';
 
   @override
-  String get problemLostBody =>
-      'Host ile bağlantı koptu. Ağı ve bilgisayarın hâlâ açık olduğunu kontrol edin.';
+  String get problemLostBody => 'Host ile bağlantı koptu. Ağı ve bilgisayarın hâlâ açık olduğunu kontrol edin.';
 
   @override
   String get errorCode => 'HATA_KODU';
@@ -249,8 +244,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingSubtitle => 'Host arama kanalı';
 
   @override
-  String get pairingAlign =>
-      'Monitörünüzdeki SpaceLink QR kodunu kare içine hizalayın';
+  String get pairingAlign => 'Monitörünüzdeki SpaceLink QR kodunu kare içine hizalayın';
 
   @override
   String get pairingConnect => 'Bağlan ve Eşleş';
@@ -268,8 +262,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsLanguage => 'Arayüz Dili';
 
   @override
-  String get settingsLanguageHelp =>
-      'Bu cihazda saklanır. Sistem, cihazın dilini kullanır.';
+  String get settingsLanguageHelp => 'Bu cihazda saklanır. Sistem, cihazın dilini kullanır.';
 
   @override
   String get languageSystem => 'Sistem';
@@ -293,8 +286,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsWakelock => 'Ekranı Açık Tut';
 
   @override
-  String get settingsWakelockHelp =>
-      'Bağlıyken bu ekranın uyku moduna geçmesini engeller.';
+  String get settingsWakelockHelp => 'Bağlıyken bu ekranın uyku moduna geçmesini engeller.';
 
   @override
   String get settingsUsb => 'USB Doğrudan Bağlantı Rehberi';
@@ -310,8 +302,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get pinOrApprove =>
-      'Veya bu cihazı bilgisayarda, SpaceLink Host > Bağlantılar sayfasından onaylayın.';
+  String get pinOrApprove => 'Veya bu cihazı bilgisayarda, SpaceLink Host > Bağlantılar sayfasından onaylayın.';
 
   @override
   String get pairHostRejectedBody => 'Bilgisayar bu cihazı reddetti.';
@@ -321,8 +312,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Çok fazla yanlış kod girildi. Bilgisayarda eşleştirme bir dakikalığına kapandı; sonra tekrar deneyin.';
 
   @override
-  String get pairTimeoutBody =>
-      'Eşleştirme süresi doldu. Tekrar deneyin ve kodu iki dakika içinde girin.';
+  String get pairTimeoutBody => 'Eşleştirme süresi doldu. Tekrar deneyin ve kodu iki dakika içinde girin.';
 
   @override
   String get pairCooldownBody =>
@@ -332,8 +322,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get videoWaiting => 'Host ekranı bekleniyor…';
 
   @override
-  String get historyEmpty =>
-      'Henüz bilgisayar yok. Bağlandığınız bilgisayarlar burada görünür.';
+  String get historyEmpty => 'Henüz bilgisayar yok. Bağlandığınız bilgisayarlar burada görünür.';
 
   @override
   String get historyRemove => 'Geçmişten kaldır';
@@ -445,12 +434,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Geliştirici seçenekleri > USB hata ayıklama\'yı açın ve telefon sorduğunda bilgisayara izin verin.';
 
   @override
-  String get usbAdbStep2 =>
-      'Bilgisayarda, Android platform araçları kuruluyken şunu çalıştırın:';
+  String get usbAdbStep2 => 'Bilgisayarda, Android platform araçları kuruluyken şunu çalıştırın:';
 
   @override
-  String get usbAdbStep3 =>
-      'Sonra buradan bağlanın. Kabloyu yeniden takınca komutu tekrar çalıştırın.';
+  String get usbAdbStep3 => 'Sonra buradan bağlanın. Kabloyu yeniden takınca komutu tekrar çalıştırın.';
 
   @override
   String usbAdbConnect(int port) {
@@ -502,8 +489,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Port açık ama SpaceLink yanıt vermedi. Bu portu başka bir program kullanıyor olabilir.';
 
   @override
-  String get diagnosisAdviceOk =>
-      'Tüm kontroller geçti. Yeniden bağlanmayı deneyin.';
+  String get diagnosisAdviceOk => 'Tüm kontroller geçti. Yeniden bağlanmayı deneyin.';
 
   @override
   String get stepAuth => 'Kimlik ve eşleşme';
@@ -546,8 +532,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pictureFitTitle => 'Görüntü yerleşimi';
 
   @override
-  String get pictureFitHelp =>
-      'Sığdır tüm ekranı gösterir; Doldur tüm alanı kullanır ve kenarları kırpar.';
+  String get pictureFitHelp => 'Sığdır tüm ekranı gösterir; Doldur tüm alanı kullanır ve kenarları kırpar.';
 
   @override
   String get pictureFitContain => 'Sığdır';
@@ -617,8 +602,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'SpaceLink Host > Bağlantılar\'da \"Eşleştirme Bağlantısını Kopyala\"yı seçip buraya yapıştırın. Bağlanır ve PIN\'i sizin yerinize girer.';
 
   @override
-  String get pairingLinkInvalid =>
-      'Bu bir SpaceLink eşleştirme bağlantısı değil.';
+  String get pairingLinkInvalid => 'Bu bir SpaceLink eşleştirme bağlantısı değil.';
 
   @override
   String get pairingNotSpaceLink =>
@@ -629,8 +613,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Adresle mi bağlanıyorsunuz? Bu cihaz bilgisayar için yeniyse, SpaceLink Host\'ta görünen 6 haneli PIN\'i bağlandıktan hemen sonra girersiniz.';
 
   @override
-  String get pairingWithLink =>
-      'QR kod okut veya eşleştirme bağlantısı yapıştır';
+  String get pairingWithLink => 'QR kod okut veya eşleştirme bağlantısı yapıştır';
 
   @override
   String get paste => 'Yapıştır';
@@ -650,8 +633,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fingerprintTitle => 'Bilgisayarın sertifika parmak izi';
 
   @override
-  String get fingerprintHelp =>
-      'SpaceLink Host > Ayarlar > Güvenlik\'teki ile aynı olmalı. Değilse eşleştirmeyin.';
+  String get fingerprintHelp => 'SpaceLink Host > Ayarlar > Güvenlik\'teki ile aynı olmalı. Değilse eşleştirmeyin.';
 
   @override
   String get problemCertificateTitle => 'Bilgisayarın Kimliği Değişti';
@@ -710,8 +692,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get screenshotFailed => 'Bilgisayar ekran görüntüsü göndermedi.';
 
   @override
-  String get screenshotNotSaved =>
-      'Bu cihazda ekran görüntüsü kaydetme henüz yok.';
+  String get screenshotNotSaved => 'Bu cihazda ekran görüntüsü kaydetme henüz yok.';
 
   @override
   String get approvalTitle => 'Bağlantı Onayı';

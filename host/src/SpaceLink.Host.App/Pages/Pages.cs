@@ -25,8 +25,21 @@ public partial class DisplaysPage : UserControl
             if (e.NewValue is HostState state)
             {
                 state.IdentifyRequested += () => DisplayIdentifier.Show(this);
+                _loading = true;
+                (state.DisplayMode switch { "extend" => ModeExtend, "second" => ModeSecond, _ => ModeMirror }).IsChecked = true;
+                _loading = false;
             }
         };
+    }
+
+    private bool _loading;
+
+    private void OnModeChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_loading && sender is RadioButton { Tag: string mode } && DataContext is HostState state)
+        {
+            state.DisplayMode = mode;
+        }
     }
 }
 

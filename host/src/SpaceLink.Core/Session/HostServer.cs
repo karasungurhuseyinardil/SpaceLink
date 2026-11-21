@@ -157,6 +157,9 @@ public sealed class HostServer : IAsyncDisposable
     /// </summary>
     public bool AskBeforeConnecting { get; set; }
 
+    /// <summary>Decides which display viewers get (virtual monitor or a PC display); null streams the hub's display.</summary>
+    public SpaceLink.Core.Display.IViewerDisplayPolicy? DisplayPolicy { get; set; }
+
     /// <summary>True when input from clients can be applied on this PC at all.</summary>
     public bool InputAvailable => _input is not null && _video is not null;
 
@@ -710,6 +713,12 @@ public sealed class HostServer : IAsyncDisposable
         var lastScreenshot = long.MinValue / 2;
         var pending = new PendingPing();
         var pingLoop = PingLoopAsync(connection, pending, sessionEnd.Token);
+        var policy = _video is null ? null : DisplayPolicy;
+        if (policy is not null)
+        {
+            await policy.ViewerJoiningAsync(session.Id, session.ScreenWidth, session.ScreenHeight, sessionEnd.Token).ConfigureAwait(false);
+        }
+
         var (video, videoLoop) = await StartVideoAsync(connection, session, sessionEnd.Token).ConfigureAwait(false);
         var cursorLoop = video is null ? null : CursorLoopAsync(connection, sessionEnd.Token);
 
@@ -765,6 +774,19 @@ public sealed class HostServer : IAsyncDisposable
 
                         break;
 
+                    case MessageType.ClientDisplay:
+                        var screen = MessageCodec.DecodeClientDisplay(payload.Span);
+                        session = session with { ScreenWidth = screen.Width, ScreenHeight = screen.Height };
+                        _sessions[session.Id] = session;
+                        SessionsChanged?.Invoke();
+                        if (policy is not null)
+                        {
+                            // Not awaited: resizing the monitor restarts the stream, whose frames this session must keep sending.
+                            _ = ResizeViewerAsync(policy, session.Id, screen, sessionEnd.Token);
+                        }
+
+                        break;
+
                     case MessageType.InputEvent:
                         var inputEvent = MessageCodec.DecodeInputEvent(payload.Span);
                         if (input is { Allowed: true })
@@ -807,6 +829,23 @@ public sealed class HostServer : IAsyncDisposable
             {
                 await video.DisposeAsync().ConfigureAwait(false);
             }
+
+            if (policy is not null)
+            {
+                await policy.ViewerLeftAsync(session.Id).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task ResizeViewerAsync(SpaceLink.Core.Display.IViewerDisplayPolicy policy, Guid sessionId, ClientDisplayMessage screen, CancellationToken sessionEnd)
+    {
+        try
+        {
+            await policy.ViewerResizedAsync(sessionId, screen.Width, screen.Height, sessionEnd).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            Report(HostActivityKind.VideoUnavailable, a => a with { Detail = e.Message });
         }
     }
 

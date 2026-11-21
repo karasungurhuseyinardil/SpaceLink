@@ -86,7 +86,7 @@ Acceptance:
 - [x] Windows shows the client as an additional display — checked on this PC (Intel Iris Xe and RTX 4050 laptop) with the web client: a 450×900 browser got a 720×1440 monitor to the right of the panel, showing the desktop live; turning the browser to 900×450 changed it to 1440×720; it went away when the browser disconnected
 - [x] Mirror mode still works without the driver installed
 - [x] Extend tried from a phone: on the Galaxy S10+ the monitor came up at 2160×1080 held sideways and turned to 1080×2160 and back as the phone was rotated; taps on the picture kept it showing (the black-after-tap bug is gone)
-- [ ] Second screen only tried from a phone
+- [x] Second screen only tried from a phone (by the user on 2026-11-21: the panel went off while the phone was the only screen and came back after)
 
 Found on the way: the host must be per-monitor DPI aware (a 100% virtual monitor beside a 125% panel was seen scaled), and Windows puts a new monitor in Duplicate; SpaceLink switches it to Extend before sizing it.
 

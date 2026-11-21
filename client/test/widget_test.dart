@@ -873,6 +873,27 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('the picture keeps the whole viewport while the host pointer is on another display', (tester) async {
+      session.cursorShape = CursorShapeMessage(
+        width: 2,
+        height: 2,
+        hotspotX: 0,
+        hotspotY: 0,
+        displayWidth: 1000,
+        rgba: Uint8List(16),
+      );
+      session.cursorPosition = const CursorPositionMessage(x: 0, y: 0, visible: false);
+      await pumpConnected(tester, allowed: true);
+
+      final stack = tester.renderObject<RenderBox>(
+        find.ancestor(of: find.byKey(const Key('hud-picture')), matching: find.byType(Stack)).first,
+      );
+      final picture = tester.getRect(find.byKey(const Key('hud-picture')));
+      expect(picture.width, greaterThan(500));
+      // The picture lies inside its stack, which clips: a zero-width stack hid it.
+      expect(stack.size.width, greaterThanOrEqualTo(picture.width));
+    });
+
     testWidgets('a view-only device sends nothing and says so', (tester) async {
       await pumpConnected(tester, allowed: false);
 

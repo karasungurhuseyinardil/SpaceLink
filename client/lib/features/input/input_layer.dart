@@ -91,16 +91,23 @@ class _RemotePictureState extends State<RemotePicture> {
               _input.handle(event, geometry, widget.settings.touchMode);
             }
 
-            final picture = Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                Positioned.fromRect(
-                  rect: geometry.rect,
-                  child: KeyedSubtree(key: const Key('hud-picture'), child: videoView(controller.textureId!)),
-                ),
-                if (controller.cursorShape case final shape?)
-                  _Cursor(shape: shape, position: controller.cursorPosition, geometry: geometry),
-              ],
+            // Always the whole viewport. Sized by its children, the stack took the
+            // size of the hidden pointer (zero width while the host's pointer is on
+            // another display) and clipped the picture away: a black screen until
+            // the pointer came back.
+            final picture = SizedBox.fromSize(
+              size: constraints.biggest,
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned.fromRect(
+                    rect: geometry.rect,
+                    child: KeyedSubtree(key: const Key('hud-picture'), child: videoView(controller.textureId!)),
+                  ),
+                  if (controller.cursorShape case final shape?)
+                    _Cursor(shape: shape, position: controller.cursorPosition, geometry: geometry),
+                ],
+              ),
             );
             if (!allowed) {
               return picture;

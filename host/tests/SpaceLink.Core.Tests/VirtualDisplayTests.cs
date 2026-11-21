@@ -125,6 +125,7 @@ public sealed class VirtualDisplayPolicyTests
         Assert.Equal("boom", policy.LastError);
         Assert.Equal("fake", hub.DisplayId);
         Assert.Null(policy.ShownSize);
+        Assert.Equal(1, display.Hidden); // a half set-up monitor is taken away
     }
 
     [Fact]

@@ -36,10 +36,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabSettings => 'Settings';
 
   @override
-  String get historyBody => 'Computers this device connected to. Tap Connect to reconnect.';
+  String get historyBody =>
+      'Computers this device connected to. Tap Connect to reconnect.';
 
   @override
-  String get performanceBody => 'Connect to a computer to see live latency, frame rate and bitrate graphs.';
+  String get performanceBody =>
+      'Connect to a computer to see live latency, frame rate and bitrate graphs.';
 
   @override
   String clientVersionLine(String version) {
@@ -59,7 +61,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usbTitle => 'Direct cable link';
 
   @override
-  String get usbBody => 'Connect over a USB cable with USB tethering or adb port forwarding.';
+  String get usbBody =>
+      'Connect over a USB cable with USB tethering or adb port forwarding.';
 
   @override
   String get qrTitle => 'Scan QR Code';
@@ -83,7 +86,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualTitle => 'Find a Computer on the Network or Enter Its IP';
 
   @override
-  String get manualHelp => 'Enter the address shown in SpaceLink Host on the computer.';
+  String get manualHelp =>
+      'Enter the address shown in SpaceLink Host on the computer.';
 
   @override
   String get manualHostLabel => 'Host IP / Computer Name';
@@ -103,14 +107,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hostsSearching => 'Searching for computers running SpaceLink Host…';
+  String get hostsSearching =>
+      'Searching for computers running SpaceLink Host…';
 
   @override
   String get hostsUnsupported =>
       'Automatic search is not available in a browser. Enter the address shown in SpaceLink Host.';
 
   @override
-  String get hostsSearchFailed => 'The network could not be searched. You can still connect by address.';
+  String get hostsSearchFailed =>
+      'The network could not be searched. You can still connect by address.';
 
   @override
   String get hostSubtitle => 'SpaceLink Host';
@@ -204,7 +210,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemHostEndedBody => 'The host ended the session.';
 
   @override
-  String get problemProtocolBody => 'The host sent data this app does not understand. Both devices may need an update.';
+  String get problemProtocolBody =>
+      'The host sent data this app does not understand. Both devices may need an update.';
 
   @override
   String get problemLostBody =>
@@ -243,7 +250,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingSubtitle => 'Host search channel';
 
   @override
-  String get pairingAlign => 'Align the SpaceLink QR code on your monitor inside the frame';
+  String get pairingAlign =>
+      'Align the SpaceLink QR code on your monitor inside the frame';
 
   @override
   String get pairingConnect => 'Connect and Pair';
@@ -261,7 +269,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguage => 'Language';
 
   @override
-  String get settingsLanguageHelp => 'Saved on this device. System follows the device language.';
+  String get settingsLanguageHelp =>
+      'Saved on this device. System follows the device language.';
 
   @override
   String get languageSystem => 'System';
@@ -285,7 +294,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsWakelock => 'Keep screen on';
 
   @override
-  String get settingsWakelockHelp => 'Keeps this display from sleeping while connected.';
+  String get settingsWakelockHelp =>
+      'Keeps this display from sleeping while connected.';
 
   @override
   String get settingsUsb => 'USB Direct Connection Guide';
@@ -301,7 +311,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pinOrApprove => 'Or approve this device on the computer, in SpaceLink Host > Connections.';
+  String get pinOrApprove =>
+      'Or approve this device on the computer, in SpaceLink Host > Connections.';
 
   @override
   String get pairHostRejectedBody => 'The computer turned this device down.';
@@ -311,7 +322,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many wrong codes. Pairing is off on the computer for a minute; try again after that.';
 
   @override
-  String get pairTimeoutBody => 'Pairing timed out. Try again and enter the code within two minutes.';
+  String get pairTimeoutBody =>
+      'Pairing timed out. Try again and enter the code within two minutes.';
 
   @override
   String get pairCooldownBody =>
@@ -321,7 +333,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoWaiting => 'Waiting for the host\'s screen…';
 
   @override
-  String get historyEmpty => 'No computers yet. Computers you connect to appear here.';
+  String get historyEmpty =>
+      'No computers yet. Computers you connect to appear here.';
 
   @override
   String get historyRemove => 'Remove from history';
@@ -407,7 +420,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The cable becomes a small private network between the phone and the computer. Works without Wi-Fi.';
 
   @override
-  String get usbTetherStep1 => 'Connect the device to the computer with a USB cable.';
+  String get usbTetherStep1 =>
+      'Connect the device to the computer with a USB cable.';
 
   @override
   String get usbTetherStep2Android =>
@@ -429,13 +443,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'For Android devices with USB debugging on. The phone reaches the computer through the cable on 127.0.0.1.';
 
   @override
-  String get usbAdbStep1 => 'Turn on Developer options > USB debugging and allow the computer when the phone asks.';
+  String get usbAdbStep1 =>
+      'Turn on Developer options > USB debugging and allow the computer when the phone asks.';
 
   @override
-  String get usbAdbStep2 => 'On the computer, with Android platform tools installed, run:';
+  String get usbAdbStep2 =>
+      'On the computer, with Android platform tools installed, run:';
 
   @override
-  String get usbAdbStep3 => 'Then connect here. Run the command again after reconnecting the cable.';
+  String get usbAdbStep3 =>
+      'Then connect here. Run the command again after reconnecting the cable.';
 
   @override
   String usbAdbConnect(int port) {
@@ -530,7 +547,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pictureFitTitle => 'Picture fit';
 
   @override
-  String get pictureFitHelp => 'Fit shows the whole screen; Fill uses the whole display and crops the edges.';
+  String get pictureFitHelp =>
+      'Fit shows the whole screen; Fill uses the whole display and crops the edges.';
 
   @override
   String get pictureFitContain => 'Fit';
@@ -691,7 +709,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenshotFailed => 'The computer sent no screenshot.';
 
   @override
-  String get screenshotNotSaved => 'Saving screenshots is not available on this device yet.';
+  String get screenshotNotSaved =>
+      'Saving screenshots is not available on this device yet.';
 
   @override
   String get approvalTitle => 'Connection approval';

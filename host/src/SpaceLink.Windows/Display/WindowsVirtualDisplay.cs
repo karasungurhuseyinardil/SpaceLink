@@ -45,41 +45,91 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
     {
         var name = FindDevice() ?? throw new InvalidOperationException("The virtual display driver is not installed.");
 
-        // Beside the primary display, to its right.
-        var primaryWidth = GetSystemMetrics(SmCxScreen);
-        var mode = NewDevMode();
-        mode.dmPelsWidth = (uint)width;
-        mode.dmPelsHeight = (uint)height;
-        mode.dmPositionX = primaryWidth;
-        mode.dmPositionY = 0;
-        mode.dmFields = DmPelsWidth | DmPelsHeight | DmPosition;
-        Check(ChangeDisplaySettingsExW(name, ref mode, IntPtr.Zero, CdsUpdateRegistry | CdsNoReset, IntPtr.Zero), "attach");
-        Check(ChangeDisplaySettingsExW(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero), "apply");
+        if (OutputSize(name) is null)
+        {
+            // Windows may hold the monitor as a copy of another display (it
+            // picks Duplicate when a monitor first appears) or off. Extend
+            // gives it a desktop of its own, which can then be sized and placed.
+            // Windows applies the topology a moment later and with a mode of
+            // its own choosing, so wait for it before setting ours.
+            Check(SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExtend), "extend");
+            await WaitUntilAsync(() => OutputSize(name) is not null, cancellationToken).ConfigureAwait(false);
+        }
 
         if (onlyScreen && !_turnedPcDisplaysOff)
         {
             // Windows' "Second screen only" (Win+P).
             Check(SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExternal), "second screen only");
             _turnedPcDisplaysOff = true;
+            await WaitUntilAsync(() => OnlyVirtualIsAttached(name), cancellationToken).ConfigureAwait(false);
         }
         else if (!onlyScreen && _turnedPcDisplaysOff)
         {
             Check(SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExtend), "extend");
             _turnedPcDisplaysOff = false;
+            await WaitUntilAsync(() => !OnlyVirtualIsAttached(name), cancellationToken).ConfigureAwait(false);
         }
 
-        // Desktop Duplication sees the output once Windows has set it up.
-        for (var waited = 0; waited < 5000; waited += 100)
+        // To the right of the PC's displays (or alone at the origin), in the
+        // physical pixels DXGI reports.
+        var left = onlyScreen ? 0 : RightEdgeOfOthers(name);
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            if (OutputSize(name) == (width, height))
+            var mode = NewDevMode();
+            mode.dmPelsWidth = (uint)width;
+            mode.dmPelsHeight = (uint)height;
+            mode.dmPositionX = left;
+            mode.dmPositionY = 0;
+            mode.dmFields = DmPelsWidth | DmPelsHeight | DmPosition;
+            Check(ChangeDisplaySettingsExW(name, ref mode, IntPtr.Zero, CdsUpdateRegistry | CdsNoReset, IntPtr.Zero), "set mode");
+            Check(ChangeDisplaySettingsExW(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero), "apply");
+            if (await WaitUntilAsync(() => CurrentMode(name) == (width, height) && OutputSize(name) is not null, cancellationToken).ConfigureAwait(false))
             {
                 return name;
+            }
+        }
+
+        throw new InvalidOperationException($"The virtual display did not come up at {width}×{height} (it is {CurrentMode(name)?.ToString() ?? "off"}).");
+    }
+
+    /// <summary>The display's current mode in real pixels, or null while it is detached.</summary>
+    private static (int Width, int Height)? CurrentMode(string name)
+    {
+        var mode = NewDevMode();
+        return EnumDisplaySettingsW(name, EnumCurrentSettings, ref mode) && mode.dmPelsWidth > 0
+            ? ((int)mode.dmPelsWidth, (int)mode.dmPelsHeight)
+            : null;
+    }
+
+    /// <summary>Polls for up to two seconds.</summary>
+    private static async Task<bool> WaitUntilAsync(Func<bool> condition, CancellationToken cancellationToken)
+    {
+        for (var waited = 0; waited < 2000; waited += 100)
+        {
+            if (condition())
+            {
+                return true;
             }
 
             await Task.Delay(100, cancellationToken).ConfigureAwait(false);
         }
 
-        throw new InvalidOperationException($"The virtual display did not come up at {width}×{height}.");
+        return condition();
+    }
+
+    private static int RightEdgeOfOthers(string name)
+    {
+        var right = 0;
+        DxgiScreenStreamSource.ForEachOutput((_, _, description) =>
+        {
+            if (description.DeviceName != name)
+            {
+                right = Math.Max(right, description.DesktopCoordinates.Right);
+            }
+
+            return false;
+        });
+        return right;
     }
 
     public Task HideAsync()
@@ -108,13 +158,50 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
     /// </summary>
     public static void CleanUpAfterUnexpectedExit()
     {
-        if (FindDevice() is not { } name || OutputSize(name) is null)
+        if (FindDevice() is not { } name)
         {
             return;
         }
 
-        var display = new WindowsVirtualDisplay { _turnedPcDisplaysOff = OnlyVirtualIsAttached(name) };
-        display.HideAsync().GetAwaiter().GetResult();
+        if (OutputSize(name) is not null)
+        {
+            var display = new WindowsVirtualDisplay { _turnedPcDisplaysOff = OnlyVirtualIsAttached(name) };
+            display.HideAsync().GetAwaiter().GetResult();
+        }
+        else if (MonitorIsCopyingAnotherDisplay())
+        {
+            // Duplicate, as Windows set it up when the driver was installed:
+            // the PC's display would be limited to modes the virtual monitor
+            // shares. Give it its own desktop, then switch it off.
+            _ = SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExtend);
+            new WindowsVirtualDisplay().HideAsync().GetAwaiter().GetResult();
+        }
+    }
+
+    /// <summary>The driver's monitor (EDID id MTT1337) is active on another adapter's desktop: Windows duplicates a display to it.</summary>
+    private static bool MonitorIsCopyingAnotherDisplay()
+    {
+        var adapter = NewDisplayDevice();
+        for (uint a = 0; EnumDisplayDevicesW(null, a, ref adapter, 0); a++)
+        {
+            if (!adapter.DeviceString.Contains(AdapterName, StringComparison.OrdinalIgnoreCase))
+            {
+                var monitor = NewDisplayDevice();
+                for (uint m = 0; EnumDisplayDevicesW(adapter.DeviceName, m, ref monitor, 0); m++)
+                {
+                    if ((monitor.StateFlags & DisplayDeviceActive) != 0 && monitor.DeviceID.Contains(MonitorId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+
+                    monitor = NewDisplayDevice();
+                }
+            }
+
+            adapter = NewDisplayDevice();
+        }
+
+        return false;
     }
 
     private static bool OnlyVirtualIsAttached(string name)
@@ -161,7 +248,10 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
 
     private static DevMode NewDevMode() => new() { dmSize = (ushort)Marshal.SizeOf<DevMode>() };
 
-    private const int SmCxScreen = 0;
+    /// <summary>The monitor id in the driver's EDID.</summary>
+    private const string MonitorId = "MTT1337";
+    private const uint DisplayDeviceActive = 0x00000001;
+    private const int EnumCurrentSettings = -1;
     private const uint DmPosition = 0x00000020;
     private const uint DmPelsWidth = 0x00080000;
     private const uint DmPelsHeight = 0x00100000;
@@ -227,9 +317,9 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int ChangeDisplaySettingsExW(string? deviceName, IntPtr mode, IntPtr window, uint flags, IntPtr parameter);
 
-    [DllImport("user32.dll")]
-    private static extern int SetDisplayConfig(uint pathCount, IntPtr paths, uint modeCount, IntPtr modes, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool EnumDisplaySettingsW(string deviceName, int modeIndex, ref DevMode mode);
 
     [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int index);
+    private static extern int SetDisplayConfig(uint pathCount, IntPtr paths, uint modeCount, IntPtr modes, uint flags);
 }

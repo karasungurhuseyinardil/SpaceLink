@@ -173,9 +173,12 @@ public sealed class VirtualDisplayPolicy(
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                // Without the monitor, viewers still get the PC's display.
+                // Without the monitor, viewers still get the PC's display. The
+                // monitor may be half set up: take it away whatever state it is in.
                 LastError = e.Message;
-                await HideAsync().ConfigureAwait(false);
+                _shown = null;
+                await hub.ReconfigureAsync(settings(), mirroredDisplayId()).ConfigureAwait(false);
+                await display.HideAsync().ConfigureAwait(false);
             }
 
             Changed?.Invoke();

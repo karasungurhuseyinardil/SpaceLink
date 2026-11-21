@@ -41,6 +41,9 @@ public interface IScreenStream : IAsyncDisposable
     /// <summary>Changes the encoder's bitrate while running (congestion control). May apply a frame later.</summary>
     void SetBitrate(int kbps);
 
+    /// <summary>The latest captured picture at the display's full resolution, for screenshots; null when there is none yet.</summary>
+    Task<ScreenStill?> CaptureStillAsync(CancellationToken cancellationToken);
+
     /// <summary>
     /// Raised (on the capture thread) when the mouse pointer moved, appeared,
     /// disappeared, or changed its image. The shape is null when unchanged.

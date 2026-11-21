@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
@@ -22,6 +24,18 @@ String? videoDecoderName() => 'WebCodecs';
 
 /// Browsers do not expose a device name.
 String? deviceName() => null;
+
+/// Offers the screenshot as a download.
+Future<String?> saveScreenshot(List<int> png, String name) async {
+  final blob = web.Blob([Uint8List.fromList(png).toJS].toJS, web.BlobPropertyBag(type: 'image/png'));
+  final url = web.URL.createObjectURL(blob);
+  final link = web.HTMLAnchorElement()
+    ..href = url
+    ..download = name;
+  link.click();
+  web.URL.revokeObjectURL(url);
+  return name;
+}
 
 /// The decoded picture of decoder [id]: its canvas.
 Widget videoView(int id) => HtmlElementView(viewType: videoViewType(id));

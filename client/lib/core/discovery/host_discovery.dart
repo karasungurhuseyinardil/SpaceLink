@@ -2,11 +2,7 @@ import '../protocol_info.dart';
 
 /// A SpaceLink host found on the local network.
 class DiscoveredHost {
-  const DiscoveredHost({
-    required this.name,
-    required this.address,
-    required this.port,
-  });
+  const DiscoveredHost({required this.name, required this.address, required this.port});
 
   final String name;
 
@@ -33,8 +29,7 @@ abstract interface class HostDiscovery {
 
 /// Secure WebSocket URI of a host (protocol v3 is TLS only). [address] may
 /// be an IPv4/IPv6 literal or a name.
-Uri hostUri(String address, int port) =>
-    Uri(scheme: 'wss', host: address, port: port, path: '/');
+Uri hostUri(String address, int port) => Uri(scheme: 'wss', host: address, port: port, path: '/');
 
 /// Parses what a user types: `host`, `host:port`, `[v6]:port`, or a `ws://`
 /// or `wss://` URI (both mean the secure connection). Returns null when it

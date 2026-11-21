@@ -40,6 +40,17 @@ class ConnectRejected extends ConnectionProblem {
   final int hostProtocolVersion;
 }
 
+/// What became of a screenshot request.
+class ScreenshotResult {
+  const ScreenshotResult({required this.received, this.savedTo});
+
+  /// The host sent a picture.
+  final bool received;
+
+  /// Where it was saved; null when it could not be saved on this device.
+  final String? savedTo;
+}
+
 /// An established session ended.
 class SessionEnded extends ConnectionProblem {
   const SessionEnded(this.end);
@@ -61,7 +72,12 @@ class ConnectionController extends ChangeNotifier {
     this.onConnected,
     this.forgetHost,
     this.shouldReconnect,
+    this.saveImage,
   }) : _decoder = videoDecoder;
+
+  /// Saves a screenshot (PNG bytes, file name) on this device and returns
+  /// where; null result or callback means it cannot be saved here.
+  final Future<String?> Function(Uint8List png, String name)? saveImage;
 
   /// Whether a dropped session is reconnected; null means always.
   final bool Function()? shouldReconnect;
@@ -286,13 +302,14 @@ class ConnectionController extends ChangeNotifier {
       }
       _prompt = prompt;
       pairingHostName = prompt.hostName;
+      pairingApprovalOnly = prompt.approvalOnly;
       pairingCertificate = prompt.certificate;
       pinAttemptsLeft = prompt.attemptsLeft;
       lastPinWrong = false;
       pinPending = false;
       status = ConnectionStatus.pairing;
       _notify();
-      if (pin != null && !autoPinSent) {
+      if (pin != null && !autoPinSent && !prompt.approvalOnly) {
         autoPinSent = true;
         unawaited(submitPin(pin));
       }
@@ -412,6 +429,19 @@ class ConnectionController extends ChangeNotifier {
     }
   }
 
+  /// While pairing: the device is known and only waits for the host user to accept.
+  bool pairingApprovalOnly = false;
+
+  /// Gets a full-resolution PNG of the host's screen and saves it as [name].
+  Future<ScreenshotResult> takeScreenshot(String name) async {
+    final png = await _session?.requestScreenshot();
+    if (png == null) {
+      return const ScreenshotResult(received: false);
+    }
+    final where = await saveImage?.call(png, name);
+    return ScreenshotResult(received: true, savedTo: where);
+  }
+
   /// Certificate fingerprint of the host asking to pair, for comparison with SpaceLink Host.
   String? pairingCertificate;
 
@@ -522,6 +552,7 @@ class ConnectionController extends ChangeNotifier {
     _prompt = null;
     pairingHostName = null;
     pairingCertificate = null;
+    pairingApprovalOnly = false;
     pinAttemptsLeft = 0;
     lastPinWrong = false;
     pinPending = false;

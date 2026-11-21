@@ -336,5 +336,34 @@
     }
   },
   "settingsAutoReconnect": "Reconnect automatically",
-  "settingsAutoReconnectHelp": "When the connection drops or the computer restarts SpaceLink Host, connect again for up to five minutes."
+  "settingsAutoReconnectHelp": "When the connection drops or the computer restarts SpaceLink Host, connect again for up to five minutes.",
+  "approvalWaitingTitle": "Waiting for approval on the computer",
+  "approvalWaitingBody": "SpaceLink Host on {host} asks before every connection. Accept this device on its Connections page.",
+  "@approvalWaitingBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "screenshot": "Screenshot",
+  "screenshotSaved": "Screenshot saved: {where}",
+  "@screenshotSaved": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "screenshotFailed": "The computer sent no screenshot.",
+  "screenshotNotSaved": "Saving screenshots is not available on this device yet.",
+  "approvalTitle": "Connection approval",
+  "approvalSubtitle": "This device is paired with {host}.",
+  "@approvalSubtitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  }
 }

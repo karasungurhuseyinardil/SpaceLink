@@ -110,6 +110,9 @@ abstract interface class HostSession {
   /// Sends one input event; ignored by the host unless [inputAllowed].
   void sendInput(InputEventMessage event);
 
+  /// Asks the host for a full-resolution PNG of its screen; null when it has none or does not answer.
+  Future<Uint8List?> requestScreenshot();
+
   /// Latest image of the host's pointer, or null before the first.
   CursorShapeMessage? get cursorShape;
 
@@ -136,6 +139,10 @@ abstract interface class PairingPrompt {
   /// SHA-256 of the host's TLS certificate, for comparing with the one shown
   /// in SpaceLink Host; null where the platform cannot tell (browsers).
   String? get certificate;
+
+  /// The device is paired; the host user only has to accept this connection
+  /// (SpaceLink Host asks before every connection). No PIN is needed.
+  bool get approvalOnly;
 
   /// Wrong PINs allowed before the host drops the request.
   int get attemptsLeft;
@@ -215,6 +222,26 @@ class HostConnection implements HostSession {
     }
   }
 
+  Completer<Uint8List?>? _screenshot;
+
+  @override
+  Future<Uint8List?> requestScreenshot() async {
+    if (_closed.isCompleted) {
+      return null;
+    }
+    final pending = _screenshot ??= Completer<Uint8List?>();
+    _send(MessageType.screenshotRequest, const []);
+    try {
+      return await pending.future.timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      return null;
+    } finally {
+      if (identical(_screenshot, pending)) {
+        _screenshot = null;
+      }
+    }
+  }
+
   @override
   CursorShapeMessage? cursorShape;
 
@@ -289,6 +316,10 @@ class HostConnection implements HostSession {
           await credentials.removeToken(ack.hostId);
         }
         final prompt = _Prompt(connection, ack.hostName, result.attemptsLeft, presented);
+        onPairing(prompt);
+        result = await prompt._waitForOutcome(results).timeout(pairingTimeout);
+      } else if (result.status == AuthStatus.approvalRequired) {
+        final prompt = _Prompt(connection, ack.hostName, 0, presented, approvalOnly: true);
         onPairing(prompt);
         result = await prompt._waitForOutcome(results).timeout(pairingTimeout);
       }
@@ -429,6 +460,10 @@ class HostConnection implements HostSession {
                 MessageType.cursorShape ||
                 MessageType.cursorPosition:
               _onSessionState(frame);
+            case MessageType.screenshot:
+              final pending = _screenshot;
+              _screenshot = null;
+              pending?.complete(frame.payload.isEmpty ? null : Uint8List.fromList(frame.payload));
             case MessageType.videoFrame:
               _videoFrames.add(MessageCodec.decodeVideoFrame(frame.payload));
             default:
@@ -529,7 +564,10 @@ class _Cancelled implements Exception {
 }
 
 class _Prompt implements PairingPrompt {
-  _Prompt(this._connection, this.hostName, this.attemptsLeft, this.certificate);
+  _Prompt(this._connection, this.hostName, this.attemptsLeft, this.certificate, {this.approvalOnly = false});
+
+  @override
+  final bool approvalOnly;
 
   final HostConnection _connection;
   final _cancelled = Completer<void>();

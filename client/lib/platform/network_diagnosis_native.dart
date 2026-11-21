@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-
 import '../core/diagnosis/network_diagnosis.dart';
 import 'secure_channel_native.dart';
 

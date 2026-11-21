@@ -197,5 +197,13 @@
   "reconnectingTitle": "{host} Bilgisayarına Yeniden Bağlanılıyor…",
   "reconnectingSubtitle": "Bağlantı koptu. Deneme {count}; en fazla beş dakika denenecek.",
   "settingsAutoReconnect": "Otomatik yeniden bağlan",
-  "settingsAutoReconnectHelp": "Bağlantı koptuğunda veya bilgisayar SpaceLink Host'u yeniden başlattığında beş dakikaya kadar yeniden bağlanır."
+  "settingsAutoReconnectHelp": "Bağlantı koptuğunda veya bilgisayar SpaceLink Host'u yeniden başlattığında beş dakikaya kadar yeniden bağlanır.",
+  "approvalWaitingTitle": "Bilgisayarda onay bekleniyor",
+  "approvalWaitingBody": "{host} üzerindeki SpaceLink Host her bağlantıda onay istiyor. Bu cihazı Bağlantılar sayfasından kabul edin.",
+  "screenshot": "Ekran görüntüsü",
+  "screenshotSaved": "Ekran görüntüsü kaydedildi: {where}",
+  "screenshotFailed": "Bilgisayar ekran görüntüsü göndermedi.",
+  "screenshotNotSaved": "Bu cihazda ekran görüntüsü kaydetme henüz yok.",
+  "approvalTitle": "Bağlantı Onayı",
+  "approvalSubtitle": "Bu cihaz {host} ile eşleşmiş."
 }

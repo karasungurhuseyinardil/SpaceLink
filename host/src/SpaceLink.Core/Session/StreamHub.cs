@@ -244,6 +244,18 @@ public sealed class StreamHub(
         }
     }
 
+    /// <summary>The running stream's latest picture at full resolution; null when nothing is streamed.</summary>
+    public Task<ScreenStill?> CaptureStillAsync(CancellationToken cancellationToken)
+    {
+        IScreenStream? stream;
+        lock (_gate)
+        {
+            stream = _stream;
+        }
+
+        return stream?.CaptureStillAsync(cancellationToken) ?? Task.FromResult<ScreenStill?>(null);
+    }
+
     /// <summary>Why bitrate adaptation stopped, if it failed; for diagnostics.</summary>
     public string? AdaptationError { get; private set; }
 
@@ -398,7 +410,8 @@ public sealed class StreamHub(
     /// </summary>
     private async Task AdaptBitrateAsync(IScreenStream stream, int target, CancellationToken stop)
     {
-        var floor = Math.Max(800, target / 8);
+        // Down to 1 Mbit/s: enough for a readable desktop, and slow Wi-Fi gets there.
+        var floor = Math.Min(target, 1000);
         var current = target;
         var calm = 0;
         var lastDropped = new Dictionary<Subscription, int>();

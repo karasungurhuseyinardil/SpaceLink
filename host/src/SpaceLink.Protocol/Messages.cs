@@ -159,6 +159,12 @@ public static class AuthStatus
     /// <summary>The client is not trusted yet. It may send PairPin; the host user may also approve.</summary>
     public const string PairingRequired = "pairing_required";
 
+    /// <summary>
+    /// The client is trusted, but the host user approves each connection.
+    /// The client waits; the next AuthResult is ok or rejected (host_rejected, pairing_timeout).
+    /// </summary>
+    public const string ApprovalRequired = "approval_required";
+
     /// <summary>PairPin was wrong. AttemptsLeft says how many remain.</summary>
     public const string WrongPin = "wrong_pin";
 

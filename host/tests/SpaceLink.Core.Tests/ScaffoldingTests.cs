@@ -35,7 +35,7 @@ public class ScaffoldingTests
     [Fact]
     public void MessageType_HasNoUndocumentedMembers()
     {
-        Assert.Equal(15, Enum.GetValues<MessageType>().Length);
+        Assert.Equal(17, Enum.GetValues<MessageType>().Length);
     }
 
     [Theory]

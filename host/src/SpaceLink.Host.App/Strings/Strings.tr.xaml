@@ -138,6 +138,10 @@
     <s:String x:Key="S.Set.GeneralHeading">Sistem ve Güvenlik Tercihleri</s:String>
     <s:String x:Key="S.Set.Startup">Uygulama Başlatma &amp; Davranış</s:String>
     <s:String x:Key="S.Set.AutoStart">Windows ile birlikte otomatik başlat</s:String>
+    <s:String x:Key="S.Set.AskBeforeConnecting">Her bağlantıda onay iste</s:String>
+    <s:String x:Key="S.Set.AskBeforeConnectingHelp">Açıkken eşleşmiş cihazlar da her bağlanışta Bağlantılar sayfasında onay bekler. Kapalıyken eşleşmiş cihazlar doğrudan bağlanır.</s:String>
+    <s:String x:Key="S.Pair.KnownDevice">Kayıtlı cihaz</s:String>
+    <s:String x:Key="S.Act.ConnectionRequested">{0} Bağlanmak İstiyor</s:String>
     <s:String x:Key="S.Set.Tray">Sistem tepsisine küçült</s:String>
     <s:String x:Key="S.Set.Theme">Uygulama Görsel Teması</s:String>
     <s:String x:Key="S.Set.ThemeDark">Koyu (Obsidian)</s:String>

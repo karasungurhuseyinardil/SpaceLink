@@ -1285,6 +1285,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When the connection drops or the computer restarts SpaceLink Host, connect again for up to five minutes.'**
   String get settingsAutoReconnectHelp;
+
+  /// No description provided for @approvalWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval on the computer'**
+  String get approvalWaitingTitle;
+
+  /// No description provided for @approvalWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SpaceLink Host on {host} asks before every connection. Accept this device on its Connections page.'**
+  String approvalWaitingBody(String host);
+
+  /// No description provided for @screenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get screenshot;
+
+  /// No description provided for @screenshotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot saved: {where}'**
+  String screenshotSaved(String where);
+
+  /// No description provided for @screenshotFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer sent no screenshot.'**
+  String get screenshotFailed;
+
+  /// No description provided for @screenshotNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving screenshots is not available on this device yet.'**
+  String get screenshotNotSaved;
+
+  /// No description provided for @approvalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection approval'**
+  String get approvalTitle;
+
+  /// No description provided for @approvalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is paired with {host}.'**
+  String approvalSubtitle(String host);
 }
 
 class _AppLocalizationsDelegate

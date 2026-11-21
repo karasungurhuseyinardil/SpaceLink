@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:nsd/nsd.dart' as nsd;
@@ -25,6 +26,33 @@ String? videoDecoderName() => Platform.isAndroid
     : Platform.isWindows
     ? 'Windows Media Foundation'
     : null;
+
+/// Saves a screenshot where the user finds pictures: the gallery
+/// (Pictures/SpaceLink) on Android, Pictures\\SpaceLink on Windows. Returns
+/// where it went, or null where saving is not supported yet.
+Future<String?> saveScreenshot(List<int> png, String name) async {
+  if (Platform.isAndroid) {
+    try {
+      return await const MethodChannel(
+        'spacelink/system',
+      ).invokeMethod<String>('saveImage', {'bytes': Uint8List.fromList(png), 'name': name});
+    } on Object {
+      return null;
+    }
+  }
+  if (Platform.isWindows) {
+    final home = Platform.environment['USERPROFILE'];
+    if (home == null) {
+      return null;
+    }
+    final folder = Directory('$home\\Pictures\\SpaceLink');
+    await folder.create(recursive: true);
+    final file = File('${folder.path}\\$name');
+    await file.writeAsBytes(png);
+    return file.path;
+  }
+  return null;
+}
 
 /// The decoded picture of texture [id].
 Widget videoView(int id) => Texture(textureId: id, filterQuality: FilterQuality.medium);

@@ -214,6 +214,23 @@ void main() {
       expect(await connection.closed, SessionEnd.hostEnded);
     });
 
+    test('asks for a screenshot; an empty answer means none', () async {
+      var empty = false;
+      acceptEveryone(
+        then: (socket, frame) {
+          if (frame.type == MessageType.screenshotRequest) {
+            socket.add(MessageCodec.encodeFrame(MessageType.screenshot, empty ? const [] : const [137, 80, 78, 71]));
+          }
+        },
+      );
+      final connection = await connect();
+
+      expect(await connection.requestScreenshot(), [137, 80, 78, 71]);
+      empty = true;
+      expect(await connection.requestScreenshot(), isNull);
+      await connection.close();
+    });
+
     test('ignores unknown message types', () async {
       peer.onMessage = (socket, frame) {
         switch (frame.type) {
@@ -385,6 +402,51 @@ void main() {
       await pumpEventQueue();
       expect(answer, isNull);
       expect(credentials.tokenFor(hostId), isNull);
+    });
+
+    test('a paired device waits for the host user and keeps its token either way', () async {
+      await credentials.saveToken(hostId, 'stored-token');
+      var reject = false;
+      peer.onMessage = (socket, frame) {
+        switch (frame.type) {
+          case MessageType.hello:
+            socket.sendAck(accepted);
+          case MessageType.auth:
+            socket.sendAuthResult(
+              const AuthResultMessage(status: AuthStatus.approvalRequired, token: '', attemptsLeft: 0, reason: ''),
+            );
+            Timer(
+              fast,
+              () => socket.sendAuthResult(
+                reject
+                    ? const AuthResultMessage(
+                        status: AuthStatus.rejected,
+                        token: '',
+                        attemptsLeft: 0,
+                        reason: PairingRejectReasons.hostRejected,
+                      )
+                    : ok,
+              ),
+            );
+          default:
+            break;
+        }
+      };
+      final prompts = <PairingPrompt>[];
+
+      final connection = await connect(onPairing: prompts.add);
+      expect(prompts.single.approvalOnly, isTrue);
+      expect(credentials.tokenFor(hostId), 'stored-token');
+      await connection.close();
+
+      reject = true;
+      await expectLater(
+        connect(onPairing: prompts.add),
+        throwsA(
+          isA<ConnectionRejectedException>().having((e) => e.reason, 'reason', PairingRejectReasons.hostRejected),
+        ),
+      );
+      expect(credentials.tokenFor(hostId), 'stored-token');
     });
 
     test('drops a token the host no longer accepts, and can be cancelled', () async {

@@ -32,14 +32,14 @@ Verified on real targets:
 Capture one physical display, hardware H.264 encode, stream, decode, and render on Android and Windows clients.
 
 Steps:
-- **2a Pairing — done.** Protocol v2 (Auth, AuthResult, PairPin), PIN and host approval, per-client tokens, forgetting devices. Verified live: approval from the host window, PIN pairing with the PIN changing after use, wrong-PIN countdown and the 2-minute timeout.
+- **2a Pairing — done.** Protocol v2 (Auth, AuthResult, PairPin), PIN and host approval, per-client tokens, forgetting devices. "Ask before every connection" (on by default) makes paired devices wait for the host user's accept or reject too (`approval_required`); the client shows a waiting view without PIN boxes. Verified live: approval from the host window, PIN pairing with the PIN changing after use, wrong-PIN countdown and the 2-minute timeout.
 - **2b Host capture and encode — done.** Desktop Duplication on the GPU that drives the display, GPU scaling and NV12 conversion, Media Foundation H.264 (hardware first, software fallback), Baseline profile, CBR, key frames on request. Verified on this PC: Intel Quick Sync and the Microsoft software encoder both produce streams that Windows' own decoder decodes frame for frame; the primary display (1920x1080) streamed at 1280x720 and about 29 fps. Not yet: the mouse pointer is not drawn into the picture.
 - **2c Stream and render — done.** DisplayConfig, VideoFrame and KeyFrameRequest on both sides; `StreamHub` shares one capture between all viewers and lets a slow viewer skip to the next key frame. Clients decode natively (D18): Media Foundation into a pixel-buffer texture on Windows, MediaCodec into a surface texture on Android. Verified: an end-to-end test over loopback (720p, about 29 fps, every frame decodable), and the Windows client showing the host's screen live at 1080p, about 24 fps while the screen changed, about 10 Mbit/s. On a Galaxy S10+ (Android 12) over Wi-Fi: paired by PIN over TLS, MediaCodec showed the host's screen live with its pointer, about 18 fps while the screen changed, 10–35 ms round trip.
 
 Acceptance:
 - [x] Pairing/authorization of new clients specified in `PROTOCOL.md` and enforced before any frame is sent
-- [ ] 1080p at 30 fps or better on local Wi-Fi — 1080p streams; the rate follows screen changes (about 24 fps seen on the same PC). Not measured over Wi-Fi yet
-- [ ] Measured glass-to-glass latency reported — not measured; only the network round trip (Ping) is shown
+- [ ] 1080p at 30 fps or better on local Wi-Fi — not met on the test network: the Galaxy S10+ on 2.4 GHz Wi-Fi gets about 7.6 Mbit/s of TCP throughput and showed 7–11 fps at 1080p. Congestion control (per-viewer queue, bitrate down 30% when a viewer backs up, up 15% after calm, floor 1 Mbit/s) keeps the picture moving instead of stalling; 5 GHz Wi-Fi or a lower resolution is needed for 30 fps there
+- [x] Measured glass-to-glass latency reported — `host/tools/LatencyProbe` flashes a marker on the host and times it on the client's picture: median 55.5 ms at 720p60 over loopback (capture, encode, send, decode, present). `SPACELINK_TRACE=1` writes per-second stream stats for Wi-Fi checks
 - [x] Stream recovers after a dropped connection — the decoder recovers from lost or bad frames with key-frame requests; a dropped session (network lost, host closed or restarted) is reconnected for up to five minutes, waiting 1, 2, 4, 8, then 15 s between attempts; checked on the phone by restarting SpaceLink Host. Not when the host sent the device away, asks to pair again, or presents another certificate. Can be turned off in Settings.
 
 ## 3. Input back-channel — done, needs a device test
@@ -47,6 +47,7 @@ Acceptance:
 Touch, mouse, pen and keyboard from the client injected on the host (D20), with a Control permission per paired device, and the host's mouse pointer drawn on the client.
 
 - Host: `InputRouter` validates and tracks held input and releases it when a session ends or permission is taken away; `WindowsInputInjector` uses SendInput (absolute mouse in real pixels on the streamed display, wheel, scan-code keys, Unicode text), touch injection (ten contacts) and a synthetic pen (pressure, barrel, eraser). Desktop Duplication's pointer shape and position are sent to clients.
+- Screenshots: the dock's camera button asks the host for a full-resolution PNG (ScreenshotRequest/Screenshot), saved to Pictures/SpaceLink on Android (gallery) and Windows, downloaded in browsers.
 - Client: direct touch or trackpad mode (tap, two-finger right click and scroll, tap-and-drag), mouse with buttons and wheel, pen with pressure, hardware keys by physical position, an on-screen keyboard bar (Ctrl, Alt, Win, Esc, Tab, arrows, Delete, Enter) for phones; "view only" when not allowed.
 
 Acceptance:

@@ -26,6 +26,9 @@ public readonly record struct EncodedFrame(ReadOnlyMemory<byte> Data, bool IsKey
 /// </summary>
 public sealed record CursorShape(int Width, int Height, int HotspotX, int HotspotY, int DisplayWidth, ReadOnlyMemory<byte> Rgba);
 
+/// <summary>The display's picture at full resolution: BGRA rows, <paramref name="Stride"/> bytes apart.</summary>
+public sealed record ScreenStill(int Width, int Height, int Stride, byte[] Bgra);
+
 /// <summary>Pointer position, 0–65535 across the display.</summary>
 public readonly record struct CursorPosition(int X, int Y, bool Visible);
 

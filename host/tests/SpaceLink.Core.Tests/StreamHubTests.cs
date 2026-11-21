@@ -106,7 +106,7 @@ public class StreamHubTests
 
         await WaitUntilAsync(() => hub.CurrentBitrateKbps <= 12_000 * 7 / 10 * 7 / 10);
         var lowest = hub.CurrentBitrateKbps;
-        Assert.True(lowest >= 12_000 / 8, "never below an eighth of the target");
+        Assert.True(lowest >= 1000, "never below 1 Mbit/s");
 
         // It catches up: the bitrate climbs back to the target.
         while (subscription.Frames.TryRead(out _))
@@ -142,6 +142,25 @@ public class StreamHubTests
         await WaitUntilAsync(() => hub.CurrentBitrateKbps < 6000);
         await stop.CancelAsync();
         await producer;
+    }
+
+    [Fact]
+    public async Task AfterReconfiguring_TheBitrateStillAdapts()
+    {
+        var source = new FakeScreenSource();
+        await using var hub = new StreamHub(source, new StreamSettings(1920, 1080, 30, 48_000), congestionInterval: TimeSpan.FromMilliseconds(20));
+        await using var subscription = await hub.SubscribeAsync(CancellationToken.None);
+        await hub.ReconfigureAsync(new StreamSettings(1920, 1080, 30, 6000), null);
+        var stream = source.Opened.Last();
+        Assert.Equal(6000, hub.CurrentBitrateKbps);
+
+        stream.Push(isKey: true);
+        for (var i = 0; i < 6; i++)
+        {
+            stream.Push(isKey: false);
+        }
+
+        await WaitUntilAsync(() => hub.CurrentBitrateKbps < 6000);
     }
 
     [Fact]
@@ -269,6 +288,11 @@ internal sealed class FakeScreenStream(DisplayInfo display, VideoStreamFormat fo
 
     /// <summary>Bitrates asked for with <see cref="SetBitrate"/>, in order.</summary>
     public List<int> Bitrates { get; } = [];
+
+    /// <summary>What <see cref="CaptureStillAsync"/> returns.</summary>
+    public ScreenStill? Still { get; set; } = new(2, 1, 8, [10, 20, 30, 255, 40, 50, 60, 255]);
+
+    public Task<ScreenStill?> CaptureStillAsync(CancellationToken cancellationToken) => Task.FromResult(Still);
 
     public void SetBitrate(int kbps)
     {

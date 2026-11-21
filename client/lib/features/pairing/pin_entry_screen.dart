@@ -71,7 +71,9 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                     children: [
                       const SlLogo(size: 32),
                       const SizedBox(width: SlSpace.sm),
-                      Expanded(child: Text(AppInfo.name, style: SlText.headlineMd.copyWith(color: SlColors.primary))),
+                      Expanded(
+                        child: Text(AppInfo.name, style: SlText.headlineMd.copyWith(color: SlColors.primary)),
+                      ),
                       IconButton(
                         key: const Key('pairing-close'),
                         tooltip: l.close,
@@ -81,62 +83,104 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                     ],
                   ),
                   const SizedBox(height: SlSpace.lg),
-                  Text(l.pairingTitle, style: SlText.headlineLg, textAlign: TextAlign.center),
+                  Text(
+                    controller.pairingApprovalOnly ? l.approvalTitle : l.pairingTitle,
+                    style: SlText.headlineLg,
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: SlSpace.xs),
                   Text(
-                    l.pinScreenSubtitle(controller.pairingHostName ?? ''),
+                    controller.pairingApprovalOnly
+                        ? l.approvalSubtitle(controller.pairingHostName ?? '')
+                        : l.pinScreenSubtitle(controller.pairingHostName ?? ''),
                     style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: SlSpace.margin),
-                  SlCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SlSectionHeader(
-                          icon: Icons.pin_outlined,
-                          title: l.pairingCode,
-                          style: SlText.labelMd.copyWith(fontSize: 14),
-                        ),
-                        const SizedBox(height: SlSpace.md),
-                        _PinBoxes(controller: _pin, focusNode: _focus, length: _length, onCompleted: _submit, enabled: !controller.pinPending),
-                        if (controller.lastPinWrong) ...[
-                          const SizedBox(height: SlSpace.sm),
+                  if (controller.pairingApprovalOnly)
+                    SlCard(
+                      key: const Key('approval-waiting'),
+                      child: Column(
+                        children: [
+                          const SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: CircularProgressIndicator(strokeWidth: 3, color: SlColors.secondary),
+                          ),
+                          const SizedBox(height: SlSpace.md),
+                          Text(l.approvalWaitingTitle, style: SlText.headlineMd, textAlign: TextAlign.center),
+                          const SizedBox(height: SlSpace.xs),
                           Text(
-                            l.pinWrong(controller.pinAttemptsLeft),
-                            key: const Key('pin-wrong'),
-                            style: SlText.bodyMd.copyWith(color: SlColors.error),
+                            l.approvalWaitingBody(controller.pairingHostName ?? ''),
+                            style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant),
+                            textAlign: TextAlign.center,
                           ),
                         ],
-                        const SizedBox(height: SlSpace.md),
-                        ValueListenableBuilder(
-                          valueListenable: _pin,
-                          builder: (context, value, _) => FilledButton.icon(
-                            key: const Key('pin-submit'),
-                            onPressed: value.text.length == _length && !controller.pinPending ? _submit : null,
-                            icon: controller.pinPending
-                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Icon(Icons.bolt, size: 18),
-                            label: Text(l.pairingConnect),
+                      ),
+                    )
+                  else ...[
+                    SlCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SlSectionHeader(
+                            icon: Icons.pin_outlined,
+                            title: l.pairingCode,
+                            style: SlText.labelMd.copyWith(fontSize: 14),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: SlSpace.md),
+                          _PinBoxes(
+                            controller: _pin,
+                            focusNode: _focus,
+                            length: _length,
+                            onCompleted: _submit,
+                            enabled: !controller.pinPending,
+                          ),
+                          if (controller.lastPinWrong) ...[
+                            const SizedBox(height: SlSpace.sm),
+                            Text(
+                              l.pinWrong(controller.pinAttemptsLeft),
+                              key: const Key('pin-wrong'),
+                              style: SlText.bodyMd.copyWith(color: SlColors.error),
+                            ),
+                          ],
+                          const SizedBox(height: SlSpace.md),
+                          ValueListenableBuilder(
+                            valueListenable: _pin,
+                            builder: (context, value, _) => FilledButton.icon(
+                              key: const Key('pin-submit'),
+                              onPressed: value.text.length == _length && !controller.pinPending ? _submit : null,
+                              icon: controller.pinPending
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.bolt, size: 18),
+                              label: Text(l.pairingConnect),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: SlSpace.md),
-                  SlCard(
-                    color: SlColors.lowest,
-                    child: Row(
-                      children: [
-                        const Icon(Icons.desktop_windows_outlined, size: 20, color: SlColors.secondary),
-                        const SizedBox(width: SlSpace.md),
-                        Expanded(
-                          child: Text(l.pinOrApprove, style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant)),
-                        ),
-                      ],
+                    const SizedBox(height: SlSpace.md),
+                    SlCard(
+                      color: SlColors.lowest,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.desktop_windows_outlined, size: 20, color: SlColors.secondary),
+                          const SizedBox(width: SlSpace.md),
+                          Expanded(
+                            child: Text(
+                              l.pinOrApprove,
+                              style: SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (controller.pairingCertificate case final certificate?) ...[
+                  ],
+                  if (controller.pairingCertificate case final certificate? when !controller.pairingApprovalOnly) ...[
                     const SizedBox(height: SlSpace.md),
                     SlCard(
                       key: const Key('pairing-fingerprint'),
@@ -152,7 +196,10 @@ class _PinEntryScreenState extends State<PinEntryScreen> {
                             ],
                           ),
                           const SizedBox(height: SlSpace.sm),
-                          Text(formatFingerprint(certificate), style: SlText.mono(12, color: SlColors.onSurfaceVariant)),
+                          Text(
+                            formatFingerprint(certificate),
+                            style: SlText.mono(12, color: SlColors.onSurfaceVariant),
+                          ),
                           const SizedBox(height: SlSpace.xs),
                           Text(l.fingerprintHelp, style: SlText.bodySm.copyWith(color: SlColors.outline)),
                         ],
@@ -210,7 +257,9 @@ class _PinBoxes extends StatelessWidget {
                       color: SlColors.high,
                       borderRadius: SlRadius.control,
                       border: Border.all(
-                        color: i == value.text.length && focusNode.hasFocus ? SlColors.primary : SlColors.outlineVariant,
+                        color: i == value.text.length && focusNode.hasFocus
+                            ? SlColors.primary
+                            : SlColors.outlineVariant,
                       ),
                     ),
                     child: Text(

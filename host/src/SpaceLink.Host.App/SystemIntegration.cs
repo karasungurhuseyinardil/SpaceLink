@@ -16,6 +16,9 @@ public sealed class HostSettings
     /// <summary>Closing the window keeps the host running in the notification area.</summary>
     public bool MinimizeToTray { get; set; } = true;
 
+    /// <summary>Paired devices also wait for approval each time they connect.</summary>
+    public bool AskBeforeConnecting { get; set; } = true;
+
     /// <summary>UI language ("tr" or "en"); null follows Windows.</summary>
     public string? Language { get; set; }
 
@@ -45,7 +48,9 @@ public sealed class HostSettings
             "fidelity" => (30, 25_000),
             _ => (30, 12_000),
         };
-        var area = (double)width * height / (1920 * 1080);
+        // "native" allows up to 4K but most displays are 1080p: its bitrate is
+        // that of 1080p, not 4K (a 48 Mbit/s stream swamped a phone on Wi-Fi).
+        var area = Resolution == "native" ? 1.0 : (double)width * height / (1920 * 1080);
         return new SpaceLink.Core.StreamSettings(width, height, fps, (int)Math.Clamp(kbps * area, 3_000, 60_000));
     }
 

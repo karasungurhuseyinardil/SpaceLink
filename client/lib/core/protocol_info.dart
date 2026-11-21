@@ -28,7 +28,9 @@ enum MessageType {
   keyFrameRequest(12),
   inputPermission(13),
   cursorShape(14),
-  cursorPosition(15);
+  cursorPosition(15),
+  screenshotRequest(16),
+  screenshot(17);
 
   const MessageType(this.wireValue);
 

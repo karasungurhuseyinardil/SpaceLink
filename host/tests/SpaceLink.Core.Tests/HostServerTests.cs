@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
@@ -450,6 +451,36 @@ public class HostServerTests
     }
 
     [Fact]
+    public async Task ScreenshotRequest_IsAnsweredWithAPngOfTheStreamedDisplay()
+    {
+        var source = new FakeScreenSource();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(source, StreamSettings.Default));
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.DisplayConfig);
+
+        await client.SendAsync(MessageType.ScreenshotRequest, []);
+        var png = (await client.ReceiveAsync(MessageType.Screenshot))!.Value.ToArray();
+
+        Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], png[..4]);
+        Assert.Equal(2, BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)));
+        Assert.Equal(1, BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)));
+    }
+
+    [Fact]
+    public async Task ScreenshotRequest_WithoutAPicture_GetsAnEmptyAnswer()
+    {
+        var source = new FakeScreenSource();
+        await using var host = await TestHost.StartAsync(video: new StreamHub(source, StreamSettings.Default));
+        await using var client = await host.ConnectTrustedAsync("Pixel 8");
+        await client.ReceiveAsync(MessageType.DisplayConfig);
+        source.Opened.Last().Still = null;
+
+        await client.SendAsync(MessageType.ScreenshotRequest, []);
+
+        Assert.Equal(0, (await client.ReceiveAsync(MessageType.Screenshot))!.Value.Length);
+    }
+
+    [Fact]
     public async Task StreamStops_WhenTheLastClientLeaves()
     {
         var source = new FakeScreenSource();
@@ -570,6 +601,45 @@ public class HostServerTests
         while (!position.Visible);
 
         Assert.Equal(new CursorPositionMessage(100, 200, true), position);
+    }
+
+    [Fact]
+    public async Task AskBeforeConnecting_APairedDeviceWaits_UntilTheHostUserAccepts()
+    {
+        await using var host = await TestHost.StartAsync();
+        var token = await host.PairAsync("Pixel 8");
+        host.Server.AskBeforeConnecting = true;
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+
+        var first = await client.HandshakeAsync("Pixel 8", token);
+        Assert.Equal(AuthStatus.ApprovalRequired, first.Status);
+        var pending = (await host.WaitForPendingAsync(1)).Single();
+        Assert.True(pending.IsKnownDevice);
+        Assert.Empty(host.Server.Sessions);
+
+        host.Server.Pairing.Approve(pending.Id);
+
+        var result = await client.ReceiveAuthResultAsync();
+        Assert.Equal(AuthStatus.Ok, result.Status);
+        Assert.Equal("", result.Token);
+        await host.WaitForSessionsAsync(1);
+    }
+
+    [Fact]
+    public async Task AskBeforeConnecting_ARejectedDeviceStaysPaired()
+    {
+        await using var host = await TestHost.StartAsync();
+        var token = await host.PairAsync("Pixel 8");
+        host.Server.AskBeforeConnecting = true;
+        await using var client = await TestClient.ConnectAsync(host.Server.Port);
+        await client.HandshakeAsync("Pixel 8", token);
+
+        host.Server.Pairing.Reject((await host.WaitForPendingAsync(1)).Single().Id);
+
+        var result = await client.ReceiveAuthResultAsync();
+        Assert.Equal((AuthStatus.Rejected, PairingRejectReasons.HostRejected), (result.Status, result.Reason));
+        Assert.Single(host.Server.Trust.Clients);
+        Assert.Empty(host.Server.Sessions);
     }
 
     private sealed class TestHost : IAsyncDisposable

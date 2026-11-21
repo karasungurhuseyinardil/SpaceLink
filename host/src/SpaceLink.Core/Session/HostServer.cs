@@ -63,6 +63,9 @@ public enum HostActivityKind
     /// <summary>A connection did not identify or authenticate itself in time.</summary>
     HandshakeTimeout,
 
+    /// <summary>A paired device asks to connect and waits for the host user (AskBeforeConnecting).</summary>
+    ConnectionRequested,
+
     /// <summary>An untrusted client asked to pair.</summary>
     PairingRequested,
 
@@ -147,6 +150,12 @@ public sealed class HostServer : IAsyncDisposable
         Pairing = new PairingCoordinator(options.PinLifetime, options.PairingLockout);
         _trust.Changed += OnTrustChanged;
     }
+
+    /// <summary>
+    /// When true, even paired devices wait for the host user to accept each
+    /// connection (listed with <see cref="PendingPairing.IsKnownDevice"/>).
+    /// </summary>
+    public bool AskBeforeConnecting { get; set; }
 
     /// <summary>True when input from clients can be applied on this PC at all.</summary>
     public bool InputAvailable => _input is not null && _video is not null;
@@ -500,6 +509,11 @@ public sealed class HostServer : IAsyncDisposable
         var auth = MessageCodec.DecodeAuth(payload.Span);
         if (_trust.Verify(hello.ClientId, auth.Token))
         {
+            if (AskBeforeConnecting && !await ApproveConnectionAsync(connection, reader, hello, shutdown).ConfigureAwait(false))
+            {
+                return false;
+            }
+
             _trust.Touch(hello.ClientId, hello.ClientName, hello.Platform);
             await SendAuthResultAsync(connection, AuthStatus.Ok, shutdown).ConfigureAwait(false);
             return true;
@@ -598,6 +612,57 @@ public sealed class HostServer : IAsyncDisposable
         }
     }
 
+    /// <summary>A paired device asks to connect; the host user accepts or rejects it. True when accepted.</summary>
+    private async Task<bool> ApproveConnectionAsync(ITransportConnection connection, MessageReader reader, HelloMessage hello, CancellationToken shutdown)
+    {
+        await SendAuthResultAsync(connection, AuthStatus.ApprovalRequired, shutdown).ConfigureAwait(false);
+        var (requestId, decision) = Pairing.Add(hello.ClientName, hello.Platform, connection.RemoteEndpoint, hello.ScreenWidth, hello.ScreenHeight, knownDevice: true);
+        Report(HostActivityKind.ConnectionRequested, a => a with
+        {
+            ClientName = hello.ClientName,
+            Platform = hello.Platform,
+            Endpoint = connection.RemoteEndpoint,
+        });
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
+        var expired = Task.Delay(_options.PairingTimeout, timeout.Token);
+        try
+        {
+            while (true)
+            {
+                var next = reader.NextAsync();
+                var first = await Task.WhenAny(next, decision, expired).ConfigureAwait(false);
+                if (first == expired)
+                {
+                    await expired.ConfigureAwait(false); // throws when shutting down
+                    await RejectPairingAsync(connection, hello, PairingRejectReasons.Timeout, shutdown).ConfigureAwait(false);
+                    return false;
+                }
+
+                if (first == decision)
+                {
+                    if (await decision.ConfigureAwait(false) == PairingDecision.Approved)
+                    {
+                        return true;
+                    }
+
+                    await RejectPairingAsync(connection, hello, PairingRejectReasons.HostRejected, shutdown).ConfigureAwait(false);
+                    return false;
+                }
+
+                if (!await next.ConfigureAwait(false) || reader.Take().Type == MessageType.Goodbye)
+                {
+                    return false; // The client left or gave up.
+                }
+            }
+        }
+        finally
+        {
+            await timeout.CancelAsync().ConfigureAwait(false);
+            Pairing.Remove(requestId);
+        }
+    }
+
     private async Task CompletePairingAsync(ITransportConnection connection, HelloMessage hello, string how, CancellationToken shutdown)
     {
         var token = _trust.Pair(hello.ClientId, hello.ClientName, hello.Platform);
@@ -642,6 +707,7 @@ public sealed class HostServer : IAsyncDisposable
         CancellationToken shutdown)
     {
         using var sessionEnd = CancellationTokenSource.CreateLinkedTokenSource(shutdown);
+        var lastScreenshot = long.MinValue / 2;
         var pending = new PendingPing();
         var pingLoop = PingLoopAsync(connection, pending, sessionEnd.Token);
         var (video, videoLoop) = await StartVideoAsync(connection, session, sessionEnd.Token).ConfigureAwait(false);
@@ -687,6 +753,16 @@ public sealed class HostServer : IAsyncDisposable
 
                     case MessageType.KeyFrameRequest:
                         video?.RequestKeyFrame();
+                        break;
+
+                    case MessageType.ScreenshotRequest:
+                        // At most one a second per session; PNG encoding of a full display takes a while.
+                        if (Environment.TickCount64 - lastScreenshot >= 1000)
+                        {
+                            lastScreenshot = Environment.TickCount64;
+                            _ = SendScreenshotAsync(connection, sessionEnd.Token);
+                        }
+
                         break;
 
                     case MessageType.InputEvent:
@@ -819,6 +895,26 @@ public sealed class HostServer : IAsyncDisposable
     }
 
     /// <summary>Per-session video totals, updated by the session's video loop.</summary>
+    /// <summary>Answers ScreenshotRequest with a PNG of the streamed display, or an empty payload when there is none.</summary>
+    private async Task SendScreenshotAsync(ITransportConnection connection, CancellationToken sessionEnd)
+    {
+        byte[] png = [];
+        try
+        {
+            if (_video is not null && await _video.CaptureStillAsync(sessionEnd).ConfigureAwait(false) is { } still)
+            {
+                png = await Task.Run(() => SpaceLink.Core.Video.PngWriter.FromBgra(still.Bgra, still.Width, still.Height, still.Stride), sessionEnd)
+                    .ConfigureAwait(false);
+            }
+
+            await connection.SendAsync(MessageType.Screenshot, png, sessionEnd).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException or ProtocolException)
+        {
+            // Session ended, or the picture is too large to send.
+        }
+    }
+
     private InputTarget? InputTarget()
     {
         if (_video?.StreamedDisplay is not { } display || _video.Format is not { } format || format.Width == 0)

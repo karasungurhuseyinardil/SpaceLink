@@ -45,7 +45,7 @@ public sealed record DisplayRow(
     bool IsStreamed);
 
 /// <summary>One client waiting to pair.</summary>
-public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt);
+public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt, bool IsKnownDevice = false);
 
 /// <summary>One paired client, online or not.</summary>
 public sealed record TrustedRow(string ClientId, string Name, string Platform, string Icon, string Detail, bool IsOnline, bool AllowInput);
@@ -200,6 +200,23 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         {
             Autostart.Set(value);
             Raise(nameof(StartWithWindows));
+        }
+    }
+
+    /// <summary>Ask before every connection, also from paired devices.</summary>
+    public bool AskBeforeConnecting
+    {
+        get => Settings.AskBeforeConnecting;
+        set
+        {
+            Settings.AskBeforeConnecting = value;
+            Settings.Save();
+            if (_server is { } server)
+            {
+                server.AskBeforeConnecting = value;
+            }
+
+            Raise(nameof(AskBeforeConnecting));
         }
     }
 
@@ -391,6 +408,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
         try
         {
+            server.AskBeforeConnecting = Settings.AskBeforeConnecting;
             await server.StartAsync(CancellationToken.None);
             _server = server;
             _clock.Start();
@@ -484,7 +502,8 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
                 request.Platform,
                 PlatformIcon(request.Platform),
                 Loc.Format("S.Pair.RequestDetail", request.RemoteEndpoint, request.Platform, $"{request.ScreenWidth}×{request.ScreenHeight}"),
-                request.RequestedAt.ToString("T", CultureInfo.CurrentCulture)));
+                request.RequestedAt.ToString("T", CultureInfo.CurrentCulture),
+                request.IsKnownDevice));
         }
 
         Raise(nameof(HasPending), nameof(PendingCountText));
@@ -753,6 +772,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
                 Loc.Get("S.Act.HandshakeTimeout"),
                 Loc.Format("S.Act.HandshakeTimeoutDetail", a.Endpoint),
                 true),
+            HostActivityKind.ConnectionRequested => (Loc.Format("S.Act.ConnectionRequested", client), $"{a.Platform} · {a.Endpoint}", false),
             HostActivityKind.PairingRequested => (Loc.Format("S.Act.PairingRequested", client), $"{a.Platform} · {a.Endpoint}", false),
             HostActivityKind.Paired => (
                 Loc.Format("S.Act.Paired", client),

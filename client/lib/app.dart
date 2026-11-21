@@ -36,7 +36,8 @@ class SpaceLinkApp extends StatefulWidget {
 
 class _SpaceLinkAppState extends State<SpaceLinkApp> {
   late final ClientSettings _settings = widget.settings ?? ClientSettings(MemoryClientSettingsStore());
-  late final ConnectionController _controller = widget.controller ?? _createController(widget.credentials!, _settings, widget.clientName);
+  late final ConnectionController _controller =
+      widget.controller ?? _createController(widget.credentials!, _settings, widget.clientName);
   late final ValueNotifier<Locale?> _locale = ValueNotifier(
     widget.locale ?? (_settings.languageCode == null ? null : Locale(_settings.languageCode!)),
   )..addListener(() => _settings.setLanguage(_locale.value?.languageCode));
@@ -63,6 +64,7 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
       videoDecoder: createVideoDecoder(),
       onConnected: settings.rememberHost,
       shouldReconnect: () => settings.autoReconnect,
+      saveImage: saveScreenshot,
     );
   }
 

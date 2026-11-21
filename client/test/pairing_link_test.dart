@@ -7,7 +7,8 @@ import 'package:spacelink_client/core/protocol/pairing_link.dart';
 /// Runs protocol-fixtures/pairing-links.json. The C# host runs the same file
 /// (host/tests/SpaceLink.Core.Tests/PairingLinkTests.cs).
 void main() {
-  final fixtures = jsonDecode(File('../protocol-fixtures/pairing-links.json').readAsStringSync()) as Map<String, Object?>;
+  final fixtures =
+      jsonDecode(File('../protocol-fixtures/pairing-links.json').readAsStringSync()) as Map<String, Object?>;
 
   for (final f in (fixtures['links']! as List).cast<Map<String, Object?>>()) {
     test('${f['name']} formats and parses exactly', () {

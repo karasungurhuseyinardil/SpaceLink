@@ -63,15 +63,16 @@ public sealed class TrayIcon : IDisposable
 
     private static Icon LoadIcon()
     {
-        // The window icon is the logo; reuse it for the notification area.
-        var resource = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/logo.png"));
+        // The same multi-size icon as the window; the notification area picks its small size.
+        var resource = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
         if (resource is null)
         {
             return SystemIcons.Application;
         }
 
-        using var bitmap = new Bitmap(resource.Stream);
-        using var small = new Bitmap(bitmap, new Size(32, 32));
-        return Icon.FromHandle(small.GetHicon());
+        using (resource.Stream)
+        {
+            return new Icon(resource.Stream, Forms.SystemInformation.SmallIconSize);
+        }
     }
 }

@@ -1,6 +1,6 @@
 # SpaceLink Protocol
 
-Version **3**. Handshake, authentication and pairing, keep-alive, the screen stream (DisplayConfig, VideoFrame, KeyFrameRequest), input (InputEvent, InputPermission), the host's mouse pointer (CursorShape, CursorPosition) and session end are specified.
+Version **3**. Handshake, authentication and pairing, keep-alive, the screen stream (DisplayConfig, VideoFrame, KeyFrameRequest), input (InputEvent, InputPermission), the host's mouse pointer (CursorShape, CursorPosition), screenshots (ScreenshotRequest, Screenshot) and session end are specified.
 
 Version 3 requires TLS (`wss://`); the messages are those of version 2. Version 2 clients cannot reach a version 3 host (it answers plain connections with `426 Upgrade Required`).
 
@@ -85,6 +85,8 @@ Values are part of the wire format: never renumber, only append.
 | 13 | InputPermission | host → client | JSON | specified |
 | 14 | CursorShape | host → client | binary | specified |
 | 15 | CursorPosition | host → client | JSON | specified |
+| 16 | ScreenshotRequest | client → host | empty | specified |
+| 17 | Screenshot | host → client | binary (PNG) | specified |
 
 ## JSON payloads
 
@@ -162,6 +164,7 @@ Sent by the host in answer to Auth, to each PairPin, and when the host user deci
 |---|---|
 | `ok` | The session is open |
 | `pairing_required` | The client is not trusted. It may send PairPin; the host user may also approve or reject it |
+| `approval_required` | The token is valid, but the host asks its user before every connection. The client waits (no PIN); the next AuthResult is `ok` or `rejected` (`host_rejected`, `pairing_timeout`). The client keeps its token either way |
 | `wrong_pin` | The PIN was wrong; the client may try again |
 | `rejected` | Pairing failed; the host closes the connection |
 
@@ -298,6 +301,16 @@ A payload whose length does not match is a protocol error. Pointer pixels that W
 
 The position of the pointer's hotspot. Sent when the pointer moves, at most about every 8 ms; `visible` is false when the pointer is hidden or on another display.
 
+## Screenshots
+
+### ScreenshotRequest (16)
+
+Empty. Asks for a picture of the streamed display at its full resolution (not the possibly scaled stream). The host answers at most one request a second per session and ignores the rest.
+
+### Screenshot (17)
+
+A PNG (8-bit RGB) of the display, or an empty payload when the host has no picture (nothing is streamed yet). The client saves it on its own device.
+
 ## Pairing link
 
 The QR code in SpaceLink Host holds a link that lets a client connect and pair in one step:
@@ -363,6 +376,7 @@ Rules:
 3. Before `AuthResult ok`, the host sends only HelloAck and AuthResult, and ignores client messages other than PairPin and Goodbye.
 4. When a client sent a token and gets `pairing_required`, the host has forgotten it; the client deletes that token.
 5. The host lets a client wait for pairing for at most the pairing timeout.
+6. With "ask before every connection" on (SpaceLink Host's default), a client with a valid token gets `AuthResult approval_required` and waits, like a pairing request, until the host user accepts (`ok`) or rejects it, or the pairing timeout passes (`rejected`).
 
 ### Version negotiation
 

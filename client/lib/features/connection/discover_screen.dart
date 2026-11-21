@@ -560,11 +560,7 @@ class _WideLayout extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SlSectionHeader(
-                icon: Icons.lan_outlined,
-                title: l.manualTitle,
-                trailing: const SlBadge('TLS / WSS'),
-              ),
+              SlSectionHeader(icon: Icons.lan_outlined, title: l.manualTitle, trailing: const SlBadge('TLS / WSS')),
               const SizedBox(height: SlSpace.lg),
               ManualAddressForm(wide: true, onConnect: (uri) => connectTo(context, controller, uri)),
               const SizedBox(height: SlSpace.sm),

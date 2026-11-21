@@ -688,4 +688,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAutoReconnectHelp =>
       'When the connection drops or the computer restarts SpaceLink Host, connect again for up to five minutes.';
+
+  @override
+  String get approvalWaitingTitle => 'Waiting for approval on the computer';
+
+  @override
+  String approvalWaitingBody(String host) {
+    return 'SpaceLink Host on $host asks before every connection. Accept this device on its Connections page.';
+  }
+
+  @override
+  String get screenshot => 'Screenshot';
+
+  @override
+  String screenshotSaved(String where) {
+    return 'Screenshot saved: $where';
+  }
+
+  @override
+  String get screenshotFailed => 'The computer sent no screenshot.';
+
+  @override
+  String get screenshotNotSaved =>
+      'Saving screenshots is not available on this device yet.';
+
+  @override
+  String get approvalTitle => 'Connection approval';
+
+  @override
+  String approvalSubtitle(String host) {
+    return 'This device is paired with $host.';
+  }
 }

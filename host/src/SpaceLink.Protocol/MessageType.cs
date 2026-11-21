@@ -22,4 +22,6 @@ public enum MessageType : byte
     InputPermission = 13,
     CursorShape = 14,
     CursorPosition = 15,
+    ScreenshotRequest = 16,
+    Screenshot = 17,
 }

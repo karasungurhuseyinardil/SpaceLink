@@ -138,6 +138,10 @@
     <s:String x:Key="S.Set.GeneralHeading">System and Security Preferences</s:String>
     <s:String x:Key="S.Set.Startup">Startup &amp; Behavior</s:String>
     <s:String x:Key="S.Set.AutoStart">Start automatically with Windows</s:String>
+    <s:String x:Key="S.Set.AskBeforeConnecting">Ask before every connection</s:String>
+    <s:String x:Key="S.Set.AskBeforeConnectingHelp">When on, paired devices also wait for approval on the Connections page each time they connect. When off, paired devices connect directly.</s:String>
+    <s:String x:Key="S.Pair.KnownDevice">Paired device</s:String>
+    <s:String x:Key="S.Act.ConnectionRequested">{0} Wants to Connect</s:String>
     <s:String x:Key="S.Set.Tray">Minimize to system tray</s:String>
     <s:String x:Key="S.Set.Theme">Visual Theme</s:String>
     <s:String x:Key="S.Set.ThemeDark">Dark (Obsidian)</s:String>

@@ -689,4 +689,35 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get settingsAutoReconnectHelp =>
       'Bağlantı koptuğunda veya bilgisayar SpaceLink Host\'u yeniden başlattığında beş dakikaya kadar yeniden bağlanır.';
+
+  @override
+  String get approvalWaitingTitle => 'Bilgisayarda onay bekleniyor';
+
+  @override
+  String approvalWaitingBody(String host) {
+    return '$host üzerindeki SpaceLink Host her bağlantıda onay istiyor. Bu cihazı Bağlantılar sayfasından kabul edin.';
+  }
+
+  @override
+  String get screenshot => 'Ekran görüntüsü';
+
+  @override
+  String screenshotSaved(String where) {
+    return 'Ekran görüntüsü kaydedildi: $where';
+  }
+
+  @override
+  String get screenshotFailed => 'Bilgisayar ekran görüntüsü göndermedi.';
+
+  @override
+  String get screenshotNotSaved =>
+      'Bu cihazda ekran görüntüsü kaydetme henüz yok.';
+
+  @override
+  String get approvalTitle => 'Bağlantı Onayı';
+
+  @override
+  String approvalSubtitle(String host) {
+    return 'Bu cihaz $host ile eşleşmiş.';
+  }
 }

@@ -55,6 +55,36 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
     super.dispose();
   }
 
+  bool _savingScreenshot = false;
+
+  /// Gets a full-resolution screenshot from the host and saves it on this device.
+  Future<void> _screenshot(BuildContext context) async {
+    if (_savingScreenshot) {
+      return;
+    }
+    _savingScreenshot = true;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final shot = await widget.controller.takeScreenshot(screenshotFileName(DateTime.now()));
+      final where = shot.savedTo;
+      messenger.showSnackBar(
+        SnackBar(
+          key: const Key('screenshot-result'),
+          content: Text(
+            !shot.received
+                ? l.screenshotFailed
+                : where == null
+                ? l.screenshotNotSaved
+                : l.screenshotSaved(where),
+          ),
+        ),
+      );
+    } finally {
+      _savingScreenshot = false;
+    }
+  }
+
   void _rotate() {
     final next = _Orientation.values[(_orientation.index + 1) % _Orientation.values.length];
     setState(() => _orientation = next);
@@ -142,6 +172,13 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
           onTap: _rotate,
         ),
       _DockItem(
+        key: const Key('dock-screenshot'),
+        compact: compact,
+        icon: Icons.photo_camera_outlined,
+        label: l.screenshot,
+        onTap: () => _screenshot(context),
+      ),
+      _DockItem(
         key: const Key('dock-picture'),
         compact: compact,
         icon: Icons.tune,
@@ -157,7 +194,9 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
           MaterialPageRoute<void>(
             builder: (_) => Scaffold(
               appBar: AppBar(),
-              body: SafeArea(child: PerformanceScreen(controller: controller, onFindHost: () {})),
+              body: SafeArea(
+                child: PerformanceScreen(controller: controller, onFindHost: () {}),
+              ),
             ),
           ),
         ),
@@ -226,7 +265,9 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
                 ),
                 Text('ms', style: SlText.labelSm.copyWith(color: SlColors.outline)),
                 const Divider(height: SlSpace.lg),
-                Expanded(child: SingleChildScrollView(child: Column(children: dockItems))),
+                Expanded(
+                  child: SingleChildScrollView(child: Column(children: dockItems)),
+                ),
                 disconnect,
               ],
             ),
@@ -258,7 +299,10 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: dockItems)),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: dockItems),
+                  ),
                 ),
                 const SizedBox(width: SlSpace.sm),
                 disconnect,
@@ -276,6 +320,12 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
       ),
     );
   }
+}
+
+/// SpaceLink 2026-11-21 14-05-09.png
+String screenshotFileName(DateTime time) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return 'SpaceLink ${time.year}-${two(time.month)}-${two(time.day)} ${two(time.hour)}-${two(time.minute)}-${two(time.second)}.png';
 }
 
 /// Before the first picture: host name and what is being waited for.

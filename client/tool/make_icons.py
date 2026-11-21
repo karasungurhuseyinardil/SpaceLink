@@ -137,6 +137,11 @@ def main():
     full(256).save(ico, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     print('wrote', ico)
 
+    # SpaceLink Host (WPF): exe, window, taskbar and notification-area icon.
+    host_ico = os.path.join(root, '../host/src/SpaceLink.Host.App/Assets/app.ico')
+    full(256).save(host_ico, sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (128, 128), (256, 256)])
+    print('wrote', host_ico)
+
 
 if __name__ == '__main__':
     main()

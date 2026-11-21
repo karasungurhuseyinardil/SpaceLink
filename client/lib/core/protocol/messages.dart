@@ -27,6 +27,9 @@ abstract final class AuthStatus {
   /// Not trusted yet: send PairPin, or wait for the host user to approve.
   static const String pairingRequired = 'pairing_required';
 
+  /// Trusted, but the host user approves each connection: wait for the next result.
+  static const String approvalRequired = 'approval_required';
+
   /// PairPin was wrong; [AuthResultMessage.attemptsLeft] remain.
   static const String wrongPin = 'wrong_pin';
 

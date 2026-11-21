@@ -70,10 +70,7 @@ class SlBadge extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 4),
-          ],
+          if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 4)],
           Flexible(
             child: Text(text, style: SlText.labelMd.copyWith(color: color)),
           ),
@@ -118,10 +115,7 @@ class SlSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      if (icon != null) ...[
-        Icon(icon, size: 20, color: SlColors.primary),
-        const SizedBox(width: SlSpace.sm),
-      ],
+      if (icon != null) ...[Icon(icon, size: 20, color: SlColors.primary), const SizedBox(width: SlSpace.sm)],
       Expanded(child: Text(title, style: style)),
       if (trailing != null) ...[const SizedBox(width: SlSpace.sm), trailing!],
     ],
@@ -212,8 +206,7 @@ class SlLogo extends StatelessWidget {
 }
 
 /// A certificate fingerprint in groups of four, as SpaceLink Host shows it.
-String formatFingerprint(String hex) => [
-  for (var i = 0; i + 4 <= hex.length; i += 4) hex.substring(i, i + 4).toUpperCase(),
-].join(' ');
+String formatFingerprint(String hex) =>
+    [for (var i = 0; i + 4 <= hex.length; i += 4) hex.substring(i, i + 4).toUpperCase()].join(' ');
 
 String formatLatency(Duration latency) => '${(latency.inMicroseconds / 1000).toStringAsFixed(1)} ms';

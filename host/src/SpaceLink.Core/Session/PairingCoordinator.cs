@@ -3,7 +3,8 @@ using System.Security.Cryptography;
 
 namespace SpaceLink.Core.Session;
 
-/// <summary>A client waiting to be paired.</summary>
+/// <summary>A client waiting to be paired, or a paired client waiting for approval to connect.</summary>
+/// <param name="IsKnownDevice">Already paired; asks only to connect this time.</param>
 public sealed record PendingPairing(
     Guid Id,
     string ClientName,
@@ -11,7 +12,8 @@ public sealed record PendingPairing(
     string RemoteEndpoint,
     int ScreenWidth,
     int ScreenHeight,
-    DateTimeOffset RequestedAt);
+    DateTimeOffset RequestedAt,
+    bool IsKnownDevice = false);
 
 /// <summary>How a pairing request ended, as decided by the host user.</summary>
 public enum PairingDecision
@@ -71,9 +73,9 @@ public sealed class PairingCoordinator : IDisposable
     }
 
     /// <summary>Registers a waiting client. Its decision task completes when the host user acts.</summary>
-    public (Guid Id, Task<PairingDecision> Decision) Add(string clientName, string platform, string endpoint, int width, int height)
+    public (Guid Id, Task<PairingDecision> Decision) Add(string clientName, string platform, string endpoint, int width, int height, bool knownDevice = false)
     {
-        var info = new PendingPairing(Guid.NewGuid(), clientName, platform, endpoint, width, height, _time.GetLocalNow());
+        var info = new PendingPairing(Guid.NewGuid(), clientName, platform, endpoint, width, height, _time.GetLocalNow(), knownDevice);
         var decision = new TaskCompletionSource<PairingDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
         {

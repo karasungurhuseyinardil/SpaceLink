@@ -56,15 +56,63 @@ abstract final class SlText {
   static const _inter = 'Inter';
   static const _mono = 'JetBrains Mono';
 
-  static const headlineXl = TextStyle(fontFamily: _inter, fontSize: 32, height: 40 / 32, fontWeight: FontWeight.w600, letterSpacing: -0.64);
-  static const headlineLg = TextStyle(fontFamily: _inter, fontSize: 24, height: 32 / 24, fontWeight: FontWeight.w600, letterSpacing: -0.36);
-  static const headlineMd = TextStyle(fontFamily: _inter, fontSize: 18, height: 26 / 18, fontWeight: FontWeight.w500, letterSpacing: -0.18);
-  static const bodyLg = TextStyle(fontFamily: _inter, fontSize: 15, height: 22 / 15, fontWeight: FontWeight.w400, letterSpacing: -0.075);
+  static const headlineXl = TextStyle(
+    fontFamily: _inter,
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.64,
+  );
+  static const headlineLg = TextStyle(
+    fontFamily: _inter,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.36,
+  );
+  static const headlineMd = TextStyle(
+    fontFamily: _inter,
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.18,
+  );
+  static const bodyLg = TextStyle(
+    fontFamily: _inter,
+    fontSize: 15,
+    height: 22 / 15,
+    fontWeight: FontWeight.w400,
+    letterSpacing: -0.075,
+  );
   static const bodyMd = TextStyle(fontFamily: _inter, fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w400);
-  static const bodySm = TextStyle(fontFamily: _inter, fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w400, letterSpacing: 0.12);
-  static const labelMd = TextStyle(fontFamily: _mono, fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500, letterSpacing: 0.24);
-  static const labelSm = TextStyle(fontFamily: _mono, fontSize: 10, height: 14 / 10, fontWeight: FontWeight.w500, letterSpacing: 0.4);
-  static const telemetry = TextStyle(fontFamily: _mono, fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w600, letterSpacing: -0.11);
+  static const bodySm = TextStyle(
+    fontFamily: _inter,
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.12,
+  );
+  static const labelMd = TextStyle(
+    fontFamily: _mono,
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.24,
+  );
+  static const labelSm = TextStyle(
+    fontFamily: _mono,
+    fontSize: 10,
+    height: 14 / 10,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.4,
+  );
+  static const telemetry = TextStyle(
+    fontFamily: _mono,
+    fontSize: 11,
+    height: 14 / 11,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.11,
+  );
 
   /// Larger mono figures (addresses, PIN boxes, big stats).
   static TextStyle mono(double size, {FontWeight weight = FontWeight.w500, Color? color}) =>
@@ -148,11 +196,7 @@ ThemeData buildSlTheme() {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: SlColors.secondary,
-        shape: controlShape,
-        textStyle: SlText.labelMd,
-      ),
+      style: TextButton.styleFrom(foregroundColor: SlColors.secondary, shape: controlShape, textStyle: SlText.labelMd),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

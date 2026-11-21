@@ -348,7 +348,10 @@ class _Problem extends StatelessWidget {
             spacing: SlSpace.sm,
             runSpacing: SlSpace.sm,
             children: [
-              if (kIsWeb && target != null && problem is ConnectFailed && (problem as ConnectFailed).kind == ConnectionFailure.unreachable)
+              if (kIsWeb &&
+                  target != null &&
+                  problem is ConnectFailed &&
+                  (problem as ConnectFailed).kind == ConnectionFailure.unreachable)
                 OutlinedButton.icon(
                   key: const Key('trust-certificate'),
                   onPressed: () => openTrustPage(target),

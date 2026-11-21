@@ -65,8 +65,7 @@ class PairingLink {
 
   /// Percent-encodes all but RFC 3986 unreserved characters, as .NET's
   /// Uri.EscapeDataString does; Dart's encodeComponent leaves !*'() as is.
-  static String _escape(String value) => Uri.encodeComponent(value).replaceAllMapped(
-    RegExp(r"[!*'()]"),
-    (m) => '%${m[0]!.codeUnitAt(0).toRadixString(16).toUpperCase()}',
-  );
+  static String _escape(String value) => Uri.encodeComponent(
+    value,
+  ).replaceAllMapped(RegExp(r"[!*'()]"), (m) => '%${m[0]!.codeUnitAt(0).toRadixString(16).toUpperCase()}');
 }

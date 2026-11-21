@@ -72,6 +72,7 @@ internal sealed class DxgiScreenStream : IScreenStream
     private readonly Thread _thread;
     private volatile bool _keyFrameRequested = true;
     private volatile int _requestedKbps;
+    private TaskCompletionSource<ScreenStill?>? _stillRequest;
 
     public DxgiScreenStream(string displayId, StreamSettings settings)
     {
@@ -92,6 +93,14 @@ internal sealed class DxgiScreenStream : IScreenStream
     public void RequestKeyFrame() => _keyFrameRequested = true;
 
     public void SetBitrate(int kbps) => _requestedKbps = kbps;
+
+    /// <summary>Read on the capture thread at its next turn (within about 100 ms).</summary>
+    public Task<ScreenStill?> CaptureStillAsync(CancellationToken cancellationToken)
+    {
+        var request = new TaskCompletionSource<ScreenStill?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var current = Interlocked.CompareExchange(ref _stillRequest, request, null) ?? request;
+        return current.Task.WaitAsync(cancellationToken);
+    }
 
     public async IAsyncEnumerable<EncodedFrame> ReadFramesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -176,6 +185,43 @@ internal sealed class DxgiScreenStream : IScreenStream
         }
     }
 
+    /// <summary>Copies the latest desktop image back from the GPU (capture thread only).</summary>
+    private static ScreenStill ReadStill(DesktopDuplicator duplicator)
+    {
+        using var staging = duplicator.Device.CreateTexture2D(new Vortice.Direct3D11.Texture2DDescription
+        {
+            Width = (uint)duplicator.Width,
+            Height = (uint)duplicator.Height,
+            MipLevels = 1,
+            ArraySize = 1,
+            Format = Vortice.DXGI.Format.B8G8R8A8_UNorm,
+            SampleDescription = new Vortice.DXGI.SampleDescription(1, 0),
+            Usage = Vortice.Direct3D11.ResourceUsage.Staging,
+            CPUAccessFlags = Vortice.Direct3D11.CpuAccessFlags.Read,
+        });
+        duplicator.Context.CopyResource(staging, duplicator.Frame);
+        var mapped = duplicator.Context.Map(staging, 0, Vortice.Direct3D11.MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+        try
+        {
+            var stride = duplicator.Width * 4;
+            var pixels = new byte[stride * duplicator.Height];
+            for (var row = 0; row < duplicator.Height; row++)
+            {
+                unsafe
+                {
+                    new ReadOnlySpan<byte>((void*)(mapped.DataPointer + (row * (int)mapped.RowPitch)), stride)
+                        .CopyTo(pixels.AsSpan(row * stride, stride));
+                }
+            }
+
+            return new ScreenStill(duplicator.Width, duplicator.Height, stride, pixels);
+        }
+        finally
+        {
+            duplicator.Context.Unmap(staging, 0);
+        }
+    }
+
     private void Loop(DesktopDuplicator duplicator, Nv12Converter converter, H264Encoder encoder, int fps)
     {
         var clock = Stopwatch.StartNew();
@@ -196,6 +242,11 @@ internal sealed class DxgiScreenStream : IScreenStream
             if (duplicator.TryAcquire(wait))
             {
                 dirty = true;
+            }
+
+            if (Interlocked.Exchange(ref _stillRequest, null) is { } still)
+            {
+                still.TrySetResult(havePicture || dirty ? ReadStill(duplicator) : null);
             }
 
             var requested = _requestedKbps;

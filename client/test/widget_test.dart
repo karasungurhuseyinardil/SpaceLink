@@ -24,7 +24,10 @@ void main() {
   late List<(Uri, HelloMessage)> attempts;
   late ClientSettings settings;
 
-  ConnectionController controllerWith(HostConnector connector) => ConnectionController(
+  ConnectionController controllerWith(
+    HostConnector connector, {
+    Future<String?> Function(Uint8List png, String name)? saveImage,
+  }) => ConnectionController(
     discovery: discovery,
     connector: (uri, hello, onPairing, _) {
       attempts.add((uri, hello));
@@ -35,6 +38,7 @@ void main() {
     platform: 'windows',
     onConnected: settings.rememberHost,
     shouldReconnect: () => settings.autoReconnect,
+    saveImage: saveImage,
   );
 
   /// Pumps the app in Turkish on a phone-sized (or given) surface.
@@ -43,11 +47,18 @@ void main() {
     HostConnector connector, {
     Size size = const Size(420, 1800),
     Locale locale = const Locale('tr'),
+    Future<String?> Function(Uint8List png, String name)? saveImage,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(SpaceLinkApp(controller: controllerWith(connector), settings: settings, locale: locale));
+    await tester.pumpWidget(
+      SpaceLinkApp(
+        controller: controllerWith(connector, saveImage: saveImage),
+        settings: settings,
+        locale: locale,
+      ),
+    );
     await tester.pump();
   }
 
@@ -489,6 +500,23 @@ void main() {
       expect(find.byKey(const Key('retry')), findsOneWidget);
     });
 
+    testWidgets('a paired device waits for approval on the computer, without PIN boxes', (tester) async {
+      final prompt = _FakePrompt(correctPin: '424242', session: session, approvalOnly: true);
+      await pumpApp(tester, pairingConnector(prompt));
+      await connectByAddress(tester, '10.0.0.5');
+
+      expect(find.byKey(const Key('approval-waiting')), findsOneWidget);
+      expect(find.text('Bilgisayarda onay bekleniyor'), findsOneWidget);
+      expect(find.byKey(const Key('pin-input')), findsNothing);
+      expect(find.text('Bağlantı Onayı'), findsOneWidget);
+      expect(find.text('Cihaz Eşleştirme'), findsNothing);
+
+      prompt.outcome.complete(session);
+      await settle(tester);
+      expect(prompt.received, isEmpty);
+      expect(find.text('Test Host bilgisayarına bağlı'), findsOneWidget);
+    });
+
     testWidgets('cancelling returns home without an error', (tester) async {
       final prompt = _FakePrompt(correctPin: '424242', session: session);
       await pumpApp(tester, pairingConnector(prompt));
@@ -703,6 +731,35 @@ void main() {
     expect(settings.keepScreenOn, isFalse);
   });
 
+  testWidgets('the dock takes a screenshot and says where it was saved', (tester) async {
+    final saved = <(int, String)>[];
+    await pumpApp(
+      tester,
+      (_, _, _, _) async => session,
+      saveImage: (png, name) async {
+        saved.add((png.length, name));
+        return 'Pictures/SpaceLink/$name';
+      },
+    );
+    await connectByAddress(tester, '10.0.0.5');
+
+    session.screenshot = null;
+    await tester.tap(find.byKey(const Key('dock-screenshot')));
+    await settle(tester);
+    expect(find.text('Bilgisayar ekran görüntüsü göndermedi.'), findsOneWidget);
+    expect(saved, isEmpty);
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+    await settle(tester);
+
+    session.screenshot = Uint8List.fromList([137, 80, 78, 71]);
+    await tester.tap(find.byKey(const Key('dock-screenshot')));
+    await settle(tester);
+    expect(session.screenshotRequests, 2);
+    expect(saved.single.$1, 4);
+    expect(saved.single.$2, matches(RegExp(r'^SpaceLink \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}\.png$')));
+    expect(find.textContaining('Ekran görüntüsü kaydedildi: Pictures/SpaceLink/SpaceLink '), findsOneWidget);
+  });
+
   testWidgets('no part of the home, history, performance or settings tabs is marked as coming', (tester) async {
     await pumpApp(tester, (_, _, _, _) async => session);
     for (final tab in ['Geçmiş', 'Performans', 'Ayarlar']) {
@@ -847,7 +904,12 @@ void main() {
   group('remote input', () {
     late List<InputEventMessage> sent;
     late RemoteInput input;
-    final geometry = PictureGeometry(viewport: const Size(200, 100), width: 2000, height: 1000, fit: PictureFit.contain);
+    final geometry = PictureGeometry(
+      viewport: const Size(200, 100),
+      width: 2000,
+      height: 1000,
+      fit: PictureFit.contain,
+    );
 
     setUp(() {
       sent = [];
@@ -874,8 +936,16 @@ void main() {
     });
 
     test('mouse sends absolute positions with the held buttons', () {
-      input.handle(const PointerHoverEvent(position: Offset(100, 50), kind: PointerDeviceKind.mouse), geometry, TouchMode.direct);
-      input.handle(down(1, const Offset(100, 50), kind: PointerDeviceKind.mouse, buttons: 2), geometry, TouchMode.direct);
+      input.handle(
+        const PointerHoverEvent(position: Offset(100, 50), kind: PointerDeviceKind.mouse),
+        geometry,
+        TouchMode.direct,
+      );
+      input.handle(
+        down(1, const Offset(100, 50), kind: PointerDeviceKind.mouse, buttons: 2),
+        geometry,
+        TouchMode.direct,
+      );
 
       expect(sent.map((e) => (e.device, e.action, e.x, e.y, e.buttons)), [
         (InputDevices.mouse, InputActions.move, 32768, 32768, 0),
@@ -910,7 +980,10 @@ void main() {
         geometry,
         TouchMode.direct,
       );
-      expect((sent.single.device, sent.single.pressure, sent.single.buttons), (InputDevices.pen, 512, InputButtons.eraser));
+      expect(
+        (sent.single.device, sent.single.pressure, sent.single.buttons),
+        (InputDevices.pen, 512, InputButtons.eraser),
+      );
     });
 
     test('direct touch gives each finger the lowest free contact id', () {
@@ -1025,9 +1098,11 @@ void main() {
         'authResult': 10,
         'pairPin': 11,
         'keyFrameRequest': 12,
-      'inputPermission': 13,
-      'cursorShape': 14,
-      'cursorPosition': 15,
+        'inputPermission': 13,
+        'cursorShape': 14,
+        'cursorPosition': 15,
+        'screenshotRequest': 16,
+        'screenshot': 17,
       },
     );
   });
@@ -1112,10 +1187,23 @@ class _FakeSession implements HostSession {
 
   @override
   Stream<CursorPositionMessage> get cursorPositions => const Stream.empty();
+
+  /// What [requestScreenshot] answers.
+  Uint8List? screenshot;
+  int screenshotRequests = 0;
+
+  @override
+  Future<Uint8List?> requestScreenshot() async {
+    screenshotRequests++;
+    return screenshot;
+  }
 }
 
 class _FakePrompt implements PairingPrompt {
-  _FakePrompt({required this.correctPin, required this.session});
+  _FakePrompt({required this.correctPin, required this.session, this.approvalOnly = false});
+
+  @override
+  final bool approvalOnly;
 
   final String correctPin;
   final HostSession session;

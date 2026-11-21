@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -246,32 +248,48 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
 
     final Widget body;
     if (side) {
+      // A phone held sideways, often in a browser with its own bars: little
+      // height. The readouts give way first (they are on the Performance page
+      // too), then the buttons go into two columns, so none is cut off.
+      final dockHeight = size.height - MediaQuery.paddingOf(context).vertical - 2 * SlSpace.sm;
+      final showStats = dockHeight >= 420;
+      const itemExtent = 44.0;
+      final forItems = dockHeight - 2 * SlSpace.sm - (showStats ? 96 : 0) - 52;
+      final perColumn = math.max(1, (forItems / itemExtent).floor());
+      final columns = (dockItems.length / perColumn).ceil().clamp(1, 2);
       body = Row(
         children: [
           Expanded(child: viewport),
           const SizedBox(width: SlSpace.sm),
           Container(
             key: const Key('side-dock'),
-            width: 64,
+            width: columns == 1 ? 64 : 112,
             padding: const EdgeInsets.symmetric(vertical: SlSpace.sm),
             decoration: panel,
             child: Column(
               children: [
-                Text(
-                  controller.videoFps == null ? '—' : '${controller.videoFps}',
-                  style: SlText.mono(13, color: SlColors.secondary),
-                ),
-                Text('FPS', style: SlText.labelSm.copyWith(color: SlColors.outline)),
-                const SizedBox(height: SlSpace.xs),
-                Text(
-                  latency == null ? '—' : (latency.inMicroseconds / 1000).toStringAsFixed(0),
-                  style: SlText.mono(13, color: SlColors.tertiary),
-                ),
-                Text('ms', style: SlText.labelSm.copyWith(color: SlColors.outline)),
-                const Divider(height: SlSpace.lg),
+                if (showStats) ...[
+                  Text(
+                    controller.videoFps == null ? '—' : '${controller.videoFps}',
+                    style: SlText.mono(13, color: SlColors.secondary),
+                  ),
+                  Text('FPS', style: SlText.labelSm.copyWith(color: SlColors.outline)),
+                  const SizedBox(height: SlSpace.xs),
+                  Text(
+                    latency == null ? '—' : (latency.inMicroseconds / 1000).toStringAsFixed(0),
+                    style: SlText.mono(13, color: SlColors.tertiary),
+                  ),
+                  Text('ms', style: SlText.labelSm.copyWith(color: SlColors.outline)),
+                  const Divider(height: SlSpace.lg),
+                ],
                 Expanded(
-                  child: SingleChildScrollView(child: Column(children: dockItems)),
+                  child: SingleChildScrollView(
+                    child: columns == 1
+                        ? Column(children: dockItems)
+                        : Wrap(alignment: WrapAlignment.center, children: dockItems),
+                  ),
                 ),
+                const SizedBox(height: SlSpace.xs),
                 disconnect,
               ],
             ),

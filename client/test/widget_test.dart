@@ -894,6 +894,26 @@ void main() {
       expect(stack.size.width, greaterThanOrEqualTo(picture.width));
     });
 
+    testWidgets('a phone held sideways in a browser shows every dock button whole', (tester) async {
+      await pumpConnected(tester, allowed: true);
+      tester.view.physicalSize = const Size(868, 330); // Samsung Internet, landscape, with its bars
+      await tester.pump();
+      await tester.pump();
+
+      final dock = tester.getRect(find.byKey(const Key('side-dock')));
+      final disconnect = tester.getRect(find.byKey(const Key('disconnect')));
+      for (final key in ['dock-touch-mode', 'dock-keyboard', 'dock-screenshot', 'dock-picture', 'dock-stats']) {
+        final item = tester.getRect(find.byKey(Key(key)));
+        expect(
+          dock.contains(item.topLeft) && dock.contains(item.bottomRight - const Offset(1, 1)),
+          isTrue,
+          reason: '$key inside the dock',
+        );
+        expect(item.bottom <= disconnect.top, isTrue, reason: '$key clear of the disconnect button');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a view-only device sends nothing and says so', (tester) async {
       await pumpConnected(tester, allowed: false);
 

@@ -164,6 +164,8 @@
     <s:String x:Key="S.Vd.Failed">The driver change failed: {0} (Log: {1})</s:String>
     <s:String x:Key="S.Disp.VirtualName">Virtual monitor (connected device)</s:String>
     <s:String x:Key="S.Disp.VirtualBadge">Virtual</s:String>
+    <s:String x:Key="S.Dev.ForgetConfirm" xml:space="preserve">Forget {0} on this computer?&#10;&#10;If it is connected it is disconnected, and it has to pair again with a PIN to connect.</s:String>
+    <s:String x:Key="S.Dev.PairedOn">paired</s:String>
     <s:String x:Key="S.Set.Tray">Minimize to system tray</s:String>
     <s:String x:Key="S.Set.Theme">Visual Theme</s:String>
     <s:String x:Key="S.Set.ThemeDark">Dark (Obsidian)</s:String>

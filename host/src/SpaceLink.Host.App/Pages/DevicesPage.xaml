@@ -9,12 +9,18 @@
         <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="{DynamicResource S.Dev.Sub}" Margin="0,6,0,16" />
         <Border Style="{StaticResource Divider}" Margin="0,0,0,20" />
 
-        <Grid>
+        <!-- Narrow (a small window, or one on a phone's virtual monitor): the detail
+             panel moves below the list; see DevicesPage.OnSizeChanged. -->
+        <Grid x:Name="Columns">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="3*" />
                 <ColumnDefinition Width="20" />
                 <ColumnDefinition Width="2*" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
             <!-- Device cards -->
             <StackPanel>
@@ -100,7 +106,7 @@
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" MinWidth="170" />
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
@@ -148,7 +154,7 @@
             </StackPanel>
 
             <!-- Detail and security panel -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+            <Border x:Name="DetailPanel" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE83D;" Foreground="{StaticResource Primary}" FontSize="18" Margin="0,0,10,0" />

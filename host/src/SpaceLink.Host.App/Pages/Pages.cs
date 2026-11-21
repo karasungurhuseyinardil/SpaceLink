@@ -92,7 +92,24 @@ internal static class DisplayIdentifier
 
 public partial class DevicesPage : UserControl
 {
-    public DevicesPage() => InitializeComponent();
+    /// <summary>Below this width the detail panel goes under the list.</summary>
+    private const double NarrowBelow = 900;
+
+    public DevicesPage()
+    {
+        InitializeComponent();
+        SizeChanged += OnSizeChanged;
+    }
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var narrow = e.NewSize.Width < NarrowBelow;
+        Columns.ColumnDefinitions[1].Width = new GridLength(narrow ? 0 : 20);
+        Columns.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(2, GridUnitType.Star);
+        Grid.SetColumn(DetailPanel, narrow ? 0 : 2);
+        Grid.SetRow(DetailPanel, narrow ? 1 : 0);
+        DetailPanel.Margin = new Thickness(0, narrow ? 20 : 0, 0, 0);
+    }
 }
 
 public partial class ConnectionsPage : UserControl

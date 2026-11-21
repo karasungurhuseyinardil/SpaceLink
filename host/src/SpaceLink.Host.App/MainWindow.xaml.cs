@@ -83,6 +83,12 @@ public partial class MainWindow : Window
         var area = SystemParameters.WorkArea;
         Width = Math.Min(Width, area.Width - 24);
         Height = Math.Min(Height, area.Height - 24);
+
+        // Centred on the primary display. CenterScreen would use the display
+        // the mouse is on, which can be a phone's virtual monitor.
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = area.Left + ((area.Width - Width) / 2);
+        Top = area.Top + ((area.Height - Height) / 2);
         MinWidth = Math.Min(MinWidth, Width);
         MinHeight = Math.Min(MinHeight, Height);
     }
@@ -149,6 +155,14 @@ public partial class MainWindow : Window
         {
             ShowInTaskbar = true;
         }
+    }
+
+    /// <summary>Shows the window, from the notification area or minimized (another launch asked for it).</summary>
+    public void BringToFront()
+    {
+        ShowFromTray();
+        Topmost = true; // Windows may refuse focus to a background process; this still brings it up.
+        Topmost = false;
     }
 
     private void ShowFromTray()

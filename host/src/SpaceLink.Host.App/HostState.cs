@@ -114,9 +114,36 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         });
         ForgetCommand = new RelayCommand(parameter =>
         {
-            if (parameter is string clientId && _server is { } server)
+            if (parameter is not string clientId)
             {
-                _ = server.ForgetAsync(clientId);
+                return;
+            }
+
+            // The device has to pair again with a PIN afterwards: ask first.
+            // Several devices can share a name ("Web browser"): say which one.
+            var client = _trust.Clients.FirstOrDefault(c => c.ClientId == clientId);
+            var which = client is null
+                ? clientId
+                : $"{client.Name} ({client.Platform} · {Loc.Get("S.Dev.PairedOn")} {client.PairedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)})";
+            var answer = System.Windows.MessageBox.Show(
+                System.Windows.Application.Current.MainWindow,
+                Loc.Format("S.Dev.ForgetConfirm", which),
+                Loc.Get("S.Dev.ForgetShort"),
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Warning,
+                System.Windows.MessageBoxResult.No);
+            if (answer != System.Windows.MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            if (_server is { } server)
+            {
+                _ = server.ForgetAsync(clientId); // also ends its open sessions
+            }
+            else
+            {
+                _trust.Forget(clientId); // not listening (start failed): nothing is connected
             }
         });
 

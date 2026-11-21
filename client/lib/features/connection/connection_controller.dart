@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/discovery/host_discovery.dart';
@@ -569,6 +570,8 @@ class ConnectionController extends ChangeNotifier {
       unawaited(_restartDecoder(session, config));
     }
 
+    _pictureLostSubscription = _decoder.pictureLost.listen((_) => _requestKeyFrame(session));
+
     _frameSubscription = session.videoFrames.listen((frame) async {
       _bytesThisSecond += frame.data.length;
       videoBytes += frame.data.length;
@@ -621,28 +624,47 @@ class ConnectionController extends ChangeNotifier {
       textureId = id;
       _notify();
       // Frames sent before the decoder was ready were dropped: start clean.
-      session.requestKeyFrame();
+      _requestKeyFrame(session);
     } on Object {
       textureId = null;
       _notify();
     }
   }
 
-  /// At most once a second, as the protocol asks.
+  /// At most once a second, as the protocol asks. A request inside that
+  /// second is sent when it ends instead of being dropped: after a lost
+  /// picture on a still screen nothing else would bring one.
   void _requestKeyFrame(HostSession session) {
-    final now = DateTime.now();
-    if (now.difference(_lastKeyFrameRequest) >= const Duration(seconds: 1)) {
-      _lastKeyFrameRequest = now;
+    final since = clock.now().difference(_lastKeyFrameRequest);
+    const gap = Duration(seconds: 1);
+    if (since >= gap) {
+      _keyFrameRetry?.cancel();
+      _keyFrameRetry = null;
+      _lastKeyFrameRequest = clock.now();
       session.requestKeyFrame();
+    } else {
+      _keyFrameRetry ??= Timer(gap - since, () {
+        _keyFrameRetry = null;
+        if (identical(_session, session)) {
+          _requestKeyFrame(session);
+        }
+      });
     }
   }
+
+  Timer? _keyFrameRetry;
+  StreamSubscription<void>? _pictureLostSubscription;
 
   void _stopVideo() {
     _decoderGeneration++;
     unawaited(_configSubscription?.cancel());
     unawaited(_frameSubscription?.cancel());
+    unawaited(_pictureLostSubscription?.cancel());
+    _keyFrameRetry?.cancel();
+    _keyFrameRetry = null;
     _configSubscription = null;
     _frameSubscription = null;
+    _pictureLostSubscription = null;
     _fpsTimer?.cancel();
     _fpsTimer = null;
     if (textureId != null) {

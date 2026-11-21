@@ -142,6 +142,9 @@
     <s:String x:Key="S.Set.AskBeforeConnectingHelp">Açıkken eşleşmiş cihazlar da her bağlanışta Bağlantılar sayfasında onay bekler. Kapalıyken eşleşmiş cihazlar doğrudan bağlanır.</s:String>
     <s:String x:Key="S.Pair.KnownDevice">Kayıtlı cihaz</s:String>
     <s:String x:Key="S.Act.ConnectionRequested">{0} Bağlanmak İstiyor</s:String>
+    <s:String x:Key="S.Window.Close">Kapat</s:String>
+    <s:String x:Key="S.Window.Minimize">Simge durumuna küçült</s:String>
+    <s:String x:Key="S.Window.Maximize">Ekranı kapla</s:String>
     <s:String x:Key="S.Set.Tray">Sistem tepsisine küçült</s:String>
     <s:String x:Key="S.Set.Theme">Uygulama Görsel Teması</s:String>
     <s:String x:Key="S.Set.ThemeDark">Koyu (Obsidian)</s:String>

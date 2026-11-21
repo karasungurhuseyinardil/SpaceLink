@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import '../core/protocol/messages.dart';
@@ -7,9 +9,20 @@ import '../core/video/video_decoder.dart';
 /// channel: MediaCodec on Android (android/app/src/main/kotlin/.../VideoDecoderPlugin.kt),
 /// Media Foundation on Windows (windows/runner/video_decoder_plugin.cpp).
 class ChannelVideoDecoder implements VideoDecoder {
-  ChannelVideoDecoder({this.isSupported = true});
+  ChannelVideoDecoder({this.isSupported = true}) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'pictureLost') {
+        _pictureLost.add(null);
+      }
+    });
+  }
 
   static const _channel = MethodChannel('spacelink/video');
+
+  final _pictureLost = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get pictureLost => _pictureLost.stream;
 
   @override
   final bool isSupported;

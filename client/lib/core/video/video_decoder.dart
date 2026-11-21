@@ -17,6 +17,12 @@ abstract interface class VideoDecoder {
 
   /// Stops decoding and releases the texture.
   Future<void> stop();
+
+  /// Fires when the shown picture was lost although decoding goes on: the
+  /// platform gave the texture a new, empty surface (system bars shown,
+  /// window resized). Only the next decoded picture fills it, and a still
+  /// host screen sends none, so the caller asks for a key frame.
+  Stream<void> get pictureLost;
 }
 
 class UnsupportedVideoDecoder implements VideoDecoder {
@@ -33,4 +39,7 @@ class UnsupportedVideoDecoder implements VideoDecoder {
 
   @override
   Future<void> stop() async {}
+
+  @override
+  Stream<void> get pictureLost => const Stream.empty();
 }

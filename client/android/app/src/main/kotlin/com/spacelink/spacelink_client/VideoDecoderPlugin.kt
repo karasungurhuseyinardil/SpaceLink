@@ -5,6 +5,7 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -14,6 +15,7 @@ import io.flutter.view.TextureRegistry
  * The `spacelink/video` method channel on Android: decodes the host's H.264
  * stream with MediaCodec straight into a Flutter texture surface.
  * Methods: start({width, height}) -> textureId, decode({data, key, timeUs}) -> accepted, stop().
+ * Calls to Dart: pictureLost() when Flutter gave the texture a new, empty surface.
  * The Dart side is client/lib/platform/channel_video_decoder.dart.
  */
 class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: BinaryMessenger) :
@@ -21,6 +23,7 @@ class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: Binar
 
     private val channel = MethodChannel(messenger, "spacelink/video").also { it.setMethodCallHandler(this) }
     private var decoder: Decoder? = null
+    private val main = Handler(Looper.getMainLooper())
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -34,7 +37,9 @@ class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: Binar
                 decoder?.release()
                 decoder = null
                 try {
-                    val started = Decoder(textures, width, height)
+                    val started = Decoder(textures, width, height) {
+                        main.post { channel.invokeMethod("pictureLost", null) }
+                    }
                     decoder = started
                     result.success(started.textureId)
                 } catch (e: Exception) {
@@ -65,7 +70,7 @@ class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: Binar
 }
 
 /** One MediaCodec session rendering into a Flutter surface, fed from a small queue. */
-private class Decoder(textures: TextureRegistry, width: Int, height: Int) {
+private class Decoder(textures: TextureRegistry, width: Int, height: Int, private val onPictureLost: () -> Unit) {
     private class Frame(val data: ByteArray, val key: Boolean, val timeUs: Long)
 
     private val producer = textures.createSurfaceProducer()
@@ -128,6 +133,10 @@ private class Decoder(textures: TextureRegistry, width: Int, height: Int) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                             codec.setOutputSurface(producer.surface)
                             surfaceReady = true
+                            // The new surface is empty until the next picture; a still
+                            // host screen sends none (the picture stayed black until the
+                            // host's mouse moved). Ask for a key frame.
+                            onPictureLost()
                         } else {
                             synchronized(lock) { failed = true }
                         }

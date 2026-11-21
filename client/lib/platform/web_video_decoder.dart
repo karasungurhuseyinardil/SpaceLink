@@ -19,6 +19,10 @@ import '../core/video/video_decoder.dart';
 class WebVideoDecoder implements VideoDecoder {
   static int _nextView = 1;
 
+  /// The canvas keeps its last picture.
+  @override
+  Stream<void> get pictureLost => const Stream.empty();
+
   web.VideoDecoder? _decoder;
   web.HTMLCanvasElement? _canvas;
   web.CanvasRenderingContext2D? _context;

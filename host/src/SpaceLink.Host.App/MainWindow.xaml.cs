@@ -51,7 +51,13 @@ public partial class MainWindow : Window
             Activate();
         };
 
-        SourceInitialized += (_, _) => UseDarkTitleBar();
+        FitToWorkArea();
+        StateChanged += (_, _) => KeepInsideScreenWhenMaximized();
+        SourceInitialized += (_, _) =>
+        {
+            UseDarkTitleBar();
+            UseRoundedCorners();
+        };
         Loaded += async (_, _) => await _state.StartAsync();
         Closing += OnClosing;
     }
@@ -66,6 +72,43 @@ public partial class MainWindow : Window
         // Fails harmlessly on Windows versions without dark title bars.
         _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
     }
+
+    /// <summary>
+    /// The designed size is 1280x860, but with display scaling (125% on a
+    /// 1080p screen leaves about 830 px) it can be taller than the screen and
+    /// the window's top, with its buttons, ends up off screen.
+    /// </summary>
+    private void FitToWorkArea()
+    {
+        var area = SystemParameters.WorkArea;
+        Width = Math.Min(Width, area.Width - 24);
+        Height = Math.Min(Height, area.Height - 24);
+        MinWidth = Math.Min(MinWidth, Width);
+        MinHeight = Math.Min(MinHeight, Height);
+    }
+
+    /// <summary>A maximized window without the system frame overhangs the screen by the frame width.</summary>
+    private void KeepInsideScreenWhenMaximized()
+    {
+        RootGrid.Margin = WindowState == WindowState.Maximized
+            ? new Thickness(SystemParameters.WindowResizeBorderThickness.Left + SystemParameters.WindowNonClientFrameThickness.Left / 2)
+            : new Thickness(0);
+    }
+
+    /// <summary>Windows 11 rounds and shadows the window as it would with the system frame.</summary>
+    private void UseRoundedCorners()
+    {
+        const int DwmwaWindowCornerPreference = 33;
+        var round = 2;
+        _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, DwmwaWindowCornerPreference, ref round, sizeof(int));
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);

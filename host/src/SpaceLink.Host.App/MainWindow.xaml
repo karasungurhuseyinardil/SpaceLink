@@ -1,11 +1,58 @@
 ﻿<Window x:Class="SpaceLink.Host.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="SpaceLink Host" Icon="Assets/app.ico" Width="1280" Height="860" MinWidth="1080" MinHeight="640"
         Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+    <!-- Own title bar: the top 64px (sidebar head and top bar) move the window,
+         double-click maximizes; the system buttons are replaced by macOS-style ones. -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="64" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+    <!-- macOS-style window buttons ("traffic lights"): colour while the window
+         is active, grey otherwise; glyphs show while the pointer is over the group. -->
+    <Style x:Key="TrafficLight" TargetType="Button">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Arrow" />
+        <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="Dot" Width="12" Height="12" Fill="{TemplateBinding Background}"
+                                 Stroke="{TemplateBinding BorderBrush}" StrokeThickness="0.75" />
+                        <Path x:Name="Glyph" Data="{TemplateBinding Content}" Fill="{TemplateBinding Foreground}"
+                              Stroke="{TemplateBinding Foreground}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Width="6" Height="6" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=StackPanel}}" Value="True">
+                            <Setter TargetName="Glyph" Property="Opacity" Value="1" />
+                        </DataTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Dot" Property="Opacity" Value="0.7" />
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
+                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=StackPanel}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Dot" Property="Fill" Value="#3A3D46" />
+                            <Setter TargetName="Dot" Property="Stroke" Value="#4A4E59" />
+                        </MultiDataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    </Window.Resources>
     <!-- Shell from the Stitch host designs: fixed 280px sidebar, top telemetry bar, page area. -->
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="280" />
             <ColumnDefinition Width="*" />
@@ -13,9 +60,18 @@
 
         <!-- Sidebar -->
         <Border Grid.Column="0" Background="{StaticResource Lowest}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="12,16">
+            <DockPanel Margin="12,14,12,16">
                 <!-- Brand -->
                 <StackPanel DockPanel.Dock="Top">
+                    <StackPanel x:Name="WindowButtons" Orientation="Horizontal" Margin="6,0,0,14" HorizontalAlignment="Left"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource TrafficLight}" Click="OnCloseClick" Background="#FF5F57" BorderBrush="#E0443E" Foreground="#4D0000"
+                                Content="M0,0 L6,6 M6,0 L0,6" AutomationProperties.Name="{DynamicResource S.Window.Close}" ToolTip="{DynamicResource S.Window.Close}" />
+                        <Button Style="{StaticResource TrafficLight}" Click="OnMinimizeClick" Background="#FEBC2E" BorderBrush="#DEA123" Foreground="#985700"
+                                Content="M0,3 L6,3" AutomationProperties.Name="{DynamicResource S.Window.Minimize}" ToolTip="{DynamicResource S.Window.Minimize}" />
+                        <Button Style="{StaticResource TrafficLight}" Click="OnMaximizeClick" Background="#28C840" BorderBrush="#1AAB29" Foreground="#006500"
+                                Content="M1.2,0 L6,0 L6,4.8 Z M0,1.2 L0,6 L4.8,6 Z" AutomationProperties.Name="{DynamicResource S.Window.Maximize}" ToolTip="{DynamicResource S.Window.Maximize}" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="4,0,0,16">
                         <Grid>
                             <Border Style="{StaticResource IconBox}" Padding="4">
@@ -151,6 +207,7 @@
                     </Border>
 
                     <ContentControl DockPanel.Dock="Right" Style="{StaticResource Badge}" Foreground="{StaticResource Secondary}"
+                                    shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                     Content="{Binding StreamedDisplayText}" VerticalAlignment="Center" ToolTip="{DynamicResource S.Disp.StreamedTip}" />
                 </DockPanel>
             </Border>

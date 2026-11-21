@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -598,19 +599,52 @@ void main() {
       await controller.disconnect();
     });
 
-    test('a frame the decoder refuses asks for a key frame, at most once a second', () async {
-      final decoder = _FakeDecoder()..accept = false;
-      session.displayConfig = config;
-      final controller = await connected(decoder);
-      await pumpEventQueue();
-      final before = session.keyFrameRequests;
+    test('a frame the decoder refuses asks for a key frame, at most once a second', () {
+      fakeAsync((async) {
+        final decoder = _FakeDecoder()..accept = false;
+        session.displayConfig = config;
+        late ConnectionController controller;
+        connected(decoder).then((c) => controller = c);
+        async.elapse(const Duration(seconds: 2));
+        final before = session.keyFrameRequests;
 
-      session.videoFrameController.add(frame());
-      session.videoFrameController.add(frame());
-      await pumpEventQueue();
+        session.videoFrameController.add(frame());
+        session.videoFrameController.add(frame());
+        async.flushMicrotasks();
+        expect(session.keyFrameRequests, before + 1);
 
-      expect(session.keyFrameRequests, before + 1);
-      await controller.disconnect();
+        session.videoFrameController.add(frame());
+        async.flushMicrotasks();
+        expect(session.keyFrameRequests, before + 1);
+        async.elapse(const Duration(seconds: 1));
+        expect(session.keyFrameRequests, before + 2, reason: 'the held-back request goes out once the second ends');
+        controller.disconnect();
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a lost picture asks for a key frame, also within a second of the last request', () {
+      fakeAsync((async) {
+        final decoder = _FakeDecoder();
+        session.displayConfig = config;
+        late ConnectionController controller;
+        connected(decoder).then((c) => controller = c);
+        async.flushMicrotasks();
+        expect(session.keyFrameRequests, 1); // decoder started
+
+        decoder.pictureLostController.add(null);
+        async.flushMicrotasks();
+        expect(session.keyFrameRequests, 1, reason: 'held back until a second has passed');
+        async.elapse(const Duration(seconds: 1));
+        expect(session.keyFrameRequests, 2);
+
+        async.elapse(const Duration(seconds: 3));
+        decoder.pictureLostController.add(null);
+        async.flushMicrotasks();
+        expect(session.keyFrameRequests, 3);
+        controller.disconnect();
+        async.flushMicrotasks();
+      });
     });
 
     test('nothing is decoded where the platform has no decoder', () async {
@@ -1266,4 +1300,9 @@ class _FakeDecoder implements VideoDecoder {
 
   @override
   Future<void> stop() async => stopped = true;
+
+  final pictureLostController = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get pictureLost => pictureLostController.stream;
 }

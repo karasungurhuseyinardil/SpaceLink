@@ -54,7 +54,7 @@ Acceptance:
 - [x] Touch maps to correct screen coordinates at any client aspect ratio — picture coordinates follow the fitted or filled picture; tested for both fits
 - [x] Mouse buttons, scroll, and keyboard text entry work — tested through the protocol and router; the injector moves the real pointer to the exact pixel on this PC
 - [x] Tried on a phone (Galaxy S10+, Android 12, over wireless adb): a direct touch on the host's window clicked it (found and fixed: Windows refuses injected touch flagged as primary, error 87); trackpad mode moved the host's pointer
-- [ ] Not tried on a device yet: on-screen keyboard, pen (the S10+ has none), QR scanning with the camera
+- [x] On-screen keyboard and QR scanning with the camera, tried by the user on the Galaxy S10+ (2026-11-21; a chat message was typed with the on-screen keyboard). Not tried: pen (the S10+ has none)
 
 ## 4. Web client — done
 

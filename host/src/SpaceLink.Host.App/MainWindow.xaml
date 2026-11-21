@@ -216,5 +216,36 @@
                 <ContentControl x:Name="PageHost" Margin="32,28" Focusable="False" />
             </ScrollViewer>
         </Grid>
+
+        <!-- In-app confirmation (instead of a Windows message box): dims the window, Esc cancels. -->
+        <Grid x:Name="ConfirmOverlay" Grid.ColumnSpan="2" Background="#B3070A10" Visibility="Collapsed"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <Border Style="{StaticResource Card}" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource Error}" Padding="24">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Border Width="36" Height="36" CornerRadius="8" Background="{StaticResource ErrorSurface}" Margin="0,0,12,0">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" Foreground="{StaticResource Error}" FontSize="16"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock x:Name="ConfirmTitle" Style="{StaticResource HeadlineMd}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="ConfirmMessage" Style="{StaticResource BodyLg}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock x:Name="ConfirmDetail" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,22" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ConfirmCancel" Style="{StaticResource SecondaryButton}" MinHeight="40" MinWidth="96" Margin="0,0,10,0"
+                                Click="OnConfirmCancel" IsCancel="True">
+                            <TextBlock Text="{DynamicResource S.Common.Cancel}" FontWeight="Medium" />
+                        </Button>
+                        <Button x:Name="ConfirmYes" Style="{StaticResource DangerButton}" MinHeight="40" MinWidth="96" Click="OnConfirmYes">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" Foreground="{StaticResource Error}" FontSize="12" Margin="0,0,8,0" />
+                                <TextBlock x:Name="ConfirmYesText" Foreground="{StaticResource Error}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

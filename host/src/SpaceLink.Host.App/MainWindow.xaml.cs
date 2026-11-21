@@ -53,6 +53,8 @@ public partial class MainWindow : Window
 
         FitToWorkArea();
         StateChanged += (_, _) => KeepInsideScreenWhenMaximized();
+        _state.ConfirmRequested += ShowConfirm;
+
         SourceInitialized += (_, _) =>
         {
             UseDarkTitleBar();
@@ -107,6 +109,34 @@ public partial class MainWindow : Window
         const int DwmwaWindowCornerPreference = 33;
         var round = 2;
         _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, DwmwaWindowCornerPreference, ref round, sizeof(int));
+    }
+
+    private Action? _confirm;
+
+    private void ShowConfirm(ConfirmRequest request)
+    {
+        ConfirmTitle.Text = request.Title;
+        ConfirmMessage.Text = request.Message;
+        ConfirmDetail.Text = request.Detail;
+        ConfirmYesText.Text = request.ConfirmText;
+        _confirm = request.Confirm;
+        ConfirmOverlay.Visibility = Visibility.Visible;
+        ConfirmCancel.Focus(); // Enter or Esc right away keeps things as they are
+    }
+
+    private void CloseConfirm()
+    {
+        _confirm = null;
+        ConfirmOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnConfirmCancel(object sender, RoutedEventArgs e) => CloseConfirm();
+
+    private void OnConfirmYes(object sender, RoutedEventArgs e)
+    {
+        var confirm = _confirm;
+        CloseConfirm();
+        confirm?.Invoke();
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();

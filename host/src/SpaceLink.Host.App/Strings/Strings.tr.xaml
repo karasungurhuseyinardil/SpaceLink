@@ -164,8 +164,11 @@
     <s:String x:Key="S.Vd.Failed">Sürücü işlemi başarısız: {0} (Günlük: {1})</s:String>
     <s:String x:Key="S.Disp.VirtualName">Sanal monitör (bağlı cihaz)</s:String>
     <s:String x:Key="S.Disp.VirtualBadge">Sanal</s:String>
-    <s:String x:Key="S.Dev.ForgetConfirm" xml:space="preserve">{0} bu bilgisayardan unutulsun mu?&#10;&#10;Bağlıysa bağlantısı kesilir ve tekrar bağlanmak için yeniden PIN ile eşleşmesi gerekir.</s:String>
+    <s:String x:Key="S.Dev.ForgetConfirm">{0} bu bilgisayardan unutulsun mu?</s:String>
     <s:String x:Key="S.Dev.PairedOn">eşleşme</s:String>
+    <s:String x:Key="S.Dev.ForgetTitle">Cihazı unut</s:String>
+    <s:String x:Key="S.Common.Cancel">Vazgeç</s:String>
+    <s:String x:Key="S.Dev.ForgetDetail">Bağlıysa bağlantısı kesilir. Tekrar bağlanmak için yeniden PIN ile eşleşmesi gerekir.</s:String>
     <s:String x:Key="S.Set.Tray">Sistem tepsisine küçült</s:String>
     <s:String x:Key="S.Set.Theme">Uygulama Görsel Teması</s:String>
     <s:String x:Key="S.Set.ThemeDark">Koyu (Obsidian)</s:String>

@@ -50,6 +50,9 @@ public sealed record DisplayRow(
 public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt, bool IsKnownDevice = false);
 
 /// <summary>One paired client, online or not.</summary>
+/// <summary>A question the window asks in its own dialog; <paramref name="Confirm"/> runs on yes.</summary>
+public sealed record ConfirmRequest(string Title, string Message, string Detail, string ConfirmText, Action Confirm);
+
 public sealed record TrustedRow(string ClientId, string Name, string Platform, string Icon, string Detail, bool IsOnline, bool AllowInput);
 
 /// <summary>One line of the activity feed.</summary>
@@ -125,26 +128,22 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
             var which = client is null
                 ? clientId
                 : $"{client.Name} ({client.Platform} · {Loc.Get("S.Dev.PairedOn")} {client.PairedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)})";
-            var answer = System.Windows.MessageBox.Show(
-                System.Windows.Application.Current.MainWindow,
+            ConfirmRequested?.Invoke(new ConfirmRequest(
+                Loc.Get("S.Dev.ForgetTitle"),
                 Loc.Format("S.Dev.ForgetConfirm", which),
+                Loc.Get("S.Dev.ForgetDetail"),
                 Loc.Get("S.Dev.ForgetShort"),
-                System.Windows.MessageBoxButton.YesNo,
-                System.Windows.MessageBoxImage.Warning,
-                System.Windows.MessageBoxResult.No);
-            if (answer != System.Windows.MessageBoxResult.Yes)
-            {
-                return;
-            }
-
-            if (_server is { } server)
-            {
-                _ = server.ForgetAsync(clientId); // also ends its open sessions
-            }
-            else
-            {
-                _trust.Forget(clientId); // not listening (start failed): nothing is connected
-            }
+                () =>
+                {
+                    if (_server is { } server)
+                    {
+                        _ = server.ForgetAsync(clientId); // also ends its open sessions
+                    }
+                    else
+                    {
+                        _trust.Forget(clientId); // not listening (start failed): nothing is connected
+                    }
+                }));
         });
 
         ToggleInputCommand = new RelayCommand(parameter =>
@@ -203,6 +202,9 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Asks the user to confirm something; the window shows its own dialog.</summary>
+    public event Action<ConfirmRequest>? ConfirmRequested;
 
     /// <summary>Raised on the UI thread when a new client asks to pair.</summary>
     public event Action? PairingRequested;

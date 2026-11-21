@@ -162,6 +162,8 @@
     <s:String x:Key="S.Vd.DriverNote">Extend and Second screen only use the open-source Virtual Display Driver (MIT, signed via SignPath), installed once with administrator approval.</s:String>
     <s:String x:Key="S.Vd.Cancelled">Administrator approval was not given; the driver is unchanged.</s:String>
     <s:String x:Key="S.Vd.Failed">The driver change failed: {0} (Log: {1})</s:String>
+    <s:String x:Key="S.Disp.VirtualName">Virtual monitor (connected device)</s:String>
+    <s:String x:Key="S.Disp.VirtualBadge">Virtual</s:String>
     <s:String x:Key="S.Set.Tray">Minimize to system tray</s:String>
     <s:String x:Key="S.Set.Theme">Visual Theme</s:String>
     <s:String x:Key="S.Set.ThemeDark">Dark (Obsidian)</s:String>

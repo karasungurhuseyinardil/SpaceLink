@@ -74,6 +74,9 @@ public sealed class VirtualDisplayPolicy(
     /// <summary>The size the virtual monitor has, or null while it is hidden.</summary>
     public (int Width, int Height)? ShownSize => _shown is { } s ? (s.Width, s.Height) : null;
 
+    /// <summary>The monitor is being shown, resized or hidden right now.</summary>
+    public bool Busy => _gate.CurrentCount == 0;
+
     /// <summary>Raised after the virtual monitor was shown, resized or hidden.</summary>
     public event Action? Changed;
 

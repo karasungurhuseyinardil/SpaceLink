@@ -162,6 +162,8 @@
     <s:String x:Key="S.Vd.DriverNote">Uzat ve Sadece ikinci ekran için açık kaynak Virtual Display Driver (MIT, SignPath imzalı) bir kez yönetici onayıyla kurulur.</s:String>
     <s:String x:Key="S.Vd.Cancelled">Yönetici onayı verilmedi; sürücü değişmedi.</s:String>
     <s:String x:Key="S.Vd.Failed">Sürücü işlemi başarısız: {0} (Günlük: {1})</s:String>
+    <s:String x:Key="S.Disp.VirtualName">Sanal monitör (bağlı cihaz)</s:String>
+    <s:String x:Key="S.Disp.VirtualBadge">Sanal</s:String>
     <s:String x:Key="S.Set.Tray">Sistem tepsisine küçült</s:String>
     <s:String x:Key="S.Set.Theme">Uygulama Görsel Teması</s:String>
     <s:String x:Key="S.Set.ThemeDark">Koyu (Obsidian)</s:String>

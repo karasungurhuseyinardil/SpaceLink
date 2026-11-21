@@ -43,7 +43,8 @@ public sealed record DisplayRow(
     double Width,
     double Height,
     bool IsPrimary,
-    bool IsStreamed);
+    bool IsStreamed,
+    bool IsVirtual = false);
 
 /// <summary>One client waiting to pair.</summary>
 public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt, bool IsKnownDevice = false);
@@ -137,7 +138,27 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         }, _dispatcher);
         _clock.Stop();
         Loc.Changed += RefreshAll;
-        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => _dispatcher.BeginInvoke(RefreshDisplays);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
+        {
+            _dispatcher.BeginInvoke(RefreshDisplays);
+            if (_policy is { ShownSize: null, Busy: false })
+            {
+                // Nobody needs the virtual monitor, but it is attached: it could not be
+                // detached while it was the only display (laptop lid closed). Now that the
+                // displays changed (lid opened), try again.
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        SpaceLink.Windows.Display.WindowsVirtualDisplay.CleanUpAfterUnexpectedExit();
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or SharpGen.Runtime.SharpGenException)
+                    {
+                        // Left for the next change or the next start.
+                    }
+                });
+            }
+        };
 
         AddFirewallRuleCommand = new RelayCommand(_ => AddFirewallRule());
         StreamDisplayCommand = new RelayCommand(parameter =>
@@ -779,14 +800,15 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
                 Displays.Add(new DisplayRow(
                     display.Id,
                     Loc.Format("S.Disp.Number", number++),
-                    display.Name,
+                    display.IsVirtual ? Loc.Get("S.Disp.VirtualName") : display.Name,
                     $"{display.Width}×{display.Height}",
                     offsetX + ((display.Left - left) * scale),
                     (display.Top - top) * scale,
                     Math.Max(display.Width * scale - 6, 40),
                     Math.Max(display.Height * scale - 6, 30),
                     display.IsPrimary,
-                    display == streamed));
+                    display == streamed,
+                    display.IsVirtual));
             }
         }
 

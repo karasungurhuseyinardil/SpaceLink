@@ -55,7 +55,8 @@ public sealed class EndToEndStreamTests(ITestOutputHelper log) : IAsyncLifetime
         while (clock.Elapsed < TimeSpan.FromSeconds(3))
         {
             frames.Add(MessageCodec.DecodeVideoFrame(await ReceiveAsync(socket, MessageType.VideoFrame)));
-            if (frames.Count % 20 == 0)
+            // Also after the first frame: a still screen sends too few frames to reach 20.
+            if (frames.Count == 1 || frames.Count % 20 == 0)
             {
                 await SendAsync(socket, MessageType.KeyFrameRequest, []);
             }

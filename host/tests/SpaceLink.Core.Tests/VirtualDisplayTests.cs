@@ -135,8 +135,9 @@ public sealed class VirtualDisplayPolicyTests
         var hub = new StreamHub(new FakeScreenSource(), StreamSettings.Default, "fake");
         var policy = new VirtualDisplayPolicy(display, hub, () => HostDisplayMode.Extend, () => "fake", () => StreamSettings.Default);
         await using var host = await HostServerTests.TestHost.StartAsync(video: hub);
-        var token = await host.PairAsync("Pixel 8");
         host.Server.DisplayPolicy = policy;
+        // Trusted directly: a pairing connection would be another viewer, racing this one.
+        var token = host.Trust("Pixel 8");
 
         var client = await HostServerTests.TestClient.ConnectAsync(host.Server.Port);
         Assert.Equal(AuthStatus.Ok, (await client.HandshakeAsync("Pixel 8", token)).Status);

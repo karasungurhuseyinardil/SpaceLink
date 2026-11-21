@@ -405,7 +405,9 @@ public class HostServerTests
         var config = MessageCodec.DecodeDisplayConfig((await client.ReceiveAsync(MessageType.DisplayConfig))!.Value.Span);
         Assert.Equal(new DisplayConfigMessage("h264", 1280, 720, 30, 6000, "Fake display"), config);
 
-        var stream = source.Opened.Last();
+        // The pairing connection in ConnectTrustedAsync opened a stream too; use the one still running.
+        await host.WaitForAsync(() => source.Opened.Count(s => !s.Disposed) == 1);
+        var stream = source.Opened.Single(s => !s.Disposed);
         stream.Push(isKey: true);
         stream.Push(isKey: false);
         var first = MessageCodec.DecodeVideoFrame((await client.ReceiveAsync(MessageType.VideoFrame))!.Value);
@@ -415,7 +417,8 @@ public class HostServerTests
         Assert.False(second.IsKeyFrame);
         Assert.Equal(new byte[] { 0, 0, 0, 1, 0x65, 0x88 }, first.Data.ToArray());
         Assert.True(second.TimestampMicroseconds > first.TimestampMicroseconds);
-        Assert.True(host.Server.FramesSent >= 2);
+        // Counted after the send completes, so possibly just after the client has the frame.
+        await host.WaitForAsync(() => host.Server.FramesSent >= 2);
     }
 
     [Fact]
@@ -647,9 +650,10 @@ public class HostServerTests
         private readonly List<HostActivity> _log = [];
         private readonly string _directory;
 
-        private TestHost(HostServer server, string directory)
+        private TestHost(HostServer server, string directory, JsonFileTrustStore trust)
         {
             Server = server;
+            _trust = trust;
             _directory = directory;
             server.Activity += activity =>
             {
@@ -662,6 +666,11 @@ public class HostServerTests
 
         public HostServer Server { get; }
 
+        private readonly JsonFileTrustStore _trust;
+
+        /// <summary>Trusts a client without a pairing connection (which would be a viewer of its own); returns its token.</summary>
+        public string Trust(string name, string clientId = TestClient.DefaultClientId) => _trust.Pair(clientId, name, "android");
+
         public static async Task<TestHost> StartAsync(
             Func<HostServerOptions, HostServerOptions>? configure = null,
             IDiscoveryService? discovery = null,
@@ -671,7 +680,7 @@ public class HostServerTests
             var directory = Path.Combine(Path.GetTempPath(), "spacelink-tests", Guid.NewGuid().ToString("N"));
             var trust = new JsonFileTrustStore(Path.Combine(directory, "trust.json"));
             var options = new HostServerOptions("Test Host") { Port = 0, PingInterval = TimeSpan.FromMilliseconds(50) };
-            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, trust, configure?.Invoke(options) ?? options, video, input), directory);
+            var host = new TestHost(new HostServer(new WebSocketTransport(), discovery, trust, configure?.Invoke(options) ?? options, video, input), directory, trust);
             await host.Server.StartAsync(CancellationToken.None);
             return host;
         }
@@ -690,9 +699,13 @@ public class HostServerTests
         }
 
         /// <summary>A connected client with an open session.</summary>
+        /// <remarks>
+        /// Trusted directly, not by a pairing connection: that connection would be a
+        /// session (and a viewer) of its own, still ending while the test runs.
+        /// </remarks>
         public async Task<TestClient> ConnectTrustedAsync(string name)
         {
-            var token = await PairAsync(name);
+            var token = Trust(name);
             var client = await TestClient.ConnectAsync(Server.Port);
             Assert.Equal(AuthStatus.Ok, (await client.HandshakeAsync(name, token)).Status);
             return client;

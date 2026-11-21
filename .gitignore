@@ -17,3 +17,6 @@ Thumbs.db
 
 # Browser automation output
 .playwright-mcp/
+
+# Release build made by host/tools/install-host.ps1
+host/publish/

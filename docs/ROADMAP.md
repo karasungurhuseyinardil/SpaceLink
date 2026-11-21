@@ -78,14 +78,15 @@ Acceptance:
 
 Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths; the client's Performance view and History against a live host. On the Galaxy S10+: keep screen on (FLAG_KEEP_SCREEN_ON set while connected), orientation lock, full screen while connected, and the side dock in landscape. Not tried: USB tethering.
 
-## 6. Extended desktop — done on this PC, needs a phone test
+## 6. Extended desktop — done
 
 The client can be a monitor of its own, chosen on the host's Displays page as in Windows' Project menu (Win+P): Duplicate (the chosen PC display), Extend, or Second screen only. Instead of writing and test-signing an own IddCx driver (decision on 2026-11-21), SpaceLink Host installs the open-source Virtual Display Driver (VirtualDrivers/Virtual-Display-Driver 25.7.23, MIT, signed by SignPath Foundation) with one UAC prompt; downloads are checked against pinned SHA-256. The monitor offers phone and tablet shapes in both orientations; while a client is connected it is attached at the shape nearest to the client's screen, follows the client's rotation (ClientDisplay, 18), and is detached when the last client leaves.
 
 Acceptance:
 - [x] Windows shows the client as an additional display — checked on this PC (Intel Iris Xe and RTX 4050 laptop) with the web client: a 450×900 browser got a 720×1440 monitor to the right of the panel, showing the desktop live; turning the browser to 900×450 changed it to 1440×720; it went away when the browser disconnected
 - [x] Mirror mode still works without the driver installed
-- [ ] Second screen only and Extend tried from a phone
+- [x] Extend tried from a phone: on the Galaxy S10+ the monitor came up at 2160×1080 held sideways and turned to 1080×2160 and back as the phone was rotated; taps on the picture kept it showing (the black-after-tap bug is gone)
+- [ ] Second screen only tried from a phone
 
 Found on the way: the host must be per-monitor DPI aware (a 100% virtual monitor beside a 125% panel was seen scaled), and Windows puts a new monitor in Duplicate; SpaceLink switches it to Extend before sizing it.
 

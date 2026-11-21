@@ -15,7 +15,8 @@ import io.flutter.view.TextureRegistry
  * The `spacelink/video` method channel on Android: decodes the host's H.264
  * stream with MediaCodec straight into a Flutter texture surface.
  * Methods: start({width, height}) -> textureId, decode({data, key, timeUs}) -> accepted, stop().
- * Calls to Dart: pictureLost() when Flutter gave the texture a new, empty surface.
+ * Calls to Dart: pictureLost() when Flutter gave the texture a new, empty surface;
+ * bufferSize({width, height, visibleWidth, visibleHeight}) when the decoder's output is known.
  * The Dart side is client/lib/platform/channel_video_decoder.dart.
  */
 class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: BinaryMessenger) :
@@ -37,9 +38,11 @@ class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: Binar
                 decoder?.release()
                 decoder = null
                 try {
-                    val started = Decoder(textures, width, height) {
-                        main.post { channel.invokeMethod("pictureLost", null) }
-                    }
+                    val started = Decoder(
+                        textures, width, height,
+                        onPictureLost = { main.post { channel.invokeMethod("pictureLost", null) } },
+                        onBufferSize = { size -> main.post { channel.invokeMethod("bufferSize", size) } },
+                    )
                     decoder = started
                     result.success(started.textureId)
                 } catch (e: Exception) {
@@ -70,7 +73,13 @@ class VideoDecoderPlugin(private val textures: TextureRegistry, messenger: Binar
 }
 
 /** One MediaCodec session rendering into a Flutter surface, fed from a small queue. */
-private class Decoder(textures: TextureRegistry, width: Int, height: Int, private val onPictureLost: () -> Unit) {
+private class Decoder(
+    textures: TextureRegistry,
+    width: Int,
+    height: Int,
+    private val onPictureLost: () -> Unit,
+    private val onBufferSize: (Map<String, Int>) -> Unit,
+) {
     private class Frame(val data: ByteArray, val key: Boolean, val timeUs: Long)
 
     private val producer = textures.createSurfaceProducer()
@@ -118,7 +127,23 @@ private class Decoder(textures: TextureRegistry, width: Int, height: Int, privat
                 synchronized(lock) { failed = true }
             }
 
-            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
+            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {
+                // Buffers are padded to whole macroblocks (1080 rows decode as 1088).
+                // The texture shows the whole buffer, padding included, so the Dart
+                // side enlarges it and clips to the picture.
+                val bufferWidth = format.getInteger(MediaFormat.KEY_WIDTH)
+                val bufferHeight = format.getInteger(MediaFormat.KEY_HEIGHT)
+                fun cropped(low: String, high: String, whole: Int) =
+                    if (format.containsKey(low) && format.containsKey(high)) format.getInteger(high) - format.getInteger(low) + 1 else whole
+                onBufferSize(
+                    mapOf(
+                        "width" to bufferWidth,
+                        "height" to bufferHeight,
+                        "visibleWidth" to cropped("crop-left", "crop-right", bufferWidth),
+                        "visibleHeight" to cropped("crop-top", "crop-bottom", bufferHeight),
+                    )
+                )
+            }
         }, handler)
 
         // Flutter may replace the texture's surface while the app runs (system

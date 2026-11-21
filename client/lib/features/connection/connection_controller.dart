@@ -584,6 +584,10 @@ class ConnectionController extends ChangeNotifier {
     }
 
     _pictureLostSubscription = _decoder.pictureLost.listen((_) => _requestKeyFrame(session));
+    _bufferSubscription = _decoder.bufferSizes.listen((buffer) {
+      videoBuffer = buffer;
+      _notify();
+    });
 
     _frameSubscription = session.videoFrames.listen((frame) async {
       _bytesThisSecond += frame.data.length;
@@ -627,6 +631,7 @@ class ConnectionController extends ChangeNotifier {
   Future<void> _restartDecoder(HostSession session, DisplayConfigMessage config) async {
     final generation = ++_decoderGeneration;
     textureId = null;
+    videoBuffer = null;
     video = config;
     _notify();
     try {
@@ -667,12 +672,19 @@ class ConnectionController extends ChangeNotifier {
 
   Timer? _keyFrameRetry;
   StreamSubscription<void>? _pictureLostSubscription;
+  StreamSubscription<DecodedBuffer>? _bufferSubscription;
+
+  /// The decoder's buffer when it is padded beyond the picture; null otherwise.
+  DecodedBuffer? videoBuffer;
 
   void _stopVideo() {
     _decoderGeneration++;
     unawaited(_configSubscription?.cancel());
     unawaited(_frameSubscription?.cancel());
     unawaited(_pictureLostSubscription?.cancel());
+    unawaited(_bufferSubscription?.cancel());
+    _bufferSubscription = null;
+    videoBuffer = null;
     _keyFrameRetry?.cancel();
     _keyFrameRetry = null;
     _configSubscription = null;

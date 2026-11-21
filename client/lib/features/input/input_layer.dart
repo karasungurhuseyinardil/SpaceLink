@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/protocol/messages.dart';
 import '../../core/settings/client_settings.dart';
+import '../../core/video/video_decoder.dart';
 import '../../l10n/app_localizations.dart';
 import '../../platform/platform_services.dart' show videoView;
 import '../../ui/sl_theme.dart';
@@ -102,7 +103,10 @@ class _RemotePictureState extends State<RemotePicture> {
                 children: [
                   Positioned.fromRect(
                     rect: geometry.rect,
-                    child: KeyedSubtree(key: const Key('hud-picture'), child: videoView(controller.textureId!)),
+                    child: KeyedSubtree(
+                      key: const Key('hud-picture'),
+                      child: _Unpadded(buffer: controller.videoBuffer, child: videoView(controller.textureId!)),
+                    ),
                   ),
                   if (controller.cursorShape case final shape?)
                     _Cursor(shape: shape, position: controller.cursorPosition, geometry: geometry),
@@ -141,6 +145,43 @@ class _RemotePictureState extends State<RemotePicture> {
 }
 
 /// The host's pointer image at its position, scaled like the picture.
+/// Shows only the picture part of a padded decoder buffer: the texture is
+/// enlarged so its padding falls outside, then clipped.
+class _Unpadded extends StatelessWidget {
+  const _Unpadded({required this.buffer, required this.child});
+
+  final DecodedBuffer? buffer;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final buffer = this.buffer;
+    if (buffer == null || !buffer.isPadded) {
+      return child;
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // One more row or column is cut on a padded side: the texture's
+        // filtering blends the last picture row with the padding beside it.
+        final visibleWidth = buffer.width > buffer.visibleWidth ? buffer.visibleWidth - 1 : buffer.visibleWidth;
+        final visibleHeight = buffer.height > buffer.visibleHeight ? buffer.visibleHeight - 1 : buffer.visibleHeight;
+        final width = constraints.maxWidth * buffer.width / visibleWidth;
+        final height = constraints.maxHeight * buffer.height / visibleHeight;
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            minHeight: height,
+            maxHeight: height,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _Cursor extends StatefulWidget {
   const _Cursor({required this.shape, required this.position, required this.geometry});
 

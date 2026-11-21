@@ -853,7 +853,7 @@ void main() {
     );
 
     /// Connected, with a picture showing, on a 1000 x 1200 surface.
-    Future<void> pumpConnected(WidgetTester tester, {required bool allowed}) async {
+    Future<void> pumpConnected(WidgetTester tester, {required bool allowed, _FakeDecoder? decoder}) async {
       session.displayConfig = config;
       session.inputAllowed = allowed;
       tester.view.physicalSize = const Size(1000, 1200);
@@ -865,7 +865,7 @@ void main() {
         clientId: 'client-1',
         clientName: 'Test client',
         platform: 'android',
-        videoDecoder: _FakeDecoder(),
+        videoDecoder: decoder ?? _FakeDecoder(),
       );
       await tester.pumpWidget(SpaceLinkApp(controller: controller, settings: settings, locale: const Locale('tr')));
       await controller.connect(Uri.parse('ws://10.0.0.5:47800/'), screenWidth: 1000, screenHeight: 1200);
@@ -892,6 +892,26 @@ void main() {
       expect(picture.width, greaterThan(500));
       // The picture lies inside its stack, which clips: a zero-width stack hid it.
       expect(stack.size.width, greaterThanOrEqualTo(picture.width));
+    });
+
+    testWidgets('a decoder buffer padded beyond the picture is enlarged so the padding is clipped off', (tester) async {
+      final decoder = _FakeDecoder();
+      await pumpConnected(tester, allowed: false, decoder: decoder);
+      final picture = tester.getRect(find.byKey(const Key('hud-picture')));
+      Rect texture() =>
+          tester.getRect(find.descendant(of: find.byKey(const Key('hud-picture')), matching: find.byType(Texture)));
+      expect(texture(), picture);
+
+      // The picture is 1000 x 500; the decoder pads it to 1008 x 512.
+      decoder.bufferController.add(
+        const DecodedBuffer(width: 1008, height: 512, visibleWidth: 1000, visibleHeight: 500),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(texture().topLeft, picture.topLeft);
+      expect(texture().width, closeTo(picture.width * 1008 / 999, 0.01));
+      expect(texture().height, closeTo(picture.height * 512 / 499, 0.01));
+      expect(find.ancestor(of: find.byType(Texture), matching: find.byType(ClipRect)), findsWidgets);
     });
 
     testWidgets('a phone held sideways in a browser shows every dock button whole', (tester) async {
@@ -1366,4 +1386,9 @@ class _FakeDecoder implements VideoDecoder {
 
   @override
   Stream<void> get pictureLost => pictureLostController.stream;
+
+  final bufferController = StreamController<DecodedBuffer>.broadcast();
+
+  @override
+  Stream<DecodedBuffer> get bufferSizes => bufferController.stream;
 }

@@ -13,6 +13,17 @@ class ChannelVideoDecoder implements VideoDecoder {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'pictureLost') {
         _pictureLost.add(null);
+      } else if (call.method == 'bufferSize' && call.arguments is Map) {
+        final size = (call.arguments as Map).cast<String, int>();
+        final buffer = DecodedBuffer(
+          width: size['width']!,
+          height: size['height']!,
+          visibleWidth: size['visibleWidth']!,
+          visibleHeight: size['visibleHeight']!,
+        );
+        if (buffer.isPadded) {
+          _bufferSizes.add(buffer);
+        }
       }
     });
   }
@@ -20,6 +31,10 @@ class ChannelVideoDecoder implements VideoDecoder {
   static const _channel = MethodChannel('spacelink/video');
 
   final _pictureLost = StreamController<void>.broadcast();
+  final _bufferSizes = StreamController<DecodedBuffer>.broadcast();
+
+  @override
+  Stream<DecodedBuffer> get bufferSizes => _bufferSizes.stream;
 
   @override
   Stream<void> get pictureLost => _pictureLost.stream;

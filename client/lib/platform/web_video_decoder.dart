@@ -23,6 +23,10 @@ class WebVideoDecoder implements VideoDecoder {
   @override
   Stream<void> get pictureLost => const Stream.empty();
 
+  /// WebCodecs crops to the picture.
+  @override
+  Stream<DecodedBuffer> get bufferSizes => const Stream.empty();
+
   web.VideoDecoder? _decoder;
   web.HTMLCanvasElement? _canvas;
   web.CanvasRenderingContext2D? _context;

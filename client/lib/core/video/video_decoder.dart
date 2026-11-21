@@ -23,6 +23,28 @@ abstract interface class VideoDecoder {
   /// window resized). Only the next decoded picture fills it, and a still
   /// host screen sends none, so the caller asks for a key frame.
   Stream<void> get pictureLost;
+
+  /// The decoded buffer when it is larger than the picture: the texture then
+  /// shows padding (to whole 16-pixel macroblocks) right of and below the
+  /// picture, which sits at its top left. Platforms that crop never report it.
+  Stream<DecodedBuffer> get bufferSizes;
+}
+
+/// Size of a decoded buffer and of the picture inside it, in pixels.
+class DecodedBuffer {
+  const DecodedBuffer({
+    required this.width,
+    required this.height,
+    required this.visibleWidth,
+    required this.visibleHeight,
+  });
+
+  final int width;
+  final int height;
+  final int visibleWidth;
+  final int visibleHeight;
+
+  bool get isPadded => width > visibleWidth || height > visibleHeight;
 }
 
 class UnsupportedVideoDecoder implements VideoDecoder {
@@ -42,4 +64,7 @@ class UnsupportedVideoDecoder implements VideoDecoder {
 
   @override
   Stream<void> get pictureLost => const Stream.empty();
+
+  @override
+  Stream<DecodedBuffer> get bufferSizes => const Stream.empty();
 }

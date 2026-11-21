@@ -78,6 +78,10 @@ private class Decoder(textures: TextureRegistry, width: Int, height: Int) {
     private var failed = false
     private var released = false
 
+    /** False while Flutter has taken the surface away; decoded pictures are then not drawn. */
+    @Volatile private var surfaceReady = true
+    private val handler = Handler(thread.looper)
+
     val textureId: Long get() = producer.id()
 
     init {
@@ -98,7 +102,11 @@ private class Decoder(textures: TextureRegistry, width: Int, height: Int) {
 
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
                 // Show every picture as soon as it is decoded; the stream has no B-frames.
-                codec.releaseOutputBuffer(index, true)
+                try {
+                    codec.releaseOutputBuffer(index, surfaceReady)
+                } catch (e: IllegalStateException) {
+                    synchronized(lock) { failed = true }
+                }
             }
 
             override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
@@ -106,7 +114,34 @@ private class Decoder(textures: TextureRegistry, width: Int, height: Int) {
             }
 
             override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
-        }, Handler(thread.looper))
+        }, handler)
+
+        // Flutter may replace the texture's surface while the app runs (system
+        // bars shown or hidden, the window resized, memory trimmed). The codec
+        // keeps decoding; its output moves to the new surface. Without this the
+        // picture went black after a tap on a phone while frames kept coming.
+        producer.setCallback(object : TextureRegistry.SurfaceProducer.Callback {
+            override fun onSurfaceAvailable() {
+                handler.post {
+                    synchronized(lock) { if (released) return@post }
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            codec.setOutputSurface(producer.surface)
+                            surfaceReady = true
+                        } else {
+                            synchronized(lock) { failed = true }
+                        }
+                    } catch (e: Exception) {
+                        synchronized(lock) { failed = true }
+                    }
+                }
+            }
+
+            override fun onSurfaceCleanup() {
+                surfaceReady = false
+            }
+        })
+
         codec.configure(format, producer.surface, null, 0)
         codec.start()
     }

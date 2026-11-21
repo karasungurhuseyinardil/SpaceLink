@@ -115,6 +115,12 @@ public sealed class WebSocketTransport(X509Certificate2? certificate = null, str
         try
         {
             client.NoDelay = true;
+
+            // A small kernel send buffer: when the network is slower than the
+            // stream, sends wait in the application, where StreamHub sees the
+            // backlog and lowers the bitrate, instead of piling up seconds of
+            // video in the socket.
+            client.SendBufferSize = 64 * 1024;
             Stream stream = client.GetStream();
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(shutdown);

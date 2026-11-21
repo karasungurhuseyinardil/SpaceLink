@@ -71,6 +71,7 @@ internal sealed class DxgiScreenStream : IScreenStream
     private readonly CancellationTokenSource _stop = new();
     private readonly Thread _thread;
     private volatile bool _keyFrameRequested = true;
+    private volatile int _requestedKbps;
 
     public DxgiScreenStream(string displayId, StreamSettings settings)
     {
@@ -89,6 +90,8 @@ internal sealed class DxgiScreenStream : IScreenStream
     public event Action<CursorPosition, CursorShape?>? CursorChanged;
 
     public void RequestKeyFrame() => _keyFrameRequested = true;
+
+    public void SetBitrate(int kbps) => _requestedKbps = kbps;
 
     public async IAsyncEnumerable<EncodedFrame> ReadFramesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -182,6 +185,7 @@ internal sealed class DxgiScreenStream : IScreenStream
         var havePicture = false;
         var dirty = false;
         var stop = _stop.Token;
+        var appliedKbps = 0;
 
         while (!stop.IsCancellationRequested)
         {
@@ -192,6 +196,13 @@ internal sealed class DxgiScreenStream : IScreenStream
             if (duplicator.TryAcquire(wait))
             {
                 dirty = true;
+            }
+
+            var requested = _requestedKbps;
+            if (requested > 0 && requested != appliedKbps)
+            {
+                encoder.SetBitrate(requested);
+                appliedKbps = requested;
             }
 
             var now = clock.Elapsed;

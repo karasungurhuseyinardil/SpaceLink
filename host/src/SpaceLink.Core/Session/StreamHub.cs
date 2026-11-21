@@ -8,9 +8,22 @@ namespace SpaceLink.Core.Session;
 /// own bounded queue; a client that falls behind skips ahead to the next key
 /// frame instead of slowing the others down.
 /// </summary>
-public sealed class StreamHub(IScreenStreamSource source, StreamSettings settings, string? displayId = null) : IAsyncDisposable
+public sealed class StreamHub(
+    IScreenStreamSource source,
+    StreamSettings settings,
+    string? displayId = null,
+    TimeSpan? congestionInterval = null) : IAsyncDisposable
 {
-    private const int QueueLength = 30;
+    // About a quarter second at 30 fps: a viewer further behind skips to the next key frame.
+    private const int QueueLength = 8;
+
+    /// <summary>Checks without congestion before the bitrate rises again (2 s at the default interval).</summary>
+    private const int CalmChecks = 4;
+
+    /// <summary>Queued frames from which a viewer counts as falling behind.</summary>
+    private const int BacklogFrames = 3;
+
+    private readonly TimeSpan _congestionInterval = congestionInterval ?? TimeSpan.FromMilliseconds(500);
 
     private readonly Lock _gate = new();
     // Serialises opening, replacing and stopping the capture.
@@ -32,6 +45,34 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
 
     /// <summary>Name of the display being streamed; empty when none is.</summary>
     public string DisplayName { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Bitrate the encoder runs at now. Below the settings' bitrate while a
+    /// viewer's network is slower than the stream (congestion control); the
+    /// one stream follows the slowest viewer.
+    /// </summary>
+    public int CurrentBitrateKbps { get; private set; }
+
+    private long _framesEncoded;
+    private long _keyFramesEncoded;
+
+    /// <summary>Frames the encoder delivered since start; sample it for a rate.</summary>
+    public long FramesEncoded => Interlocked.Read(ref _framesEncoded);
+
+    /// <summary>Key frames among <see cref="FramesEncoded"/>.</summary>
+    public long KeyFramesEncoded => Interlocked.Read(ref _keyFramesEncoded);
+
+    /// <summary>Per viewer: frames skipped so far and frames queued now.</summary>
+    public IReadOnlyList<(int Dropped, int Backlog)> ViewerStats
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _subscribers.Select(s => (s.Dropped, s.Backlog))];
+            }
+        }
+    }
 
     /// <summary>Settings used for the next (or running) stream.</summary>
     public StreamSettings Settings => _settings;
@@ -186,6 +227,26 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
 
     private void RequestKeyFrame() => _stream?.RequestKeyFrame();
 
+    private long _lastCatchUpRequest;
+
+    /// <summary>
+    /// A viewer fell behind and waits for a key frame. Asked for at most once a
+    /// second: on a slow link every request would add a large key frame and
+    /// make the backlog worse (seen on a phone: nearly every frame was a key frame).
+    /// </summary>
+    private void RequestCatchUpKeyFrame()
+    {
+        var now = Environment.TickCount64;
+        var last = Interlocked.Read(ref _lastCatchUpRequest);
+        if (now - last >= 1000 && Interlocked.CompareExchange(ref _lastCatchUpRequest, now, last) == last)
+        {
+            RequestKeyFrame();
+        }
+    }
+
+    /// <summary>Why bitrate adaptation stopped, if it failed; for diagnostics.</summary>
+    public string? AdaptationError { get; private set; }
+
     private async Task PumpAsync(IScreenStream stream, CancellationToken stop)
     {
         Exception? failure = null;
@@ -203,6 +264,12 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
                     }
 
                     targets = [.. _subscribers];
+                }
+
+                Interlocked.Increment(ref _framesEncoded);
+                if (frame.IsKeyFrame)
+                {
+                    Interlocked.Increment(ref _keyFramesEncoded);
                 }
 
                 foreach (var target in targets)
@@ -302,6 +369,8 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
             _stream = stream;
             _pumpStop = stop;
             _pump = Task.Run(() => PumpAsync(stream, stop.Token), CancellationToken.None);
+            CurrentBitrateKbps = _settings.BitrateKbps;
+            _ = Task.Run(() => AdaptBitrateAsync(stream, _settings.BitrateKbps, stop.Token), CancellationToken.None);
             DisplayName = display.Name;
             StreamedDisplay = display;
 
@@ -320,6 +389,72 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
         stream.CursorChanged += OnCursorChanged;
 
         // A new encoder starts with a key frame; no request needed.
+    }
+
+    /// <summary>
+    /// Congestion control, AIMD: when a viewer's queue backs up or it had to
+    /// skip frames, the bitrate drops by 30%; after two seconds without, it
+    /// rises by 15% towards the target.
+    /// </summary>
+    private async Task AdaptBitrateAsync(IScreenStream stream, int target, CancellationToken stop)
+    {
+        var floor = Math.Max(800, target / 8);
+        var current = target;
+        var calm = 0;
+        var lastDropped = new Dictionary<Subscription, int>();
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(_congestionInterval, stop).ConfigureAwait(false);
+                Subscription[] viewers;
+                lock (_gate)
+                {
+                    if (!ReferenceEquals(_stream, stream))
+                    {
+                        return;
+                    }
+
+                    viewers = [.. _subscribers];
+                }
+
+                var congested = false;
+                foreach (var viewer in viewers)
+                {
+                    var dropped = viewer.Dropped;
+                    var skipped = lastDropped.TryGetValue(viewer, out var before) && dropped > before;
+                    lastDropped[viewer] = dropped;
+                    congested |= skipped || viewer.Backlog >= BacklogFrames;
+                }
+
+                var next = current;
+                if (congested)
+                {
+                    next = Math.Max(floor, current * 7 / 10);
+                    calm = 0;
+                }
+                else if (++calm >= CalmChecks && current < target)
+                {
+                    next = Math.Min(target, current * 115 / 100);
+                    calm = 0;
+                }
+
+                if (next != current)
+                {
+                    current = next;
+                    CurrentBitrateKbps = next;
+                    stream.SetBitrate(next);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Stream stopped or replaced.
+        }
+        catch (Exception e)
+        {
+            AdaptationError = e.ToString();
+        }
     }
 
     private void OnCursorChanged(CursorPosition position, CursorShape? shape)
@@ -369,7 +504,8 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
         private readonly Channel<EncodedFrame> _queue = Channel.CreateBounded<EncodedFrame>(
             new BoundedChannelOptions(QueueLength)
             {
-                SingleReader = true,
+                // The pump also reads, to discard stale frames when a key frame arrives.
+                SingleReader = false,
                 SingleWriter = true,
 
                 // Only TryWrite is used, which fails when full in this mode. (DropWrite
@@ -399,6 +535,9 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
 
         public ChannelReader<EncodedFrame> Frames => _queue.Reader;
 
+        /// <summary>Frames queued for this viewer and not sent yet.</summary>
+        public int Backlog => _queue.Reader.Count;
+
         /// <summary>The client's decoder needs a fresh start.</summary>
         public void RequestKeyFrame()
         {
@@ -426,6 +565,16 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
                 return;
             }
 
+            if (frame.IsKeyFrame && _waitingForKeyFrame)
+            {
+                // Everything still queued is older than this key frame and no
+                // longer needed: make room so the key frame always gets in.
+                while (_queue.Reader.TryRead(out _))
+                {
+                    Dropped++;
+                }
+            }
+
             if (_queue.Writer.TryWrite(frame))
             {
                 _waitingForKeyFrame = false;
@@ -435,7 +584,7 @@ public sealed class StreamHub(IScreenStreamSource source, StreamSettings setting
             // Queue full: the frames after this one would not decode. Wait for a key frame.
             // Asked for before the drop is counted, so whoever sees the count also sees the request.
             _waitingForKeyFrame = true;
-            _hub.RequestKeyFrame();
+            _hub.RequestCatchUpKeyFrame();
             Dropped++;
         }
 

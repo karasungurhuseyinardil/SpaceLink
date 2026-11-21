@@ -196,6 +196,9 @@ internal sealed class H264Encoder : IDisposable
     }
 
     /// <summary>Collects frames an asynchronous encoder finished since the last call, without waiting.</summary>
+    /// <summary>Changes the mean bitrate while encoding. False when the encoder refuses.</summary>
+    public bool SetBitrate(int kbps) => CodecApi.TrySet(_transform, MeanBitRate, (uint)kbps * 1000);
+
     public List<EncodedFrame> Poll()
     {
         var output = new List<EncodedFrame>();

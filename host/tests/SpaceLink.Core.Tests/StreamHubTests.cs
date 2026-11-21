@@ -89,6 +89,62 @@ public class StreamHubTests
     }
 
     [Fact]
+    public async Task ABackedUpViewer_LowersTheBitrate_ThenItRecovers()
+    {
+        var source = new FakeScreenSource();
+        await using var hub = new StreamHub(source, StreamSettings.Default, congestionInterval: TimeSpan.FromMilliseconds(20));
+        await using var subscription = await hub.SubscribeAsync(CancellationToken.None);
+        var stream = source.Opened.Single();
+        Assert.Equal(12_000, hub.CurrentBitrateKbps);
+
+        // The viewer does not read: its queue backs up.
+        stream.Push(isKey: true);
+        for (var i = 0; i < 5; i++)
+        {
+            stream.Push(isKey: false);
+        }
+
+        await WaitUntilAsync(() => hub.CurrentBitrateKbps <= 12_000 * 7 / 10 * 7 / 10);
+        var lowest = hub.CurrentBitrateKbps;
+        Assert.True(lowest >= 12_000 / 8, "never below an eighth of the target");
+
+        // It catches up: the bitrate climbs back to the target.
+        while (subscription.Frames.TryRead(out _))
+        {
+        }
+
+        await WaitUntilAsync(() => hub.CurrentBitrateKbps == 12_000);
+        lock (stream.Bitrates)
+        {
+            Assert.Contains(lowest, stream.Bitrates);
+            Assert.Equal(12_000, stream.Bitrates[^1]);
+        }
+    }
+
+    [Fact]
+    public async Task UnderSteadyOverload_TheBitrateDrops_WithTheDefaultInterval()
+    {
+        var source = new FakeScreenSource();
+        await using var hub = new StreamHub(source, new StreamSettings(1920, 1080, 30, 6000));
+        await using var subscription = await hub.SubscribeAsync(CancellationToken.None);
+        var stream = source.Opened.Single();
+        using var stop = new CancellationTokenSource();
+        var producer = Task.Run(async () =>
+        {
+            var i = 0;
+            while (!stop.IsCancellationRequested)
+            {
+                stream.Push(isKey: i++ % 30 == 0);
+                await Task.Delay(33);
+            }
+        });
+
+        await WaitUntilAsync(() => hub.CurrentBitrateKbps < 6000);
+        await stop.CancelAsync();
+        await producer;
+    }
+
+    [Fact]
     public async Task Reconfigure_ReplacesTheStream_AndViewersFollow()
     {
         var source = new FakeScreenSource();
@@ -210,6 +266,17 @@ internal sealed class FakeScreenStream(DisplayInfo display, VideoStreamFormat fo
     public string EncoderName => "Fake encoder";
 
     public event Action<CursorPosition, CursorShape?>? CursorChanged;
+
+    /// <summary>Bitrates asked for with <see cref="SetBitrate"/>, in order.</summary>
+    public List<int> Bitrates { get; } = [];
+
+    public void SetBitrate(int kbps)
+    {
+        lock (Bitrates)
+        {
+            Bitrates.Add(kbps);
+        }
+    }
 
     /// <summary>Reports a pointer change as the capture thread would.</summary>
     public void MoveCursor(int x, int y, CursorShape? shape = null) => CursorChanged?.Invoke(new CursorPosition(x, y, true), shape);

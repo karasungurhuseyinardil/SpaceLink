@@ -38,6 +38,9 @@ public interface IScreenStream : IAsyncDisposable
     /// <summary>Makes the next frame a key frame, re-encoding the last picture if the screen is static.</summary>
     void RequestKeyFrame();
 
+    /// <summary>Changes the encoder's bitrate while running (congestion control). May apply a frame later.</summary>
+    void SetBitrate(int kbps);
+
     /// <summary>
     /// Raised (on the capture thread) when the mouse pointer moved, appeared,
     /// disappeared, or changed its image. The shape is null when unchanged.

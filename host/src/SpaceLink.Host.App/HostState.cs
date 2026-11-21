@@ -132,6 +132,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         {
             RefreshPin();
             RefreshVideoRates();
+            Trace();
         }, _dispatcher);
         _clock.Stop();
         Loc.Changed += RefreshAll;
@@ -514,6 +515,54 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         }
 
         Raise(nameof(HasTrusted));
+    }
+
+    // SPACELINK_TRACE=1: one CSV line per second in %TEMP%\spacelink-trace.csv, for
+    // diagnosing streaming (bitrate, frames, key frames, per-viewer drops and backlog).
+    private static readonly string? TracePath =
+        Environment.GetEnvironmentVariable("SPACELINK_TRACE") == "1"
+            ? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "spacelink-trace.csv")
+            : null;
+
+    private (long Frames, long Keys) _traceLast;
+    private readonly Dictionary<Guid, (long Frames, long Bytes)> _traceSessions = [];
+
+    private void Trace()
+    {
+        if (TracePath is null || _server?.Video is not { } hub)
+        {
+            return;
+        }
+
+        var frames = hub.FramesEncoded;
+        var keys = hub.KeyFramesEncoded;
+        var line = new System.Text.StringBuilder()
+            .Append(DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture))
+            .Append(",kbps=").Append(hub.CurrentBitrateKbps)
+            .Append(",encoded=").Append(frames - _traceLast.Frames)
+            .Append(",keys=").Append(keys - _traceLast.Keys);
+        _traceLast = (frames, keys);
+        foreach (var session in _server.Sessions)
+        {
+            var (f, b) = _server.GetVideoCounters(session.Id);
+            var last = _traceSessions.GetValueOrDefault(session.Id);
+            _traceSessions[session.Id] = (f, b);
+            line.Append(',').Append(session.ClientName).Append(":fps=").Append(f - last.Frames)
+                .Append(",mbps=").Append(((b - last.Bytes) * 8 / 1e6).ToString("0.0", CultureInfo.InvariantCulture))
+                .Append(",rtt=").Append(session.Latency?.TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture) ?? "-");
+        }
+
+        foreach (var (dropped, backlog) in hub.ViewerStats)
+        {
+            line.Append(",dropped=").Append(dropped).Append(",backlog=").Append(backlog);
+        }
+
+        if (hub.AdaptationError is { } error)
+        {
+            line.Append(",adaptError=").Append(error.ReplaceLineEndings(" | "));
+        }
+
+        System.IO.File.AppendAllText(TracePath, line.AppendLine().ToString());
     }
 
     private void RefreshPin()

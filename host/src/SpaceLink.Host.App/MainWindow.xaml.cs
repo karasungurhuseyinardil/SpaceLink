@@ -119,6 +119,7 @@ public partial class MainWindow : Window
         ConfirmMessage.Text = request.Message;
         ConfirmDetail.Text = request.Detail;
         ConfirmYesText.Text = request.ConfirmText;
+        System.Windows.Automation.AutomationProperties.SetName(ConfirmYes, request.ConfirmText);
         _confirm = request.Confirm;
         ConfirmOverlay.Visibility = Visibility.Visible;
         ConfirmCancel.Focus(); // Enter or Esc right away keeps things as they are

@@ -118,7 +118,6 @@
                                                 <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Dev.AllowInput}" VerticalAlignment="Center" Margin="0,0,10,0" />
                                                 <CheckBox Style="{StaticResource Switch}" VerticalAlignment="Center"
                                                           IsChecked="{Binding AllowInput, Mode=OneWay}"
-                                                          AutomationProperties.Name="{DynamicResource S.Dev.AllowInput}"
                                                           Command="{Binding DataContext.ToggleInputCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                           CommandParameter="{Binding ClientId}" />
                                             </StackPanel>

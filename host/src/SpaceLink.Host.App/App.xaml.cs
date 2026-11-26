@@ -23,6 +23,8 @@ public partial class App : Application
             return;
         }
 
+        AccessibleNames.Register();
+
         // "--lang tr|en" overrides the Windows language (used for testing).
         var index = Array.IndexOf(e.Args, "--lang");
         var requested = index >= 0 && index + 1 < e.Args.Length ? e.Args[index + 1] : null;

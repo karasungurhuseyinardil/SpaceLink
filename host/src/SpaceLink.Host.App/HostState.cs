@@ -30,7 +30,11 @@ public sealed record ClientRow(
     string Latency,
     string ConnectedAt,
     string Fps,
-    string Mbps);
+    string Mbps)
+{
+    /// <summary>What screen readers say for the list item.</summary>
+    public override string ToString() => Name;
+}
 
 /// <summary>One monitor, placed on the layout preview.</summary>
 public sealed record DisplayRow(
@@ -44,19 +48,31 @@ public sealed record DisplayRow(
     double Height,
     bool IsPrimary,
     bool IsStreamed,
-    bool IsVirtual = false);
+    bool IsVirtual = false)
+{
+    public override string ToString() => $"{Number}, {Resolution}";
+}
 
 /// <summary>One client waiting to pair.</summary>
-public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt, bool IsKnownDevice = false);
+public sealed record PendingRow(Guid Id, string Name, string Platform, string Icon, string Detail, string RequestedAt, bool IsKnownDevice = false)
+{
+    public override string ToString() => Name;
+}
 
-/// <summary>One paired client, online or not.</summary>
 /// <summary>A question the window asks in its own dialog; <paramref name="Confirm"/> runs on yes.</summary>
 public sealed record ConfirmRequest(string Title, string Message, string Detail, string ConfirmText, Action Confirm);
 
-public sealed record TrustedRow(string ClientId, string Name, string Platform, string Icon, string Detail, bool IsOnline, bool AllowInput);
+/// <summary>One paired client, online or not.</summary>
+public sealed record TrustedRow(string ClientId, string Name, string Platform, string Icon, string Detail, bool IsOnline, bool AllowInput)
+{
+    public override string ToString() => Name;
+}
 
 /// <summary>One line of the activity feed.</summary>
-public sealed record ActivityRow(string Title, string Detail, string Time, bool IsProblem, bool HasDetail);
+public sealed record ActivityRow(string Title, string Detail, string Time, bool IsProblem, bool HasDetail)
+{
+    public override string ToString() => $"{Time} {Title}";
+}
 
 /// <summary>
 /// Everything the host UI shows: server status, pairing, connected and paired

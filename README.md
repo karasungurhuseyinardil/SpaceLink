@@ -2,9 +2,14 @@
 
 Use another device as a second screen for a Windows PC.
 
-Current state: **milestone 3**. The host advertises itself; clients find it or connect by address. A new device pairs once (PIN shown on the host, or approval on the host). After that the host streams its primary display as H.264 and the Windows client shows it live; the Android client is built but not yet tried on a device. Clients can also control the host (milestone 3): touch, trackpad mode, mouse, pen and keyboard, with a Control switch per paired device on the host, and the host's mouse pointer is drawn on the client. New devices pair in one step by scanning the QR code in SpaceLink Host. All traffic is encrypted with TLS; clients pin the host's certificate.
+Current state: milestones 1 to 6 work and were tried on a Galaxy S10+, the Windows client and Chromium; iOS and an installer are open (milestone 7, see the roadmap).
 
-The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and English. Every designed screen is present; parts whose feature is not built are dimmed and tagged "Soon".
+- **Pairing and security.** A new device pairs once with the PIN shown on the host, its QR code, or approval on the host; by default the host also asks before every later connection. All traffic is TLS; clients pin the host's certificate.
+- **Picture.** The host streams a display as H.264 (hardware encoder first); Android (MediaCodec), Windows (Media Foundation) and browsers (WebCodecs) decode it. Bitrate adapts when a viewer falls behind; dropped connections reconnect by themselves.
+- **Display modes** (as Windows' Win+P): Duplicate a display, or with the open-source Virtual Display Driver installed from the host, Extend the desktop onto the device or make it the Second screen only. The virtual monitor takes the device's shape and turns with it.
+- **Control.** Touch, trackpad mode, mouse, pen and keyboard (with an on-screen key bar), switched per device on the host; the host's pointer is drawn on the client. Screenshots save the host's screen on the device.
+
+The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and English.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components and decisions
 - [docs/ROADMAP.md](docs/ROADMAP.md): milestones and acceptance criteria
@@ -28,6 +33,14 @@ The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and En
 - Windows Developer Mode on (`start ms-settings:developers`): Flutter plugins need symlinks
 - Android SDK (Android client)
 - A Mac with Xcode (iOS client only)
+
+## Install SpaceLink Host
+
+```
+powershell -ExecutionPolicy Bypass -File host\tools\install-host.ps1
+```
+
+Builds a Release host into `%LOCALAPPDATA%\Programs\SpaceLink Host` with desktop and Start menu shortcuts and starts it; run it again to update. Settings, paired devices and the certificate live outside that folder and are kept. Only one SpaceLink Host runs at a time; opening it again brings the running one to the front. Build the web client first (below) so the host can serve it.
 
 ## Build and test
 

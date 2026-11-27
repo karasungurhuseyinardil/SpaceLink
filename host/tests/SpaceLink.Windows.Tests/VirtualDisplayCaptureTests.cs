@@ -13,7 +13,7 @@ public sealed class VirtualDisplayCaptureTests(ITestOutputHelper log)
     [Fact]
     public void TheVirtualMonitor_ConvertsToAPictureThatIsNotBlank()
     {
-        var name = WindowsVirtualDisplay.FindDevice();
+        var name = WindowsVirtualDisplay.FindDevices().FirstOrDefault();
         DesktopDuplicator? duplicator = null;
         DxgiScreenStreamSource.ForEachOutput((adapter, output, description) =>
         {
@@ -58,7 +58,7 @@ public sealed class VirtualDisplayCaptureTests(ITestOutputHelper log)
     public async Task TheVirtualMonitor_StreamsFramesThatDecode()
     {
         var source = new DxgiScreenStreamSource();
-        var display = source.GetDisplays().FirstOrDefault(d => d.Id == WindowsVirtualDisplay.FindDevice());
+        var display = source.GetDisplays().FirstOrDefault(d => d.Id == WindowsVirtualDisplay.FindDevices().FirstOrDefault());
         if (display is null)
         {
             log.WriteLine("The virtual monitor is not attached; nothing to check.");

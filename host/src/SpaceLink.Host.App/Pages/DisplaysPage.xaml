@@ -95,6 +95,10 @@
                                 Visibility="{Binding VirtualDisplayInstalled, Converter={StaticResource Visible}, ConverterParameter=invert}">
                             <TextBlock Text="{DynamicResource S.Vd.Install}" FontWeight="Medium" Foreground="{StaticResource OnPrimary}" />
                         </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding InstallVirtualDisplayCommand}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                Visibility="{Binding VirtualDisplayNeedsUpdate, Converter={StaticResource Visible}}">
+                            <TextBlock Text="{DynamicResource S.Vd.Update}" FontWeight="Medium" Foreground="{StaticResource OnPrimary}" />
+                        </Button>
                         <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Command="{Binding UninstallVirtualDisplayCommand}" VerticalAlignment="Center"
                                 Visibility="{Binding VirtualDisplayInstalled, Converter={StaticResource Visible}}">
                             <TextBlock Text="{DynamicResource S.Vd.Uninstall}" FontWeight="Medium" />

@@ -33,7 +33,7 @@ public static class VirtualDisplayInstaller
 
         // The script travels on the command line, not as a file a non-elevated
         // process could change between writing it and running it elevated.
-        var command = $"& {{ {script} }} -Action {(install ? "install" : "uninstall")} -SettingsFile '{Quote(settings)}' -Log '{Quote(LogPath)}'";
+        var command = $"& {{ {script} }} -Action {(install ? "install" : "uninstall")} -SettingsFile '{Quote(settings)}' -PackageDir '{Quote(Path.Combine(AppContext.BaseDirectory, "drivers"))}' -Log '{Quote(LogPath)}'";
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
         var start = new ProcessStartInfo("powershell.exe", $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}")
         {

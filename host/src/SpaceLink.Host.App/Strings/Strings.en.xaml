@@ -150,11 +150,11 @@
     <s:String x:Key="S.Vd.Mirror">Duplicate</s:String>
     <s:String x:Key="S.Vd.MirrorBody">The device shows the same as the display chosen below.</s:String>
     <s:String x:Key="S.Vd.Extend">Extend</s:String>
-    <s:String x:Key="S.Vd.ExtendBody">The device becomes an extra monitor to the right of this PC's.</s:String>
+    <s:String x:Key="S.Vd.ExtendBody">Each device becomes a monitor of its own to the right of this PC's (up to 4).</s:String>
     <s:String x:Key="S.Vd.Second">Second screen only</s:String>
     <s:String x:Key="S.Vd.SecondBody">While the device is connected it is the only monitor; the PC's displays turn off and come back when it disconnects.</s:String>
     <s:String x:Key="S.Vd.NotInstalled">Virtual display driver not installed</s:String>
-    <s:String x:Key="S.Vd.Ready">Virtual display driver ready</s:String>
+    <s:String x:Key="S.Vd.Ready">Virtual display driver ready: {0} monitors</s:String>
     <s:String x:Key="S.Vd.Shown">Virtual monitor on: {0}</s:String>
     <s:String x:Key="S.Vd.Working">Driver change in progress…</s:String>
     <s:String x:Key="S.Vd.Install">Install Driver</s:String>
@@ -169,6 +169,8 @@
     <s:String x:Key="S.Dev.ForgetTitle">Forget device</s:String>
     <s:String x:Key="S.Common.Cancel">Cancel</s:String>
     <s:String x:Key="S.Dev.ForgetDetail">If it is connected it is disconnected. It has to pair again with a PIN to connect.</s:String>
+    <s:String x:Key="S.Vd.Update">Update Driver</s:String>
+    <s:String x:Key="S.Vd.NeedsUpdate">The driver offers {0} monitors; a monitor per device needs {1}. Update it (one administrator approval).</s:String>
     <s:String x:Key="S.Set.Tray">Minimize to system tray</s:String>
     <s:String x:Key="S.Set.Theme">Visual Theme</s:String>
     <s:String x:Key="S.Set.ThemeDark">Dark (Obsidian)</s:String>

@@ -12,7 +12,7 @@ public sealed class DxgiScreenStreamSource : IScreenStreamSource
     public IReadOnlyList<DisplayInfo> GetDisplays()
     {
         var displays = new List<DisplayInfo>();
-        var virtualDevice = SpaceLink.Windows.Display.WindowsVirtualDisplay.FindDevice();
+        var virtualDevices = SpaceLink.Windows.Display.WindowsVirtualDisplay.FindDevices();
         ForEachOutput((adapter, output, description) =>
         {
             var bounds = description.DesktopCoordinates;
@@ -23,7 +23,7 @@ public sealed class DxgiScreenStreamSource : IScreenStreamSource
                 Height: bounds.Bottom - bounds.Top,
                 RefreshRateHz: 0,
                 IsPrimary: bounds.Left == 0 && bounds.Top == 0,
-                IsVirtual: description.DeviceName == virtualDevice,
+                IsVirtual: virtualDevices.Contains(description.DeviceName),
                 Left: bounds.Left,
                 Top: bounds.Top));
             return false;

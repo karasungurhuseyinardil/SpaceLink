@@ -124,6 +124,7 @@ public sealed class HostServer : IAsyncDisposable
     private readonly IInputInjector? _input;
     private readonly ConcurrentDictionary<Guid, VideoCounter> _videoCounters = new();
     private readonly ConcurrentDictionary<Guid, InputSession> _inputSessions = new();
+    private readonly ConcurrentDictionary<Guid, SessionVideo> _sessionVideos = new();
     private long _framesSent;
     private long _videoBytesSent;
     private readonly ConcurrentDictionary<Guid, ClientSessionInfo> _sessions = new();
@@ -158,7 +159,26 @@ public sealed class HostServer : IAsyncDisposable
     public bool AskBeforeConnecting { get; set; }
 
     /// <summary>Decides which display viewers get (virtual monitor or a PC display); null streams the hub's display.</summary>
-    public SpaceLink.Core.Display.IViewerDisplayPolicy? DisplayPolicy { get; set; }
+    public SpaceLink.Core.Display.IViewerDisplayPolicy? DisplayPolicy
+    {
+        get => _displayPolicy;
+        set
+        {
+            _displayPolicy = value;
+            if (value is not null)
+            {
+                value.MoveViewer = MoveViewerAsync;
+            }
+        }
+    }
+
+    private SpaceLink.Core.Display.IViewerDisplayPolicy? _displayPolicy;
+
+    /// <summary>The policy gave a viewer another stream: move its session there.</summary>
+    private Task MoveViewerAsync(Guid sessionId) =>
+        _sessionVideos.TryGetValue(sessionId, out var video) && _video is { } shared
+            ? video.SwitchToAsync(DisplayPolicy?.HubFor(sessionId) ?? shared)
+            : Task.CompletedTask;
 
     /// <summary>True when input from clients can be applied on this PC at all.</summary>
     public bool InputAvailable => _input is not null && _video is not null;
@@ -719,13 +739,18 @@ public sealed class HostServer : IAsyncDisposable
             await policy.ViewerJoiningAsync(session.Id, session.ScreenWidth, session.ScreenHeight, sessionEnd.Token).ConfigureAwait(false);
         }
 
-        var (video, videoLoop) = await StartVideoAsync(connection, session, sessionEnd.Token).ConfigureAwait(false);
-        var cursorLoop = video is null ? null : CursorLoopAsync(connection, sessionEnd.Token);
+        SessionVideo? video = null;
+        if (_video is not null)
+        {
+            video = new SessionVideo(this, connection, session, sessionEnd.Token);
+            _sessionVideos[session.Id] = video;
+            await video.SwitchToAsync(policy?.HubFor(session.Id) ?? _video).ConfigureAwait(false);
+        }
 
         InputSession? input = null;
         if (InputAvailable)
         {
-            input = new InputSession(session.ClientId, connection, new InputRouter(_input!, InputTarget), sessionEnd.Token);
+            input = new InputSession(session.ClientId, connection, new InputRouter(_input!, () => InputTarget(video?.Hub)), sessionEnd.Token);
             _inputSessions[session.Id] = input;
             await input.UpdateAsync(_trust).ConfigureAwait(false);
         }
@@ -769,7 +794,7 @@ public sealed class HostServer : IAsyncDisposable
                         if (Environment.TickCount64 - lastScreenshot >= 1000)
                         {
                             lastScreenshot = Environment.TickCount64;
-                            _ = SendScreenshotAsync(connection, sessionEnd.Token);
+                            _ = SendScreenshotAsync(connection, video?.Hub, sessionEnd.Token);
                         }
 
                         break;
@@ -815,18 +840,9 @@ public sealed class HostServer : IAsyncDisposable
 
             await sessionEnd.CancelAsync().ConfigureAwait(false);
             await pingLoop.ConfigureAwait(false);
-            if (videoLoop is not null)
-            {
-                await videoLoop.ConfigureAwait(false);
-            }
-
-            if (cursorLoop is not null)
-            {
-                await cursorLoop.ConfigureAwait(false);
-            }
-
             if (video is not null)
             {
+                _sessionVideos.TryRemove(session.Id, out _);
                 await video.DisposeAsync().ConfigureAwait(false);
             }
 
@@ -849,40 +865,13 @@ public sealed class HostServer : IAsyncDisposable
         }
     }
 
-    /// <summary>Joins the screen stream and sends DisplayConfig. A failure is reported; the session continues without video.</summary>
-    private async Task<(StreamHub.Subscription? Subscription, Task? Loop)> StartVideoAsync(
-        ITransportConnection connection,
-        ClientSessionInfo session,
-        CancellationToken sessionEnd)
+    private Task SendDisplayConfigAsync(ITransportConnection connection, StreamHub hub, VideoStreamFormat format, CancellationToken sessionEnd)
     {
-        if (_video is null)
-        {
-            return (null, null);
-        }
-
-        StreamHub.Subscription subscription;
-        try
-        {
-            subscription = await _video.SubscribeAsync(sessionEnd).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            Report(HostActivityKind.VideoUnavailable, a => a with { ClientName = session.ClientName, Detail = e.Message });
-            return (null, null);
-        }
-
-        var version = subscription.FormatVersion;
-        await SendDisplayConfigAsync(connection, subscription.Format, sessionEnd).ConfigureAwait(false);
-        return (subscription, VideoLoopAsync(connection, subscription, session, version, sessionEnd));
-    }
-
-    private Task SendDisplayConfigAsync(ITransportConnection connection, VideoStreamFormat format, CancellationToken sessionEnd)
-    {
-        var config = new DisplayConfigMessage(format.Codec, format.Width, format.Height, format.FramesPerSecond, format.BitrateKbps, _video!.DisplayName);
+        var config = new DisplayConfigMessage(format.Codec, format.Width, format.Height, format.FramesPerSecond, format.BitrateKbps, hub.DisplayName);
         return connection.SendAsync(MessageType.DisplayConfig, MessageCodec.EncodeDisplayConfig(config), sessionEnd).AsTask();
     }
 
-    private async Task VideoLoopAsync(ITransportConnection connection, StreamHub.Subscription subscription, ClientSessionInfo session, int announcedVersion, CancellationToken sessionEnd)
+    private async Task VideoLoopAsync(ITransportConnection connection, StreamHub hub, StreamHub.Subscription subscription, ClientSessionInfo session, int announcedVersion, CancellationToken sessionEnd)
     {
         try
         {
@@ -893,7 +882,7 @@ public sealed class HostServer : IAsyncDisposable
                 if (version != announcedVersion)
                 {
                     announcedVersion = version;
-                    await SendDisplayConfigAsync(connection, subscription.Format, sessionEnd).ConfigureAwait(false);
+                    await SendDisplayConfigAsync(connection, hub, subscription.Format, sessionEnd).ConfigureAwait(false);
                 }
 
                 var message = MessageCodec.EncodeVideoFrameMessage(frame.IsKeyFrame, frame.Timestamp.Ticks / 10, frame.Data.Span);
@@ -935,12 +924,12 @@ public sealed class HostServer : IAsyncDisposable
 
     /// <summary>Per-session video totals, updated by the session's video loop.</summary>
     /// <summary>Answers ScreenshotRequest with a PNG of the streamed display, or an empty payload when there is none.</summary>
-    private async Task SendScreenshotAsync(ITransportConnection connection, CancellationToken sessionEnd)
+    private static async Task SendScreenshotAsync(ITransportConnection connection, StreamHub? hub, CancellationToken sessionEnd)
     {
         byte[] png = [];
         try
         {
-            if (_video is not null && await _video.CaptureStillAsync(sessionEnd).ConfigureAwait(false) is { } still)
+            if (hub is not null && await hub.CaptureStillAsync(sessionEnd).ConfigureAwait(false) is { } still)
             {
                 png = await Task.Run(() => SpaceLink.Core.Video.PngWriter.FromBgra(still.Bgra, still.Width, still.Height, still.Stride), sessionEnd)
                     .ConfigureAwait(false);
@@ -954,9 +943,10 @@ public sealed class HostServer : IAsyncDisposable
         }
     }
 
-    private InputTarget? InputTarget()
+    /// <summary>Where a session's input lands: the display its stream shows.</summary>
+    private static InputTarget? InputTarget(StreamHub? hub)
     {
-        if (_video?.StreamedDisplay is not { } display || _video.Format is not { } format || format.Width == 0)
+        if (hub?.StreamedDisplay is not { } display || hub.Format is not { } format || format.Width == 0)
         {
             return null;
         }
@@ -973,7 +963,7 @@ public sealed class HostServer : IAsyncDisposable
     }
 
     /// <summary>Sends the host's pointer: its image when it changes, its position at most every 8 ms.</summary>
-    private async Task CursorLoopAsync(ITransportConnection connection, CancellationToken sessionEnd)
+    private static async Task CursorLoopAsync(ITransportConnection connection, StreamHub hub, CancellationToken sessionEnd)
     {
         var sentShape = -1;
         var sentPosition = -1;
@@ -981,8 +971,8 @@ public sealed class HostServer : IAsyncDisposable
         {
             while (!sessionEnd.IsCancellationRequested)
             {
-                var changed = _video!.CursorChanged;
-                var cursor = _video.Cursor;
+                var changed = hub.CursorChanged;
+                var cursor = hub.Cursor;
                 if (cursor.ShapeVersion != sentShape && cursor.Shape is { } shape)
                 {
                     sentShape = cursor.ShapeVersion;
@@ -1005,6 +995,104 @@ public sealed class HostServer : IAsyncDisposable
         catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException or ProtocolException)
         {
             // Session ended, or a shape that cannot be sent.
+        }
+    }
+
+    /// <summary>
+    /// One session's picture: the stream it watches, its subscription, and the
+    /// loops sending frames and the pointer. Moving to another stream (the
+    /// display mode changed) announces the new picture with a DisplayConfig;
+    /// the client restarts its decoder and carries on.
+    /// </summary>
+    private sealed class SessionVideo(HostServer server, ITransportConnection connection, ClientSessionInfo session, CancellationToken sessionEnd) : IAsyncDisposable
+    {
+        private readonly SemaphoreSlim _gate = new(1, 1);
+        private StreamHub.Subscription? _subscription;
+        private CancellationTokenSource? _loops;
+        private Task _videoLoop = Task.CompletedTask;
+        private Task _cursorLoop = Task.CompletedTask;
+        private bool _disposed;
+
+        public StreamHub? Hub { get; private set; }
+
+        public void RequestKeyFrame() => _subscription?.RequestKeyFrame();
+
+        public async Task SwitchToAsync(StreamHub hub)
+        {
+            await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                if (_disposed || (ReferenceEquals(hub, Hub) && _subscription is not null))
+                {
+                    return;
+                }
+
+                await StopAsync().ConfigureAwait(false);
+                Hub = hub;
+                try
+                {
+                    _subscription = await hub.SubscribeAsync(sessionEnd).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    server.Report(HostActivityKind.VideoUnavailable, a => a with { ClientName = session.ClientName, Detail = e.Message });
+                    return;
+                }
+
+                _loops = CancellationTokenSource.CreateLinkedTokenSource(sessionEnd);
+                var version = _subscription.FormatVersion;
+                try
+                {
+                    await server.SendDisplayConfigAsync(connection, hub, _subscription.Format, _loops.Token).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
+                {
+                    return; // the session is ending
+                }
+
+                _videoLoop = server.VideoLoopAsync(connection, hub, _subscription, session, version, _loops.Token);
+                _cursorLoop = CursorLoopAsync(connection, hub, _loops.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // The session ended while switching.
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        private async Task StopAsync()
+        {
+            if (_loops is not null)
+            {
+                await _loops.CancelAsync().ConfigureAwait(false);
+            }
+
+            await _videoLoop.ConfigureAwait(false);
+            await _cursorLoop.ConfigureAwait(false);
+            _loops?.Dispose();
+            _loops = null;
+            if (_subscription is not null)
+            {
+                await _subscription.DisposeAsync().ConfigureAwait(false);
+                _subscription = null;
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                _disposed = true;
+                await StopAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                _gate.Release();
+            }
         }
     }
 

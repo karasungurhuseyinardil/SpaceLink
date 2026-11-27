@@ -5,12 +5,14 @@ using SpaceLink.Windows.Video;
 namespace SpaceLink.Windows.Display;
 
 /// <summary>
-/// The virtual monitor of the Virtual Display Driver (github.com/VirtualDrivers/Virtual-Display-Driver,
+/// The virtual monitors of the Virtual Display Driver (github.com/VirtualDrivers/Virtual-Display-Driver,
 /// MIT, signed by SignPath Foundation), installed once by SpaceLink Host
-/// with administrator rights. The driver offers one monitor with the modes
-/// in <see cref="VirtualDisplayModes"/>; this class attaches it to the
-/// desktop at a mode, detaches it, and switches the PC's own displays off
-/// and on, all with the ordinary display settings API (no administrator rights).
+/// with administrator rights. The driver offers <see cref="VirtualDisplayModes.MonitorCount"/>
+/// monitors with the modes in <see cref="VirtualDisplayModes"/>; this class
+/// attaches one to the desktop at a mode, detaches it, and switches the PC's
+/// own displays off and on, all with the ordinary display settings API (no
+/// administrator rights). Monitors nobody uses are kept detached: Windows
+/// attaches all of them whenever it applies a topology.
 /// </summary>
 public sealed class WindowsVirtualDisplay : IVirtualDisplay
 {
@@ -20,30 +22,44 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
     /// <summary>Where the driver reads vdd_settings.xml.</summary>
     public const string ConfigFolder = @"C:\VirtualDisplayDriver";
 
+    private readonly HashSet<string> _shown = [];
     private bool _turnedPcDisplaysOff;
 
-    /// <summary>The adapter's GDI name (\\.\DISPLAYn), or null when the driver is not installed or not running.</summary>
-    public static string? FindDevice()
+    /// <summary>GDI names (\\.\DISPLAYn) of the driver's monitors, in a stable order; empty when it is not installed or not running.</summary>
+    public static IReadOnlyList<string> FindDevices()
     {
+        var names = new List<string>();
         var device = NewDisplayDevice();
         for (uint i = 0; EnumDisplayDevicesW(null, i, ref device, 0); i++)
         {
             if (device.DeviceString.Contains(AdapterName, StringComparison.OrdinalIgnoreCase))
             {
-                return device.DeviceName;
+                names.Add(device.DeviceName);
             }
 
             device = NewDisplayDevice();
         }
 
-        return null;
+        return names;
     }
 
-    public bool IsAvailable => FindDevice() is not null;
+    public int MonitorCount => FindDevices().Count;
 
-    public async Task<string> ShowAsync(int width, int height, bool onlyScreen, CancellationToken cancellationToken)
+    public async Task<string> ShowAsync(int monitor, int width, int height, bool onlyScreen, CancellationToken cancellationToken)
     {
-        var name = FindDevice() ?? throw new InvalidOperationException("The virtual display driver is not installed.");
+        var names = FindDevices();
+        if (monitor < 0 || monitor >= names.Count)
+        {
+            throw new InvalidOperationException(names.Count == 0
+                ? "The virtual display driver is not installed."
+                : $"The virtual display driver offers {names.Count} monitors; update it for more.");
+        }
+
+        var name = names[monitor];
+        lock (_shown)
+        {
+            _shown.Add(name);
+        }
 
         if (OutputSize(name) is null)
         {
@@ -61,18 +77,21 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
             // Windows' "Second screen only" (Win+P).
             Check(SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExternal), "second screen only");
             _turnedPcDisplaysOff = true;
-            await WaitUntilAsync(() => OnlyVirtualIsAttached(name), cancellationToken).ConfigureAwait(false);
+            await WaitUntilAsync(() => OnlyVirtualsAttached(names), cancellationToken).ConfigureAwait(false);
         }
         else if (!onlyScreen && _turnedPcDisplaysOff)
         {
             Check(SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExtend), "extend");
             _turnedPcDisplaysOff = false;
-            await WaitUntilAsync(() => !OnlyVirtualIsAttached(name), cancellationToken).ConfigureAwait(false);
+            await WaitUntilAsync(() => !OnlyVirtualsAttached(names), cancellationToken).ConfigureAwait(false);
         }
 
-        // To the right of the PC's displays (or alone at the origin), in the
-        // physical pixels DXGI reports.
-        var left = onlyScreen ? 0 : RightEdgeOfOthers(name);
+        // A topology brings up every monitor of the driver; keep only those in use.
+        DetachUnused(names);
+
+        // To the right of everything else on the desktop (the PC's displays,
+        // other devices' monitors), in the physical pixels DXGI reports.
+        var left = RightEdgeOfOthers(name);
         for (var attempt = 0; attempt < 3; attempt++)
         {
             var mode = NewDevMode();
@@ -90,6 +109,55 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
         }
 
         throw new InvalidOperationException($"The virtual display did not come up at {width}×{height} (it is {CurrentMode(name)?.ToString() ?? "off"}).");
+    }
+
+    public Task HideAsync(int monitor)
+    {
+        var names = FindDevices();
+        bool last;
+        lock (_shown)
+        {
+            if (monitor >= 0 && monitor < names.Count)
+            {
+                _shown.Remove(names[monitor]);
+            }
+
+            last = _shown.Count == 0;
+        }
+
+        if (last && _turnedPcDisplaysOff)
+        {
+            // The PC's displays first, so there is never no display at all.
+            _ = SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExtend);
+            _turnedPcDisplaysOff = false;
+        }
+
+        DetachUnused(names);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Detaches every monitor of the driver that no viewer uses.</summary>
+    private void DetachUnused(IReadOnlyList<string> names)
+    {
+        List<string> unused;
+        lock (_shown)
+        {
+            unused = [.. names.Where(n => !_shown.Contains(n) && OutputSize(n) is not null)];
+        }
+
+        if (unused.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var name in unused)
+        {
+            var mode = NewDevMode();
+            mode.dmFields = DmPelsWidth | DmPelsHeight | DmPosition; // 0×0 detaches
+            _ = ChangeDisplaySettingsExW(name, ref mode, IntPtr.Zero, CdsUpdateRegistry | CdsNoReset, IntPtr.Zero);
+        }
+
+        _ = ChangeDisplaySettingsExW(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero);
     }
 
     /// <summary>The display's current mode in real pixels, or null while it is detached.</summary>
@@ -132,53 +200,35 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
         return right;
     }
 
-    public Task HideAsync()
-    {
-        if (_turnedPcDisplaysOff)
-        {
-            // The PC's displays first, so there is never no display at all.
-            _ = SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExtend);
-            _turnedPcDisplaysOff = false;
-        }
-
-        if (FindDevice() is { } name)
-        {
-            var mode = NewDevMode();
-            mode.dmFields = DmPelsWidth | DmPelsHeight | DmPosition; // 0×0 detaches
-            _ = ChangeDisplaySettingsExW(name, ref mode, IntPtr.Zero, CdsUpdateRegistry | CdsNoReset, IntPtr.Zero);
-            _ = ChangeDisplaySettingsExW(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero);
-        }
-
-        return Task.CompletedTask;
-    }
-
     /// <summary>
-    /// Detaches a virtual monitor left attached (SpaceLink Host ended while a
-    /// client was connected) and turns the PC's displays on if only it was on.
+    /// Detaches virtual monitors left attached (SpaceLink Host ended while
+    /// clients were connected) and turns the PC's displays on if only they were on.
     /// </summary>
     public static void CleanUpAfterUnexpectedExit()
     {
-        if (FindDevice() is not { } name)
+        var names = FindDevices();
+        if (names.Count == 0)
         {
             return;
         }
 
-        if (OutputSize(name) is not null)
+        if (names.Any(n => OutputSize(n) is not null))
         {
-            var display = new WindowsVirtualDisplay { _turnedPcDisplaysOff = OnlyVirtualIsAttached(name) };
-            display.HideAsync().GetAwaiter().GetResult();
+            var display = new WindowsVirtualDisplay { _turnedPcDisplaysOff = OnlyVirtualsAttached(names) };
+            display.HideAsync(-1).GetAwaiter().GetResult();
         }
         else if (MonitorIsCopyingAnotherDisplay())
         {
             // Duplicate, as Windows set it up when the driver was installed:
-            // the PC's display would be limited to modes the virtual monitor
-            // shares. Give it its own desktop, then switch it off.
+            // the PC's display would be limited to modes the virtual monitors
+            // share. Give them desktops of their own, then switch them off.
             _ = SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, SdcApply | SdcTopologyExtend);
-            new WindowsVirtualDisplay().HideAsync().GetAwaiter().GetResult();
+            Thread.Sleep(1000);
+            new WindowsVirtualDisplay().HideAsync(-1).GetAwaiter().GetResult();
         }
     }
 
-    /// <summary>The driver's monitor (EDID id MTT1337) is active on another adapter's desktop: Windows duplicates a display to it.</summary>
+    /// <summary>A monitor of the driver (EDID id MTT1337) is active on another adapter's desktop: Windows duplicates a display to it.</summary>
     private static bool MonitorIsCopyingAnotherDisplay()
     {
         var adapter = NewDisplayDevice();
@@ -204,12 +254,12 @@ public sealed class WindowsVirtualDisplay : IVirtualDisplay
         return false;
     }
 
-    private static bool OnlyVirtualIsAttached(string name)
+    private static bool OnlyVirtualsAttached(IReadOnlyList<string> names)
     {
         var others = 0;
         DxgiScreenStreamSource.ForEachOutput((_, _, description) =>
         {
-            if (description.DeviceName != name)
+            if (!names.Contains(description.DeviceName))
             {
                 others++;
             }

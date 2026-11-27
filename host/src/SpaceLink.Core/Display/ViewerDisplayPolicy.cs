@@ -16,80 +16,148 @@ public enum HostDisplayMode
 }
 
 /// <summary>
-/// A monitor that exists only for clients (an Indirect Display driver on
-/// Windows). Implementations live in the platform project.
+/// Monitors that exist only for clients (an Indirect Display driver on
+/// Windows), numbered from 0. Implementations live in the platform project.
 /// </summary>
 public interface IVirtualDisplay
 {
-    /// <summary>The driver is installed and can show a monitor.</summary>
-    bool IsAvailable { get; }
+    /// <summary>How many monitors the driver offers; 0 when it is not installed.</summary>
+    int MonitorCount { get; }
 
     /// <summary>
-    /// Shows the monitor at <paramref name="width"/> × <paramref name="height"/>
+    /// Shows monitor <paramref name="monitor"/> at <paramref name="width"/> × <paramref name="height"/>
     /// (or changes its size), beside the PC's displays or, with
-    /// <paramref name="onlyScreen"/>, as the only one. Returns the id the
-    /// screen stream source knows it by.
+    /// <paramref name="onlyScreen"/>, with the PC's displays off. Returns the
+    /// id the screen stream source knows it by.
     /// </summary>
-    Task<string> ShowAsync(int width, int height, bool onlyScreen, CancellationToken cancellationToken);
+    Task<string> ShowAsync(int monitor, int width, int height, bool onlyScreen, CancellationToken cancellationToken);
 
-    /// <summary>Removes the monitor and turns the PC's displays back on if they were off.</summary>
-    Task HideAsync();
+    /// <summary>Removes the monitor; when it was the last, turns the PC's displays back on if they were off.</summary>
+    Task HideAsync(int monitor);
 }
 
 /// <summary>
-/// Hears when viewers join, rotate and leave, before and after the screen
-/// stream; decides which display they get.
+/// Hears when viewers join, rotate and leave, and decides which stream (and
+/// so which display) each one gets.
 /// </summary>
 public interface IViewerDisplayPolicy
 {
-    /// <summary>Before the viewer joins the stream; the stream it joins already shows the right display.</summary>
+    /// <summary>Before the viewer joins a stream; <see cref="HubFor"/> then gives the right one.</summary>
     Task ViewerJoiningAsync(Guid sessionId, int screenWidth, int screenHeight, CancellationToken cancellationToken);
 
     /// <summary>The viewer's screen changed size (it was rotated).</summary>
     Task ViewerResizedAsync(Guid sessionId, int screenWidth, int screenHeight, CancellationToken cancellationToken);
 
-    /// <summary>After the viewer left the stream.</summary>
+    /// <summary>After the viewer left its stream.</summary>
     Task ViewerLeftAsync(Guid sessionId);
+
+    /// <summary>The stream this viewer watches now; null means the host's own stream.</summary>
+    StreamHub? HubFor(Guid sessionId);
+
+    /// <summary>
+    /// Set by the server: moves a connected viewer to the stream <see cref="HubFor"/> now
+    /// gives. Awaited before the stream it leaves is closed.
+    /// </summary>
+    Func<Guid, Task>? MoveViewer { get; set; }
 }
 
 /// <summary>
-/// Shows the virtual monitor while viewers are connected in
-/// <see cref="HostDisplayMode.Extend"/> or <see cref="HostDisplayMode.SecondScreenOnly"/>,
-/// sized to the shape of the first viewer's screen and following its
-/// rotation, and streams it; in <see cref="HostDisplayMode.Mirror"/>, or
-/// without the driver, viewers get the chosen PC display.
+/// In <see cref="HostDisplayMode.Extend"/> and <see cref="HostDisplayMode.SecondScreenOnly"/>
+/// every viewer gets a virtual monitor of its own (as many as the driver
+/// offers, first come first served), shaped like its screen and following
+/// its rotation, with a stream of its own. In <see cref="HostDisplayMode.Mirror"/>,
+/// without the driver, and for viewers beyond the monitors, viewers share
+/// the host's stream of a PC display. In Second screen only a viewer without
+/// a monitor shares the first viewer's, as the PC's displays are off.
 /// </summary>
 public sealed class VirtualDisplayPolicy(
     IVirtualDisplay display,
-    StreamHub hub,
+    StreamHub sharedHub,
+    Func<string, StreamSettings, StreamHub> createHub,
     Func<HostDisplayMode> mode,
     Func<string?> mirroredDisplayId,
     Func<StreamSettings> settings) : IViewerDisplayPolicy
 {
+    private sealed class Viewer(Guid id, long order, int width, int height)
+    {
+        public Guid Id { get; } = id;
+
+        public long Order { get; } = order;
+
+        public int Width { get; set; } = width;
+
+        public int Height { get; set; } = height;
+
+        public int? Monitor { get; set; }
+
+        public StreamHub? Hub { get; set; }
+
+        public string? DisplayId { get; set; }
+
+        public (int Width, int Height, bool OnlyScreen)? Shown { get; set; }
+    }
+
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly Dictionary<Guid, (int Width, int Height)> _viewers = [];
-    private Guid? _owner;
-    private (int Width, int Height, bool OnlyScreen)? _shown;
+    private readonly Dictionary<Guid, Viewer> _viewers = [];
+    private long _joined;
 
-    /// <summary>The size the virtual monitor has, or null while it is hidden.</summary>
-    public (int Width, int Height)? ShownSize => _shown is { } s ? (s.Width, s.Height) : null;
+    public Func<Guid, Task>? MoveViewer { get; set; }
 
-    /// <summary>The monitor is being shown, resized or hidden right now.</summary>
+    /// <summary>Sizes of the virtual monitors shown now, in the order viewers joined.</summary>
+    public IReadOnlyList<(int Width, int Height)> ShownSizes
+    {
+        get
+        {
+            lock (_viewers)
+            {
+                return [.. _viewers.Values.OrderBy(v => v.Order).Where(v => v.Shown is not null).Select(v => (v.Shown!.Value.Width, v.Shown.Value.Height))];
+            }
+        }
+    }
+
+    /// <summary>A virtual monitor is shown.</summary>
+    public bool AnyShown => ShownSizes.Count > 0;
+
+    /// <summary>Monitors are being shown, resized or hidden right now.</summary>
     public bool Busy => _gate.CurrentCount == 0;
 
-    /// <summary>Raised after the virtual monitor was shown, resized or hidden.</summary>
+    /// <summary>Raised after a virtual monitor was shown, resized or hidden.</summary>
     public event Action? Changed;
 
-    /// <summary>Why the virtual monitor could not be shown, if it failed last time.</summary>
+    /// <summary>Why a virtual monitor could not be shown, if it failed last time.</summary>
     public string? LastError { get; private set; }
+
+    public StreamHub? HubFor(Guid sessionId)
+    {
+        lock (_viewers)
+        {
+            if (!_viewers.TryGetValue(sessionId, out var viewer))
+            {
+                return null;
+            }
+
+            if (viewer.Hub is not null)
+            {
+                return viewer.Hub;
+            }
+
+            // The PC's displays are off: share a viewer's monitor rather than stream nothing.
+            return mode() == HostDisplayMode.SecondScreenOnly
+                ? _viewers.Values.OrderBy(v => v.Order).FirstOrDefault(v => v.Hub is not null)?.Hub
+                : null;
+        }
+    }
 
     public async Task ViewerJoiningAsync(Guid sessionId, int screenWidth, int screenHeight, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            _viewers[sessionId] = (screenWidth, screenHeight);
-            _owner ??= sessionId;
+            lock (_viewers)
+            {
+                _viewers[sessionId] = new Viewer(sessionId, ++_joined, screenWidth, screenHeight);
+            }
+
             await ApplyAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -103,16 +171,17 @@ public sealed class VirtualDisplayPolicy(
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (!_viewers.ContainsKey(sessionId))
+            lock (_viewers)
             {
-                return;
+                if (!_viewers.TryGetValue(sessionId, out var viewer))
+                {
+                    return;
+                }
+
+                (viewer.Width, viewer.Height) = (screenWidth, screenHeight);
             }
 
-            _viewers[sessionId] = (screenWidth, screenHeight);
-            if (_owner == sessionId)
-            {
-                await ApplyAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await ApplyAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -125,13 +194,19 @@ public sealed class VirtualDisplayPolicy(
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            _viewers.Remove(sessionId);
-            if (_owner == sessionId)
+            Viewer? viewer;
+            lock (_viewers)
             {
-                // The next viewer, if any, decides the shape from now on.
-                _owner = _viewers.Count > 0 ? _viewers.Keys.First() : null;
+                _viewers.Remove(sessionId, out viewer);
             }
 
+            if (viewer is not null)
+            {
+                // Its session has left the stream already: nobody to move.
+                await ReleaseAsync(viewer, moveFirst: false).ConfigureAwait(false);
+            }
+
+            // A monitor became free: a viewer without one may get it.
             await ApplyAsync(CancellationToken.None).ConfigureAwait(false);
         }
         finally
@@ -140,13 +215,13 @@ public sealed class VirtualDisplayPolicy(
         }
     }
 
-    /// <summary>Applies a changed mode or mirrored display while viewers are connected.</summary>
+    /// <summary>Applies a changed mode, mirrored display or stream settings while viewers are connected.</summary>
     public async Task RefreshAsync()
     {
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            await ApplyAsync(CancellationToken.None).ConfigureAwait(false);
+            await ApplyAsync(CancellationToken.None, settingsChanged: true).ConfigureAwait(false);
         }
         finally
         {
@@ -154,55 +229,147 @@ public sealed class VirtualDisplayPolicy(
         }
     }
 
-    /// <summary>Makes the monitor and the stream match the viewers and the mode. Holding the gate.</summary>
-    private async Task ApplyAsync(CancellationToken cancellationToken)
+    /// <summary>Makes monitors and streams match the viewers and the mode. Holding the gate.</summary>
+    private async Task ApplyAsync(CancellationToken cancellationToken, bool settingsChanged = false)
     {
         var current = mode();
-        if (_owner is { } owner && current != HostDisplayMode.Mirror && display.IsAvailable)
+        var onlyScreen = current == HostDisplayMode.SecondScreenOnly;
+        var useMonitors = current != HostDisplayMode.Mirror && display.MonitorCount > 0;
+        List<Viewer> viewers;
+        lock (_viewers)
         {
-            var (width, height) = VirtualDisplayModes.Pick(_viewers[owner].Width, _viewers[owner].Height);
-            var onlyScreen = current == HostDisplayMode.SecondScreenOnly;
-            if (_shown == (width, height, onlyScreen))
-            {
-                return;
-            }
-
-            try
-            {
-                var id = await display.ShowAsync(width, height, onlyScreen, cancellationToken).ConfigureAwait(false);
-                _shown = (width, height, onlyScreen);
-                LastError = null;
-                await hub.ReconfigureAsync(settings(), id).ConfigureAwait(false);
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                // Without the monitor, viewers still get the PC's display. The
-                // monitor may be half set up: take it away whatever state it is in.
-                LastError = e.Message;
-                _shown = null;
-                await hub.ReconfigureAsync(settings(), mirroredDisplayId()).ConfigureAwait(false);
-                await display.HideAsync().ConfigureAwait(false);
-            }
-
-            Changed?.Invoke();
-            return;
+            viewers = [.. _viewers.Values.OrderBy(v => v.Order)];
         }
 
-        if (_shown is not null || hub.DisplayId != mirroredDisplayId())
+        var changed = false;
+        if (!useMonitors)
         {
-            await HideAsync().ConfigureAwait(false);
+            foreach (var viewer in viewers.Where(v => v.Hub is not null))
+            {
+                await ReleaseAsync(viewer, moveFirst: true).ConfigureAwait(false);
+                changed = true;
+            }
+        }
+        else
+        {
+            var taken = viewers.Where(v => v.Monitor is not null).Select(v => v.Monitor!.Value).ToHashSet();
+            var free = new Queue<int>(Enumerable.Range(0, display.MonitorCount).Where(m => !taken.Contains(m)));
+            foreach (var viewer in viewers)
+            {
+                if (viewer.Monitor is null)
+                {
+                    if (free.Count == 0)
+                    {
+                        continue; // more viewers than monitors: this one shares the host's stream
+                    }
+
+                    viewer.Monitor = free.Dequeue();
+                }
+
+                var (width, height) = VirtualDisplayModes.Pick(viewer.Width, viewer.Height);
+                if (viewer.Shown == (width, height, onlyScreen))
+                {
+                    if (settingsChanged && viewer.Hub is { } hub && viewer.DisplayId is { } id)
+                    {
+                        await hub.ReconfigureAsync(settings(), id).ConfigureAwait(false);
+                    }
+
+                    continue;
+                }
+
+                changed = true;
+                try
+                {
+                    var id = await display.ShowAsync(viewer.Monitor.Value, width, height, onlyScreen, cancellationToken).ConfigureAwait(false);
+                    viewer.Shown = (width, height, onlyScreen);
+                    viewer.DisplayId = id;
+                    LastError = null;
+                    if (viewer.Hub is null)
+                    {
+                        lock (_viewers)
+                        {
+                            viewer.Hub = createHub(id, settings());
+                        }
+
+                        await MoveAsync(viewer.Id).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        // Same stream, new size: its viewer gets a new DisplayConfig.
+                        await viewer.Hub.ReconfigureAsync(settings(), id).ConfigureAwait(false);
+                    }
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // Without a monitor this viewer shares the host's stream. The monitor
+                    // may be half set up: take it away whatever state it is in.
+                    LastError = e.Message;
+                    await ReleaseAsync(viewer, moveFirst: true).ConfigureAwait(false);
+                }
+            }
+
+            if (onlyScreen)
+            {
+                // Viewers without a monitor of their own now share the first viewer's.
+                foreach (var viewer in viewers.Where(v => v.Hub is null))
+                {
+                    await MoveAsync(viewer.Id).ConfigureAwait(false);
+                }
+            }
+        }
+
+        if (sharedHub.DisplayId != mirroredDisplayId() || settingsChanged)
+        {
+            await sharedHub.ReconfigureAsync(settings(), mirroredDisplayId()).ConfigureAwait(false);
+        }
+
+        if (changed)
+        {
             Changed?.Invoke();
         }
     }
 
-    private async Task HideAsync()
+    /// <summary>Takes a viewer's monitor and stream away; with <paramref name="moveFirst"/> it moves to the shared stream before.</summary>
+    private async Task ReleaseAsync(Viewer viewer, bool moveFirst)
     {
-        // Stream the PC's display first, so the stream never shows a monitor that is going away.
-        await hub.ReconfigureAsync(settings(), mirroredDisplayId()).ConfigureAwait(false);
-        if (_shown is not null)
+        var hub = viewer.Hub;
+        var monitor = viewer.Monitor;
+        lock (_viewers)
         {
-            _shown = null;
-            await display.HideAsync().ConfigureAwait(false);
+            viewer.Hub = null;
+        }
+
+        viewer.Monitor = null;
+        viewer.Shown = null;
+        viewer.DisplayId = null;
+        if (moveFirst)
+        {
+            await MoveAsync(viewer.Id).ConfigureAwait(false);
+        }
+
+        // Viewers without a monitor may have shared this one's stream: move them too
+        // (the server leaves a viewer already on the right stream as it is).
+        List<Guid> others;
+        lock (_viewers)
+        {
+            others = [.. _viewers.Values.Where(v => v.Hub is null && v.Id != viewer.Id).Select(v => v.Id)];
+        }
+
+        foreach (var other in others)
+        {
+            await MoveAsync(other).ConfigureAwait(false);
+        }
+
+        if (hub is not null)
+        {
+            await hub.DisposeAsync().ConfigureAwait(false);
+        }
+
+        if (monitor is { } m)
+        {
+            await display.HideAsync(m).ConfigureAwait(false);
         }
     }
+
+    private Task MoveAsync(Guid sessionId) => MoveViewer?.Invoke(sessionId) ?? Task.CompletedTask;
 }

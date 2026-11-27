@@ -11,6 +11,9 @@ namespace SpaceLink.Core.Display;
 /// </summary>
 public static class VirtualDisplayModes
 {
+    /// <summary>Monitors the driver offers: one per device connected in Extend or Second screen only.</summary>
+    public const int MonitorCount = 4;
+
     /// <summary>Landscape modes; each is offered in portrait as well.</summary>
     private static readonly (int Width, int Height)[] Landscape =
     [
@@ -61,14 +64,14 @@ public static class VirtualDisplayModes
         return fitting.Count > 0 ? fitting[^1] : shape[0];
     }
 
-    /// <summary>The driver's vdd_settings.xml: one monitor, every mode at 60 Hz.</summary>
+    /// <summary>The driver's vdd_settings.xml: <see cref="MonitorCount"/> monitors, every mode at 60 Hz.</summary>
     public static string BuildDriverSettings()
     {
         var xml = new StringBuilder();
         xml.Append("<?xml version='1.0' encoding='utf-8'?>\n");
         xml.Append("<!-- Written by SpaceLink Host: the modes offered to phones and tablets. -->\n");
         xml.Append("<vdd_settings>\n");
-        xml.Append("    <monitors>\n        <count>1</count>\n    </monitors>\n");
+        xml.Append(CultureInfo.InvariantCulture, $"    <monitors>\n        <count>{MonitorCount}</count>\n    </monitors>\n");
         xml.Append("    <gpu>\n        <friendlyname>default</friendlyname>\n    </gpu>\n");
         xml.Append("    <global>\n        <g_refresh_rate>60</g_refresh_rate>\n    </global>\n");
         xml.Append("    <resolutions>\n");

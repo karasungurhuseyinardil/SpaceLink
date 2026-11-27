@@ -247,11 +247,26 @@ internal sealed class FakeScreenSource : IScreenStreamSource
 
     public bool Fail { get; init; }
 
+    /// <summary>Displays beyond the two fixed ones (virtual monitors in policy tests).</summary>
+    public List<DisplayInfo> Extra { get; } = [];
+
     public IReadOnlyList<DisplayInfo> GetDisplays() =>
     [
         new("fake", "Fake display", 1920, 1080, 60, IsPrimary: true, IsVirtual: false),
         new("second", "Second display", 1280, 1024, 60, IsPrimary: false, IsVirtual: false, Left: 1920),
+        .. Extra,
     ];
+
+    /// <summary>Adds virtual0 … virtual{count-1}, as a FakeVirtualDisplay names them.</summary>
+    public FakeScreenSource WithVirtualMonitors(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            Extra.Add(new($"virtual{i}", $"virtual{i}", 1920, 1080, 60, IsPrimary: false, IsVirtual: true, Left: 3200 + (i * 1920)));
+        }
+
+        return this;
+    }
 
     public IScreenStream Open(DisplayInfo display, StreamSettings settings)
     {

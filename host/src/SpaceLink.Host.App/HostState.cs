@@ -183,7 +183,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
         {
             _dispatcher.BeginInvoke(RefreshDisplays);
-            if (_policy is { ShownSize: null, Busy: false })
+            if (_policy is { AnyShown: false, Busy: false })
             {
                 // Nobody needs the virtual monitor, but it is attached: it could not be
                 // detached while it was the only display (laptop lid closed). Now that the
@@ -300,16 +300,23 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         }
     }
 
+    /// <summary>Monitors the installed driver offers; 0 when it is not installed or not running.</summary>
+    public int VirtualDisplayMonitors => SpaceLink.Windows.Display.WindowsVirtualDisplay.FindDevices().Count;
+
     /// <summary>The virtual display driver is installed and running.</summary>
-    public bool VirtualDisplayInstalled => SpaceLink.Windows.Display.WindowsVirtualDisplay.FindDevice() is not null;
+    public bool VirtualDisplayInstalled => VirtualDisplayMonitors > 0;
+
+    /// <summary>Installed with fewer monitors than SpaceLink now uses (one per device): an update rewrites its settings.</summary>
+    public bool VirtualDisplayNeedsUpdate => VirtualDisplayMonitors is > 0 and < VirtualDisplayModes.MonitorCount;
 
     public bool VirtualDisplayBusy => _driverBusy;
 
     public string VirtualDisplayStatusText =>
         _driverBusy ? Loc.Get("S.Vd.Working")
         : !VirtualDisplayInstalled ? Loc.Get("S.Vd.NotInstalled")
-        : _policy?.ShownSize is { } size ? Loc.Format("S.Vd.Shown", $"{size.Width}×{size.Height}")
-        : Loc.Get("S.Vd.Ready");
+        : _policy is { AnyShown: true } policy ? Loc.Format("S.Vd.Shown", string.Join(", ", policy.ShownSizes.Select(s => $"{s.Width}×{s.Height}")))
+        : VirtualDisplayNeedsUpdate ? Loc.Format("S.Vd.NeedsUpdate", VirtualDisplayMonitors, VirtualDisplayModes.MonitorCount)
+        : Loc.Format("S.Vd.Ready", VirtualDisplayMonitors);
 
     /// <summary>Why installing or showing the virtual display failed, or empty.</summary>
     public string VirtualDisplayError => _driverError.Length > 0 ? _driverError : _policy?.LastError ?? string.Empty;
@@ -345,7 +352,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
             "cancelled" => Loc.Get("S.Vd.Cancelled"),
             _ => Loc.Format("S.Vd.Failed", failure, VirtualDisplayInstaller.LogPath),
         };
-        Raise(nameof(VirtualDisplayBusy), nameof(VirtualDisplayInstalled), nameof(VirtualDisplayStatusText), nameof(VirtualDisplayError));
+        Raise(nameof(VirtualDisplayBusy), nameof(VirtualDisplayInstalled), nameof(VirtualDisplayNeedsUpdate), nameof(VirtualDisplayStatusText), nameof(VirtualDisplayError));
         RefreshDisplays();
         if (_policy is { } p)
         {
@@ -556,7 +563,13 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         }
 
         var video = new StreamHub(new DxgiScreenStreamSource(), Settings.ToStreamSettings(), Settings.DisplayId);
-        _policy = new VirtualDisplayPolicy(_virtualDisplay, video, () => Mode, () => Settings.DisplayId, Settings.ToStreamSettings);
+        _policy = new VirtualDisplayPolicy(
+            _virtualDisplay,
+            video,
+            (displayId, settings) => new StreamHub(new DxgiScreenStreamSource(), settings, displayId),
+            () => Mode,
+            () => Settings.DisplayId,
+            Settings.ToStreamSettings);
         _policy.Changed += () => _dispatcher.BeginInvoke(() =>
         {
             RefreshDisplays();
@@ -872,8 +885,16 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
         try
         {
-            // While the virtual monitor is shown it stays streamed; the chosen PC display is for Duplicate.
-            await video.ReconfigureAsync(Settings.ToStreamSettings(), _policy?.ShownSize is null ? Settings.DisplayId : video.DisplayId);
+            // The shared stream shows the chosen PC display; devices' own monitors keep theirs.
+            if (_policy is { } policy)
+            {
+                await policy.RefreshAsync();
+            }
+            else
+            {
+                await video.ReconfigureAsync(Settings.ToStreamSettings(), Settings.DisplayId);
+            }
+
             StreamApplyError = string.Empty;
         }
         catch (Exception e) when (e is InvalidOperationException or SharpGen.Runtime.SharpGenException)

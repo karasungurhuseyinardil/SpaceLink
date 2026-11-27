@@ -33,6 +33,11 @@
     <PackageReference Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
 
+  <!-- Virtual display driver and its device tool, so it installs without internet (see host/third-party/virtual-display). -->
+  <ItemGroup>
+    <None Include="..\..\third-party\virtual-display\*" LinkBase="drivers" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- The web client, served by the host over https. Build it first in client/ with the web resources bundled (no CDN). -->
   <ItemGroup Condition="Exists('..\..\..\client\build\web\index.html')">
     <None Include="..\..\..\client\build\web\**\*" LinkBase="web" CopyToOutputDirectory="PreserveNewest" />

@@ -150,11 +150,11 @@
     <s:String x:Key="S.Vd.Mirror">Yinele</s:String>
     <s:String x:Key="S.Vd.MirrorBody">Cihaz, aşağıda seçilen ekranın aynısını gösterir.</s:String>
     <s:String x:Key="S.Vd.Extend">Uzat</s:String>
-    <s:String x:Key="S.Vd.ExtendBody">Cihaz, bu bilgisayarın sağında ek bir monitör olur.</s:String>
+    <s:String x:Key="S.Vd.ExtendBody">Her cihaz bu bilgisayarın sağında kendi monitörü olur (en fazla 4).</s:String>
     <s:String x:Key="S.Vd.Second">Sadece ikinci ekran</s:String>
     <s:String x:Key="S.Vd.SecondBody">Cihaz bağlıyken tek monitör odur; bilgisayarın ekranları kapanır, bağlantı bitince geri açılır.</s:String>
     <s:String x:Key="S.Vd.NotInstalled">Sanal ekran sürücüsü kurulu değil</s:String>
-    <s:String x:Key="S.Vd.Ready">Sanal ekran sürücüsü hazır</s:String>
+    <s:String x:Key="S.Vd.Ready">Sanal ekran sürücüsü hazır: {0} monitör</s:String>
     <s:String x:Key="S.Vd.Shown">Sanal monitör açık: {0}</s:String>
     <s:String x:Key="S.Vd.Working">Sürücü işlemi sürüyor…</s:String>
     <s:String x:Key="S.Vd.Install">Sürücüyü Kur</s:String>
@@ -169,6 +169,8 @@
     <s:String x:Key="S.Dev.ForgetTitle">Cihazı unut</s:String>
     <s:String x:Key="S.Common.Cancel">Vazgeç</s:String>
     <s:String x:Key="S.Dev.ForgetDetail">Bağlıysa bağlantısı kesilir. Tekrar bağlanmak için yeniden PIN ile eşleşmesi gerekir.</s:String>
+    <s:String x:Key="S.Vd.Update">Sürücüyü Güncelle</s:String>
+    <s:String x:Key="S.Vd.NeedsUpdate">Sürücü {0} monitör sunuyor; her cihaza ayrı monitör için {1} olmalı. Güncelleyin (bir kez yönetici onayı).</s:String>
     <s:String x:Key="S.Set.Tray">Sistem tepsisine küçült</s:String>
     <s:String x:Key="S.Set.Theme">Uygulama Görsel Teması</s:String>
     <s:String x:Key="S.Set.ThemeDark">Koyu (Obsidian)</s:String>

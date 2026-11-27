@@ -88,6 +88,8 @@ Acceptance:
 - [x] Extend tried from a phone: on the Galaxy S10+ the monitor came up at 2160×1080 held sideways and turned to 1080×2160 and back as the phone was rotated; taps on the picture kept it showing (the black-after-tap bug is gone)
 - [x] Second screen only tried from a phone (by the user on 2026-11-21: the panel went off while the phone was the only screen and came back after)
 
+Each device gets a virtual monitor of its own (the driver offers four, first come first served) with a stream of its own; devices beyond four, and all in Duplicate, share the host's stream. A mode change moves connected devices between streams on the same connection. Checked with two probes (`client/tool/probe.dart --screen`): a 1080×2400 and a 2560×1600 monitor came up side by side, and switching to Duplicate moved both to the panel. The driver package and its device tool ship with the host (`host/third-party/virtual-display`), so installing needs no internet; an older one-monitor install offers Update Driver.
+
 Found on the way: the host must be per-monitor DPI aware (a 100% virtual monitor beside a 125% panel was seen scaled), and Windows puts a new monitor in Duplicate; SpaceLink switches it to Extend before sizing it.
 
 ## 7. iOS, packaging, release

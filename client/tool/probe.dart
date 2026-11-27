@@ -2,6 +2,11 @@
 // code and prints the handshake result and a few latency samples.
 //
 //   dart run tool/probe.dart [host:port] [--version N] [--samples N] [--pin PIN] [--certificate SHA256]
+//                            [--screen WIDTHxHEIGHT] [--hold SECONDS]
+//
+// --screen is the screen size the probe reports (a phone held upright: 1080x2400);
+// --hold keeps the session open that long, printing every DisplayConfig (which
+// display the host gave it, and when that changes).
 //
 // Connects over TLS (wss://) like the app and prints the certificate's SHA-256.
 //
@@ -26,6 +31,9 @@ Future<void> main(List<String> args) async {
   var samples = 3;
   String? pin;
   String? certificate;
+  var screenWidth = 1920;
+  var screenHeight = 1080;
+  var hold = 0;
   for (var i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--version':
@@ -36,6 +44,12 @@ Future<void> main(List<String> args) async {
         pin = args[++i];
       case '--certificate':
         certificate = args[++i];
+      case '--screen':
+        final size = args[++i].split('x');
+        screenWidth = int.parse(size[0]);
+        screenHeight = int.parse(size[1]);
+      case '--hold':
+        hold = int.parse(args[++i]);
       default:
         address = args[i];
     }
@@ -54,8 +68,8 @@ Future<void> main(List<String> args) async {
     clientId: credentials.clientId,
     clientName: 'probe (${Platform.localHostname})',
     platform: Platform.operatingSystem,
-    screenWidth: 1920,
-    screenHeight: 1080,
+    screenWidth: screenWidth,
+    screenHeight: screenHeight,
     codecs: const ['h264'],
   );
 
@@ -79,9 +93,19 @@ Future<void> main(List<String> args) async {
     );
     print('CERTIFICATE ${opened?.certificate}');
     print('CONNECTED host="${connection.hostName}" uri=$uri');
+    void printDisplay(DisplayConfigMessage c) => print('DISPLAY "${c.displayName}" ${c.width}x${c.height}');
+    if (connection.displayConfig case final config?) {
+      printDisplay(config);
+    }
+    final displays = connection.displayConfigs.listen(printDisplay);
     await for (final latency in connection.latency.take(samples)) {
       print('LATENCY ${(latency.inMicroseconds / 1000).toStringAsFixed(2)} ms');
     }
+    if (hold > 0) {
+      print('HOLDING ${hold}s');
+      await Future<void>.delayed(Duration(seconds: hold));
+    }
+    await displays.cancel();
     await connection.close();
     print('CLOSED ${(await connection.closed).name}');
     exit(0);

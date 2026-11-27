@@ -888,7 +888,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
             // The shared stream shows the chosen PC display; devices' own monitors keep theirs.
             if (_policy is { } policy)
             {
-                await policy.RefreshAsync();
+                await policy.RefreshAsync(settingsChanged: true);
             }
             else
             {

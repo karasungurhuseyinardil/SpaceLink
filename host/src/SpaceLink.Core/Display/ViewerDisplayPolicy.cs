@@ -215,13 +215,13 @@ public sealed class VirtualDisplayPolicy(
         }
     }
 
-    /// <summary>Applies a changed mode, mirrored display or stream settings while viewers are connected.</summary>
-    public async Task RefreshAsync()
+    /// <summary>Applies a changed mode or mirrored display while viewers are connected; with <paramref name="settingsChanged"/> also new stream settings (each stream restarts).</summary>
+    public async Task RefreshAsync(bool settingsChanged = false)
     {
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            await ApplyAsync(CancellationToken.None, settingsChanged: true).ConfigureAwait(false);
+            await ApplyAsync(CancellationToken.None, settingsChanged).ConfigureAwait(false);
         }
         finally
         {

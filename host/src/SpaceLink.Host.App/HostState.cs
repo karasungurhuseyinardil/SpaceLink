@@ -984,7 +984,7 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
     /// <summary>Segoe Fluent Icons glyph for a client platform.</summary>
     private static string PlatformIcon(string platform) => platform switch
     {
-        "android" or "ios" => "", // tablet
+        "android" => "", // tablet
         "web" => "", // globe
         _ => "", // laptop
     };

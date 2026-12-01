@@ -20,3 +20,7 @@ Thumbs.db
 
 # Release build made by host/tools/install-host.ps1
 host/publish/
+
+# Setup made by host/tools/build-installer.ps1
+host/publish-setup/
+host/dist/

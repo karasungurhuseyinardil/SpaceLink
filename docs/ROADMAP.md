@@ -73,7 +73,7 @@ Acceptance:
 - [x] Design system (colors, Inter + JetBrains Mono, spacing, shapes) applied to host and client
 - [x] All 13 designed screens exist and are reachable; unbuilt parts are disabled and tagged "Soon", with no sample data
 - [x] Turkish and English, switchable at runtime
-- [x] Each "Soon" section switched on as its feature lands; no "Soon" is left in either app. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android, iOS), real client capabilities, and a saved language. QR pairing (scan on Android, iOS and secure-context browsers; paste the link anywhere) and input are done too. Encryption (TLS, protocol v3) and web video are done too. Virtual displays were removed from the UI by decision (milestone 6).
+- [x] Each "Soon" section switched on as its feature lands; no "Soon" is left in either app. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android), real client capabilities, and a saved language. QR pairing (scan on Android and secure-context browsers; paste the link anywhere) and input are done too. Encryption (TLS, protocol v3) and web video are done too. Virtual displays were removed from the UI by decision (milestone 6).
 - [ ] Host and client screens match the approved designs in full (possible only once the features exist)
 
 Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths; the client's Performance view and History against a live host. On the Galaxy S10+: keep screen on (FLAG_KEEP_SCREEN_ON set while connected), orientation lock, full screen while connected, and the side dock in landscape. Not tried: USB tethering.
@@ -92,10 +92,10 @@ Each device gets a virtual monitor of its own (the driver offers four, first com
 
 Found on the way: the host must be per-monitor DPI aware (a 100% virtual monitor beside a 125% panel was seen scaled), and Windows puts a new monitor in Duplicate; SpaceLink switches it to Extend before sizing it.
 
-## 7. iOS, packaging, release
+## 7. Packaging, release — in progress
 
-Needs a Mac for the iOS build and an EV certificate for driver release signing.
+Apple devices (iPhone, iPad, Mac) were dropped on 2026-12-01: no iOS build, the `client/ios` folder is gone.
 
 Acceptance:
-- iOS/iPadOS build runs on a device
-- Host installer (including driver) and signed client packages
+- [x] Host setup file for other PCs, including the virtual display driver and the web client — `host/tools/build-installer.ps1` (Inno Setup 6, self-contained .NET, per user, no administrator rights). Checked on this PC: silent install, the host started and served the web client, "Start with Windows" wrote the Run entry, uninstall removed the files and the Apps entry and kept the settings, reinstall worked
+- [ ] Code-signed setup file and client packages — needs a code-signing certificate; unsigned, SmartScreen warns "unknown publisher"

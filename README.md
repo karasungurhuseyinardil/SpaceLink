@@ -2,7 +2,7 @@
 
 Use another device as a second screen for a Windows PC.
 
-Current state: milestones 1 to 6 work and were tried on a Galaxy S10+, the Windows client and Chromium; iOS and an installer are open (milestone 7, see the roadmap).
+Current state: milestones 1 to 6 work and were tried on a Galaxy S10+, the Windows client and Chromium; a setup file for other PCs is built by `host/tools/build-installer.ps1` (milestone 7, see the roadmap). Apple devices (iPhone, iPad, Mac) are not supported.
 
 - **Pairing and security.** A new device pairs once with the PIN shown on the host, its QR code, or approval on the host; by default the host also asks before every later connection. All traffic is TLS; clients pin the host's certificate.
 - **Picture.** The host streams a display as H.264 (hardware encoder first); Android (MediaCodec), Windows (Media Foundation) and browsers (WebCodecs) decode it. Bitrate adapts when a viewer falls behind; dropped connections reconnect by themselves.
@@ -20,7 +20,7 @@ The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and En
 | Path | What |
 |---|---|
 | `host/` | Windows host, .NET 10 (WPF shell, core, protocol, tests) |
-| `client/` | Flutter client for Android, Windows, iOS, Web |
+| `client/` | Flutter client for Android, Windows, Web |
 | `protocol-fixtures/` | Canonical protocol bytes read by host and client tests |
 | `designs/` | Google Stitch UI exports and design system |
 | `docs/` | Architecture, roadmap, protocol |
@@ -32,7 +32,7 @@ The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and En
 - Visual Studio with "Desktop development with C++" (Flutter Windows client)
 - Windows Developer Mode on (`start ms-settings:developers`): Flutter plugins need symlinks
 - Android SDK (Android client)
-- A Mac with Xcode (iOS client only)
+- Inno Setup 6 (setup file only: `winget install JRSoftware.InnoSetup`)
 
 ## Install SpaceLink Host
 
@@ -41,6 +41,14 @@ powershell -ExecutionPolicy Bypass -File host\tools\install-host.ps1
 ```
 
 Builds a Release host into `%LOCALAPPDATA%\Programs\SpaceLink Host` with desktop and Start menu shortcuts and starts it; run it again to update. Settings, paired devices and the certificate live outside that folder and are kept. Only one SpaceLink Host runs at a time; opening it again brings the running one to the front. Build the web client first (below) so the host can serve it.
+
+## Setup file for other PCs
+
+```
+powershell -ExecutionPolicy Bypass -File host	oolsuild-installer.ps1
+```
+
+Builds the web client, a self-contained host (the other PC needs no .NET) and `host\dist\SpaceLinkHost-Setup-<version>.exe` (about 56 MB, Turkish and English). It installs per user without administrator rights into the same folder as `install-host.ps1`, adds Start menu and optional desktop shortcuts, can turn on "Start with Windows", and registers an uninstaller in Settings > Apps; settings and paired devices survive updates and uninstalling. The file is not code-signed, so Windows SmartScreen says "unknown publisher" on other PCs ("More info" > "Run anyway") until it is signed with a code-signing certificate.
 
 ## Build and test
 
@@ -69,7 +77,7 @@ cd client
 flutter build web --no-web-resources-cdn   # then build the host: it copies client/build/web into its output
 ```
 
-App icons are drawn by `client/tool/make_icons.py` (Python with Pillow) for Android, iOS, web and Windows.
+App icons are drawn by `client/tool/make_icons.py` (Python with Pillow) for Android, web and Windows.
 
 Check a running host from the command line (uses the client's own connection code):
 

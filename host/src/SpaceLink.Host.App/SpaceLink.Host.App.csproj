@@ -10,6 +10,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- WFO0003 asks WinForms apps to set DPI awareness in code; this is a WPF app, where the manifest is the place. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <!-- The UI is Turkish and English; leave out the framework's other translations. -->
+    <SatelliteResourceLanguages>en;tr</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>

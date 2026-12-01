@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_service_label">SpaceLink remote control</string>
+    <string name="control_service_description">Lets devices you paired in SpaceLink control this phone while you share its screen: taps, swipes, Back and Home, and typing into the selected field. Nothing is read or sent anywhere else, and nothing happens while you are not sharing.</string>
+    <string name="share_channel">Screen sharing</string>
+    <string name="share_notification_title">SpaceLink is sharing this screen</string>
+    <string name="share_notification_text">Paired devices can see this screen. Open SpaceLink to stop.</string>
+</resources>

@@ -9,10 +9,12 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var videoDecoder: VideoDecoderPlugin? = null
+    private var share: ScreenSharePlugin? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         videoDecoder = VideoDecoderPlugin(flutterEngine.renderer, flutterEngine.dartExecutor.binaryMessenger)
+        share = ScreenSharePlugin(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // Keep the display on while a session is open (client/lib/platform/system_services.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "spacelink/system").setMethodCallHandler { call, result ->
@@ -67,9 +69,30 @@ class MainActivity : FlutterActivity() {
         return "Pictures/SpaceLink/$name"
     }
 
+    @Deprecated("Activity results still arrive here for FlutterActivity.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (share?.onActivityResult(requestCode, resultCode, data) != true) {
+            @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
+    /** Back on the last screen: while this phone is shared, go to the background instead of
+     * closing, so the host (in this app's Dart code) keeps running. */
+    override fun popSystemNavigator(): Boolean {
+        if (share?.sharing == true) {
+            moveTaskToBack(true)
+            return true
+        }
+        return super.popSystemNavigator()
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         videoDecoder?.dispose()
         videoDecoder = null
+        // The host server lived in this engine: without it, capturing is pointless.
+        ScreenCaptureService.running?.stopCapture()
+        share?.dispose()
+        share = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

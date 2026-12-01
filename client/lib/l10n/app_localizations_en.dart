@@ -99,7 +99,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualInvalid => 'Enter an address like 192.168.1.20';
 
   @override
-  String get hostsTitle => 'Discovered Windows Computers';
+  String get hostsTitle => 'Discovered Computers and Phones';
 
   @override
   String hostsReadyCount(int count) {
@@ -108,7 +108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostsSearching =>
-      'Searching for computers running SpaceLink Host…';
+      'Searching for computers running SpaceLink Host and phones sharing their screen…';
 
   @override
   String get hostsUnsupported =>
@@ -715,4 +715,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String approvalSubtitle(String host) {
     return 'This device is paired with $host.';
   }
+
+  @override
+  String get shareCardTitle => 'Share this phone';
+
+  @override
+  String get shareCardBody =>
+      'Let another phone, a tablet or a computer see and control this screen.';
+
+  @override
+  String get shareTitle => 'Share this screen';
+
+  @override
+  String get shareIntro =>
+      'Other devices with SpaceLink can view this phone and, if you allow it, control it with touch. They find it in their list, scan the QR code, or type the address and PIN.';
+
+  @override
+  String get shareStart => 'Start sharing';
+
+  @override
+  String get shareStop => 'Stop sharing';
+
+  @override
+  String get shareStarting => 'Starting…';
+
+  @override
+  String get shareLive => 'Sharing';
+
+  @override
+  String get shareAddress => 'Address';
+
+  @override
+  String get sharePin => 'PIN for new devices';
+
+  @override
+  String get shareQrHint =>
+      'Scan with SpaceLink on the other device: it connects and pairs in one step.';
+
+  @override
+  String get shareFingerprint => 'Certificate';
+
+  @override
+  String get shareControlTitle => 'Remote control';
+
+  @override
+  String get shareControlOff =>
+      'Android lets other devices touch this phone only through an accessibility service. Switch on \"SpaceLink remote control\" in Settings > Accessibility, then come back.';
+
+  @override
+  String get shareControlOpen => 'Open accessibility settings';
+
+  @override
+  String get shareControlReady =>
+      'On: viewers can tap, swipe, go Back and Home, and type into the selected field.';
+
+  @override
+  String get shareAllowControl => 'Allow control';
+
+  @override
+  String get shareAllowControlBody => 'When off, viewers can only watch.';
+
+  @override
+  String get shareAsk => 'Ask before every connection';
+
+  @override
+  String get shareAskBody => 'Paired devices wait for you to accept each time.';
+
+  @override
+  String get shareRequests => 'Waiting for you';
+
+  @override
+  String get shareRequestNew => 'wants to pair with this phone';
+
+  @override
+  String get shareRequestKnown => 'wants to connect';
+
+  @override
+  String get shareApprove => 'Accept';
+
+  @override
+  String get shareReject => 'Reject';
+
+  @override
+  String get shareViewers => 'Connected';
+
+  @override
+  String get shareNoViewers => 'No device is viewing this phone.';
+
+  @override
+  String get shareDisconnect => 'Disconnect';
+
+  @override
+  String get sharePaired => 'Paired devices';
+
+  @override
+  String get shareForget => 'Forget';
+
+  @override
+  String get shareProblemDenied => 'Screen capture was not allowed.';
+
+  @override
+  String shareProblemPort(int port) {
+    return 'Port $port is in use; another app may be sharing.';
+  }
+
+  @override
+  String get shareProblemCapture =>
+      'This phone could not capture or encode its screen.';
+
+  @override
+  String get shareProblemSystem => 'Sharing was stopped from the system.';
+
+  @override
+  String get shareBackgroundNote =>
+      'Sharing keeps running when you leave the app; a notification shows it. Swiping SpaceLink away from recent apps stops it.';
 }

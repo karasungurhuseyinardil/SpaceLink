@@ -269,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Discovered Windows Computers'**
+  /// **'Discovered Computers and Phones'**
   String get hostsTitle;
 
   /// No description provided for @hostsReadyCount.
@@ -281,7 +281,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostsSearching.
   ///
   /// In en, this message translates to:
-  /// **'Searching for computers running SpaceLink Host…'**
+  /// **'Searching for computers running SpaceLink Host and phones sharing their screen…'**
   String get hostsSearching;
 
   /// No description provided for @hostsUnsupported.
@@ -1327,6 +1327,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device is paired with {host}.'**
   String approvalSubtitle(String host);
+
+  /// No description provided for @shareCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this phone'**
+  String get shareCardTitle;
+
+  /// No description provided for @shareCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let another phone, a tablet or a computer see and control this screen.'**
+  String get shareCardBody;
+
+  /// No description provided for @shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this screen'**
+  String get shareTitle;
+
+  /// No description provided for @shareIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices with SpaceLink can view this phone and, if you allow it, control it with touch. They find it in their list, scan the QR code, or type the address and PIN.'**
+  String get shareIntro;
+
+  /// No description provided for @shareStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start sharing'**
+  String get shareStart;
+
+  /// No description provided for @shareStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get shareStop;
+
+  /// No description provided for @shareStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get shareStarting;
+
+  /// No description provided for @shareLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing'**
+  String get shareLive;
+
+  /// No description provided for @shareAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get shareAddress;
+
+  /// No description provided for @sharePin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN for new devices'**
+  String get sharePin;
+
+  /// No description provided for @shareQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with SpaceLink on the other device: it connects and pairs in one step.'**
+  String get shareQrHint;
+
+  /// No description provided for @shareFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate'**
+  String get shareFingerprint;
+
+  /// No description provided for @shareControlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote control'**
+  String get shareControlTitle;
+
+  /// No description provided for @shareControlOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Android lets other devices touch this phone only through an accessibility service. Switch on \"SpaceLink remote control\" in Settings > Accessibility, then come back.'**
+  String get shareControlOff;
+
+  /// No description provided for @shareControlOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open accessibility settings'**
+  String get shareControlOpen;
+
+  /// No description provided for @shareControlReady.
+  ///
+  /// In en, this message translates to:
+  /// **'On: viewers can tap, swipe, go Back and Home, and type into the selected field.'**
+  String get shareControlReady;
+
+  /// No description provided for @shareAllowControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow control'**
+  String get shareAllowControl;
+
+  /// No description provided for @shareAllowControlBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, viewers can only watch.'**
+  String get shareAllowControlBody;
+
+  /// No description provided for @shareAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before every connection'**
+  String get shareAsk;
+
+  /// No description provided for @shareAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired devices wait for you to accept each time.'**
+  String get shareAskBody;
+
+  /// No description provided for @shareRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get shareRequests;
+
+  /// No description provided for @shareRequestNew.
+  ///
+  /// In en, this message translates to:
+  /// **'wants to pair with this phone'**
+  String get shareRequestNew;
+
+  /// No description provided for @shareRequestKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'wants to connect'**
+  String get shareRequestKnown;
+
+  /// No description provided for @shareApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get shareApprove;
+
+  /// No description provided for @shareReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get shareReject;
+
+  /// No description provided for @shareViewers.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get shareViewers;
+
+  /// No description provided for @shareNoViewers.
+  ///
+  /// In en, this message translates to:
+  /// **'No device is viewing this phone.'**
+  String get shareNoViewers;
+
+  /// No description provided for @shareDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get shareDisconnect;
+
+  /// No description provided for @sharePaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired devices'**
+  String get sharePaired;
+
+  /// No description provided for @shareForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get shareForget;
+
+  /// No description provided for @shareProblemDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen capture was not allowed.'**
+  String get shareProblemDenied;
+
+  /// No description provided for @shareProblemPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is in use; another app may be sharing.'**
+  String shareProblemPort(int port);
+
+  /// No description provided for @shareProblemCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not capture or encode its screen.'**
+  String get shareProblemCapture;
+
+  /// No description provided for @shareProblemSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing was stopped from the system.'**
+  String get shareProblemSystem;
+
+  /// No description provided for @shareBackgroundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing keeps running when you leave the app; a notification shows it. Swiping SpaceLink away from recent apps stops it.'**
+  String get shareBackgroundNote;
 }
 
 class _AppLocalizationsDelegate

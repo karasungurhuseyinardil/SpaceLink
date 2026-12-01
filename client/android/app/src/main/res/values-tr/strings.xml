@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_service_label">SpaceLink uzaktan kontrol</string>
+    <string name="control_service_description">Ekranını paylaşırken SpaceLink\'te eşleştirdiğin cihazların bu telefonu kontrol etmesini sağlar: dokunma, kaydırma, Geri ve Ana ekran, seçili alana yazma. Hiçbir şey okunmaz ya da başka bir yere gönderilmez; paylaşım yokken hiçbir şey yapılmaz.</string>
+    <string name="share_channel">Ekran paylaşımı</string>
+    <string name="share_notification_title">SpaceLink bu ekranı paylaşıyor</string>
+    <string name="share_notification_text">Eşleşmiş cihazlar bu ekranı görebilir. Durdurmak için SpaceLink\'i aç.</string>
+</resources>

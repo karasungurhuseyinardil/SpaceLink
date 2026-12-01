@@ -35,7 +35,7 @@
   "manualHostLabel": "Host IP / Computer Name",
   "manualPortLabel": "Port",
   "manualInvalid": "Enter an address like 192.168.1.20",
-  "hostsTitle": "Discovered Windows Computers",
+  "hostsTitle": "Discovered Computers and Phones",
   "hostsReadyCount": "{count} Ready",
   "@hostsReadyCount": {
     "placeholders": {
@@ -44,7 +44,7 @@
       }
     }
   },
-  "hostsSearching": "Searching for computers running SpaceLink Host…",
+  "hostsSearching": "Searching for computers running SpaceLink Host and phones sharing their screen…",
   "hostsUnsupported": "Automatic search is not available in a browser. Enter the address shown in SpaceLink Host.",
   "hostsSearchFailed": "The network could not be searched. You can still connect by address.",
   "hostSubtitle": "SpaceLink Host",
@@ -364,5 +364,47 @@
         "type": "String"
       }
     }
-  }
+  },
+  "shareCardTitle": "Share this phone",
+  "shareCardBody": "Let another phone, a tablet or a computer see and control this screen.",
+  "shareTitle": "Share this screen",
+  "shareIntro": "Other devices with SpaceLink can view this phone and, if you allow it, control it with touch. They find it in their list, scan the QR code, or type the address and PIN.",
+  "shareStart": "Start sharing",
+  "shareStop": "Stop sharing",
+  "shareStarting": "Starting…",
+  "shareLive": "Sharing",
+  "shareAddress": "Address",
+  "sharePin": "PIN for new devices",
+  "shareQrHint": "Scan with SpaceLink on the other device: it connects and pairs in one step.",
+  "shareFingerprint": "Certificate",
+  "shareControlTitle": "Remote control",
+  "shareControlOff": "Android lets other devices touch this phone only through an accessibility service. Switch on \"SpaceLink remote control\" in Settings > Accessibility, then come back.",
+  "shareControlOpen": "Open accessibility settings",
+  "shareControlReady": "On: viewers can tap, swipe, go Back and Home, and type into the selected field.",
+  "shareAllowControl": "Allow control",
+  "shareAllowControlBody": "When off, viewers can only watch.",
+  "shareAsk": "Ask before every connection",
+  "shareAskBody": "Paired devices wait for you to accept each time.",
+  "shareRequests": "Waiting for you",
+  "shareRequestNew": "wants to pair with this phone",
+  "shareRequestKnown": "wants to connect",
+  "shareApprove": "Accept",
+  "shareReject": "Reject",
+  "shareViewers": "Connected",
+  "shareNoViewers": "No device is viewing this phone.",
+  "shareDisconnect": "Disconnect",
+  "sharePaired": "Paired devices",
+  "shareForget": "Forget",
+  "shareProblemDenied": "Screen capture was not allowed.",
+  "shareProblemPort": "Port {port} is in use; another app may be sharing.",
+  "@shareProblemPort": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "shareProblemCapture": "This phone could not capture or encode its screen.",
+  "shareProblemSystem": "Sharing was stopped from the system.",
+  "shareBackgroundNote": "Sharing keeps running when you leave the app; a notification shows it. Swiping SpaceLink away from recent apps stops it."
 }

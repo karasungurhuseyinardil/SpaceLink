@@ -13,17 +13,22 @@ import '../history/history_screen.dart';
 import '../pairing/pin_entry_screen.dart';
 import '../performance/performance_screen.dart';
 import '../settings/settings_screen.dart';
+import '../share/share_controller.dart';
+import '../share/share_screen.dart';
 import '../usb/usb_guide_screen.dart';
 
 /// Root of the client UI. Chooses between the tabbed home, the connection
 /// progress screen and the connected screen from the controller's state, and
 /// keeps the display awake during a session when the user wants that.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.controller, required this.settings, required this.locale});
+  const AppShell({super.key, required this.controller, required this.settings, required this.locale, this.share});
 
   final ConnectionController controller;
   final ClientSettings settings;
   final ValueNotifier<Locale?> locale;
+
+  /// This device as a host (Android); null where it cannot share its screen.
+  final ShareController? share;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -75,6 +80,9 @@ class _AppShellState extends State<AppShell> {
     ),
   );
 
+  void _openShare(BuildContext context, ShareController share) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ShareScreen(controller: share)));
+
   void _connectRecent(BuildContext context, RecentHost host) =>
       connectTo(context, widget.controller, host.uri, name: host.name);
 
@@ -111,6 +119,8 @@ class _AppShellState extends State<AppShell> {
               settings: widget.settings,
               onOpenUsbGuide: () => _openUsbGuide(context),
               onConnectRecent: (host) => _connectRecent(context, host),
+              share: widget.share,
+              onOpenShare: widget.share == null ? null : () => _openShare(context, widget.share!),
             ),
             HistoryScreen(settings: widget.settings, onConnect: (host) => _connectRecent(context, host)),
             PerformanceScreen(controller: widget.controller, onFindHost: () => setState(() => _tab = 0)),

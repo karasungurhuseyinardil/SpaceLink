@@ -7,6 +7,7 @@ import 'package:web/web.dart' as web;
 
 import '../core/discovery/host_discovery.dart';
 import '../core/video/video_decoder.dart';
+import '../features/share/share_controller.dart';
 import 'web_video_decoder.dart';
 
 export 'network_diagnosis_web.dart';
@@ -71,3 +72,6 @@ class _OriginDiscovery implements HostDiscovery {
   @override
   Future<void> stop() async {}
 }
+
+/// Browsers cannot share their device's screen as a host.
+ShareController? createShareController() => null;

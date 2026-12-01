@@ -34,8 +34,7 @@ class _ConnectedScreenState extends State<ConnectedScreen> {
   _Orientation _orientation = _Orientation.auto;
   bool _keyboard = false;
 
-  static bool get _canRotate =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get _canRotate => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   void initState() {

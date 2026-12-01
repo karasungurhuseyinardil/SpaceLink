@@ -2,11 +2,14 @@
 // code and prints the handshake result and a few latency samples.
 //
 //   dart run tool/probe.dart [host:port] [--version N] [--samples N] [--pin PIN] [--certificate SHA256]
-//                            [--screen WIDTHxHEIGHT] [--hold SECONDS]
+//                            [--screen WIDTHxHEIGHT] [--hold SECONDS] [--save FILE] [--tap X,Y]
 //
 // --screen is the screen size the probe reports (a phone held upright: 1080x2400);
 // --hold keeps the session open that long, printing every DisplayConfig (which
 // display the host gave it, and when that changes).
+// --save FILE writes the received H.264 (Annex B) to FILE; --tap X,Y (0-65535) sends a
+// touch tap once the session is open, to try a host's input. Video frames are counted
+// and printed at the end (FRAMES total key bytes).
 //
 // Connects over TLS (wss://) like the app and prints the certificate's SHA-256.
 //
@@ -34,6 +37,8 @@ Future<void> main(List<String> args) async {
   var screenWidth = 1920;
   var screenHeight = 1080;
   var hold = 0;
+  String? save;
+  List<int>? tap;
   for (var i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--version':
@@ -50,6 +55,10 @@ Future<void> main(List<String> args) async {
         screenHeight = int.parse(size[1]);
       case '--hold':
         hold = int.parse(args[++i]);
+      case '--save':
+        save = args[++i];
+      case '--tap':
+        tap = args[++i].split(',').map(int.parse).toList();
       default:
         address = args[i];
     }
@@ -98,6 +107,41 @@ Future<void> main(List<String> args) async {
       printDisplay(config);
     }
     final displays = connection.displayConfigs.listen(printDisplay);
+    final sink = save == null ? null : File(save).openWrite();
+    var frames = 0;
+    var keys = 0;
+    var bytes = 0;
+    final video = connection.videoFrames.listen((frame) {
+      frames++;
+      bytes += frame.data.length;
+      if (frame.isKeyFrame) {
+        keys++;
+      }
+      sink?.add(frame.data);
+    });
+    connection.inputPermission.listen((allowed) => print('INPUT ${allowed ? 'allowed' : 'not allowed'}'));
+    if (tap != null) {
+      for (final action in ['down', 'up']) {
+        connection.sendInput(
+          InputEventMessage(
+            kind: 'pointer',
+            device: 'touch',
+            action: action,
+            pointerId: 0,
+            x: tap[0],
+            y: tap[1],
+            buttons: 0,
+            pressure: 512,
+            deltaX: 0,
+            deltaY: 0,
+            code: '',
+            text: '',
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      }
+      print('TAPPED ${tap[0]},${tap[1]}');
+    }
     await for (final latency in connection.latency.take(samples)) {
       print('LATENCY ${(latency.inMicroseconds / 1000).toStringAsFixed(2)} ms');
     }
@@ -106,6 +150,9 @@ Future<void> main(List<String> args) async {
       await Future<void>.delayed(Duration(seconds: hold));
     }
     await displays.cancel();
+    await video.cancel();
+    await sink?.close();
+    print('FRAMES $frames key=$keys bytes=$bytes');
     await connection.close();
     print('CLOSED ${(await connection.closed).name}');
     exit(0);

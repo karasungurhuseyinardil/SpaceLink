@@ -27,8 +27,7 @@ class PairingScreen extends StatefulWidget {
   final bool? scannerSupported;
 
   /// Camera scanning exists on Android and in browsers; not on Windows.
-  static bool get platformHasScanner =>
-      kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+  static bool get platformHasScanner => kIsWeb || defaultTargetPlatform == TargetPlatform.android;
 
   @override
   State<PairingScreen> createState() => _PairingScreenState();

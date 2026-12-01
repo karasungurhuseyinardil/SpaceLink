@@ -95,7 +95,7 @@ void main() {
 
     expect(find.text('SpaceLink'), findsOneWidget);
     expect(find.text('Ağ Taranıyor…'), findsOneWidget);
-    expect(find.text('SpaceLink Host çalışan bilgisayarlar aranıyor…'), findsOneWidget);
+    expect(find.text('SpaceLink Host çalışan bilgisayarlar ve ekranını paylaşan telefonlar aranıyor…'), findsOneWidget);
     expect(discovery.started, isTrue);
   });
 

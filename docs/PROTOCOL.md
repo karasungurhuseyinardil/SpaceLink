@@ -12,6 +12,8 @@ Implementations:
 - C#: `host/src/SpaceLink.Protocol/` (`ProtocolInfo`, `MessageType`, `Messages`, `MessageCodec`)
 - Dart: `client/lib/core/protocol_info.dart`, `client/lib/core/protocol/`
 
+Hosts: SpaceLink Host on Windows (`host/`), and an Android phone sharing its own screen from the client app (`client/lib/host/`). The phone host sends no CursorShape/CursorPosition (Android draws no separate pointer) and answers ScreenshotRequest with an empty Screenshot.
+
 Both are tested against the same bytes in `protocol-fixtures/messages.json`. A change to this document means changing both implementations and the fixtures together.
 
 ## Constants

@@ -1,12 +1,13 @@
 # SpaceLink
 
-Use another device as a second screen for a Windows PC.
+Use another device as a second screen for a Windows PC, or view and control an Android phone from another device.
 
-Current state: milestones 1 to 6 work and were tried on a Galaxy S10+, the Windows client and Chromium; a setup file for other PCs is built by `host/tools/build-installer.ps1` (milestone 7, see the roadmap). Apple devices (iPhone, iPad, Mac) are not supported.
+Current state: milestones 1 to 6 and 8 work and were tried on a Galaxy S10+, the Windows client and Chromium; a setup file for other PCs is built by `host/tools/build-installer.ps1` (milestone 7, see the roadmap). Apple devices (iPhone, iPad, Mac) are not supported.
 
 - **Pairing and security.** A new device pairs once with the PIN shown on the host, its QR code, or approval on the host; by default the host also asks before every later connection. All traffic is TLS; clients pin the host's certificate.
 - **Picture.** The host streams a display as H.264 (hardware encoder first); Android (MediaCodec), Windows (Media Foundation) and browsers (WebCodecs) decode it. Bitrate adapts when a viewer falls behind; dropped connections reconnect by themselves.
 - **Display modes** (as Windows' Win+P): Duplicate a display, or with the open-source Virtual Display Driver installed from the host, Extend the desktop onto the device or make it the Second screen only. The virtual monitor takes the device's shape and turns with it.
+- **A phone as host.** "Share this phone" in the Android app lets another phone, a tablet, a browser or the Windows client view this phone and, with SpaceLink's accessibility service switched on, control it by touch (milestone 8).
 - **Control.** Touch, trackpad mode, mouse, pen and keyboard (with an on-screen key bar), switched per device on the host; the host's pointer is drawn on the client. Screenshots save the host's screen on the device.
 
 The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and English.

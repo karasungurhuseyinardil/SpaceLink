@@ -13,6 +13,8 @@ import '../../ui/sl_widgets.dart';
 import '../history/history_screen.dart';
 import '../../core/protocol/pairing_link.dart';
 import '../pairing/pairing_screen.dart';
+import '../share/share_controller.dart';
+import '../share/share_screen.dart';
 import 'connection_controller.dart';
 
 /// Width from which the two-column layout of the web design is used.
@@ -27,6 +29,8 @@ class DiscoverScreen extends StatelessWidget {
     required this.settings,
     required this.onOpenUsbGuide,
     required this.onConnectRecent,
+    this.share,
+    this.onOpenShare,
   });
 
   final ConnectionController controller;
@@ -34,12 +38,22 @@ class DiscoverScreen extends StatelessWidget {
   final VoidCallback onOpenUsbGuide;
   final void Function(RecentHost host) onConnectRecent;
 
+  /// Sharing this device's screen (Android); null hides the entry.
+  final ShareController? share;
+  final VoidCallback? onOpenShare;
+
   @override
   Widget build(BuildContext context) {
+    final shareCard = share == null || onOpenShare == null ? null : ShareCard(controller: share!, onTap: onOpenShare!);
     return LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth >= wideLayoutBreakpoint
-          ? _WideLayout(controller: controller, settings: settings, onConnectRecent: onConnectRecent)
-          : _NarrowLayout(controller: controller, onOpenUsbGuide: onOpenUsbGuide),
+          ? _WideLayout(
+              controller: controller,
+              settings: settings,
+              onConnectRecent: onConnectRecent,
+              shareCard: shareCard,
+            )
+          : _NarrowLayout(controller: controller, onOpenUsbGuide: onOpenUsbGuide, shareCard: shareCard),
     );
   }
 }
@@ -378,10 +392,11 @@ class _Header extends StatelessWidget {
 }
 
 class _NarrowLayout extends StatelessWidget {
-  const _NarrowLayout({required this.controller, required this.onOpenUsbGuide});
+  const _NarrowLayout({required this.controller, required this.onOpenUsbGuide, this.shareCard});
 
   final ConnectionController controller;
   final VoidCallback onOpenUsbGuide;
+  final Widget? shareCard;
 
   @override
   Widget build(BuildContext context) {
@@ -395,6 +410,8 @@ class _NarrowLayout extends StatelessWidget {
         const SizedBox(height: SlSpace.gutter),
         const Divider(),
         const SizedBox(height: SlSpace.gutter),
+
+        if (shareCard != null) ...[shareCard!, const SizedBox(height: SlSpace.md)],
 
         // Direct cable link: a guide to USB tethering and adb port forwarding.
         SlCard(
@@ -541,11 +558,12 @@ class _ActionCard extends StatelessWidget {
 }
 
 class _WideLayout extends StatelessWidget {
-  const _WideLayout({required this.controller, required this.settings, required this.onConnectRecent});
+  const _WideLayout({required this.controller, required this.settings, required this.onConnectRecent, this.shareCard});
 
   final ConnectionController controller;
   final ClientSettings settings;
   final void Function(RecentHost host) onConnectRecent;
+  final Widget? shareCard;
 
   @override
   Widget build(BuildContext context) {
@@ -555,6 +573,7 @@ class _WideLayout extends StatelessWidget {
     final left = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (shareCard != null) ...[shareCard!, const SizedBox(height: SlSpace.margin)],
         SlCard(
           padding: const EdgeInsets.all(SlSpace.margin),
           child: Column(

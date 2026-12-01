@@ -99,3 +99,18 @@ Apple devices (iPhone, iPad, Mac) were dropped on 2026-12-01: no iOS build, the 
 Acceptance:
 - [x] Host setup file for other PCs, including the virtual display driver and the web client — `host/tools/build-installer.ps1` (Inno Setup 6, self-contained .NET, per user, no administrator rights). Checked on this PC: silent install, the host started and served the web client, "Start with Windows" wrote the Run entry, uninstall removed the files and the Apps entry and kept the settings, reinstall worked
 - [ ] Code-signed setup file and client packages — needs a code-signing certificate; unsigned, SmartScreen warns "unknown publisher"
+
+## 8. Android phone as host — done, needs a two-phone test
+
+A phone shares its own screen from the SpaceLink app ("Share this phone" on the Discover tab), so another phone, a tablet, a browser or the Windows client can view and control it. Same protocol, pairing and TLS as SpaceLink Host (D25).
+
+- Dart host (`client/lib/host/`): Hello/Auth, PIN pairing (5 tries, lockout, new PIN after use), approval and "ask before every connection", tokens stored as SHA-256, ping, key frames for new viewers, forgetting a device ends its sessions; mDNS advertising, so phones show up in other devices' lists.
+- Android (`ScreenCaptureService`, `ScreenSharePlugin`, `ControlService`, `HostCertificate`): MediaProjection in a foreground service with a notification, H.264 Baseline at up to 1280 px on the long side, 30 fps, 6 Mbit/s, the last picture repeated every 250 ms when the screen is still; rotation rebuilds the encoder and resizes the same virtual display (Android 14 allows one per projection).
+- Control: an accessibility service the user switches on (the share screen links to the setting). Touch and pen as gestures (taps, long presses, swipes, pinches), the left mouse button as a finger, the wheel as a swipe, right click and Escape as Back, the Windows key as Home, typing into the focused field.
+
+Acceptance:
+- [x] Protocol tested against the real client connection code (`client/test/phone_host_test.dart`): PIN pairing, a wrong PIN, approval instead of a PIN, a paired device rejected when asked, forgetting ends the session, view-only, version mismatch, first frame a key frame
+- [x] Shares on Android 14 (emulator, Pixel 7 profile): `client/tool/probe.dart` paired over TLS through adb port forwarding with the PIN and with approval on the phone; the certificate matched the one shown; 576×1280 H.264 decoded without errors by ffmpeg and showed the phone's screen; turning the phone sideways changed the stream to 1280×576; the host kept answering with the app in the background
+- [x] A tap sent from the probe pressed a button on the phone (accessibility service)
+- [ ] Tried phone to phone over Wi-Fi with two real phones
+

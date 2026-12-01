@@ -10,6 +10,8 @@ import '../core/discovery/host_discovery.dart';
 import '../core/protocol_info.dart';
 import '../core/video/video_decoder.dart';
 import 'channel_video_decoder.dart';
+import 'android_share.dart';
+import '../features/share/share_controller.dart';
 
 export 'network_diagnosis_native.dart';
 export 'secure_channel_native.dart';
@@ -129,3 +131,6 @@ class _NsdHostDiscovery implements HostDiscovery {
     return service.host;
   }
 }
+
+/// This device as a SpaceLink host; Android only.
+ShareController? createShareController() => Platform.isAndroid ? AndroidShareController() : null;

@@ -99,7 +99,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get manualInvalid => '192.168.1.20 gibi bir adres girin';
 
   @override
-  String get hostsTitle => 'Keşfedilen Windows Bilgisayarları';
+  String get hostsTitle => 'Keşfedilen Bilgisayarlar ve Telefonlar';
 
   @override
   String hostsReadyCount(int count) {
@@ -107,7 +107,8 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get hostsSearching => 'SpaceLink Host çalışan bilgisayarlar aranıyor…';
+  String get hostsSearching =>
+      'SpaceLink Host çalışan bilgisayarlar ve ekranını paylaşan telefonlar aranıyor…';
 
   @override
   String get hostsUnsupported =>
@@ -716,4 +717,119 @@ class AppLocalizationsTr extends AppLocalizations {
   String approvalSubtitle(String host) {
     return 'Bu cihaz $host ile eşleşmiş.';
   }
+
+  @override
+  String get shareCardTitle => 'Bu telefonu paylaş';
+
+  @override
+  String get shareCardBody =>
+      'Başka bir telefon, tablet ya da bilgisayar bu ekranı görsün ve kontrol etsin.';
+
+  @override
+  String get shareTitle => 'Bu ekranı paylaş';
+
+  @override
+  String get shareIntro =>
+      'SpaceLink\'li diğer cihazlar bu telefonu görebilir ve izin verirsen dokunarak kontrol edebilir. Listelerinde bulur, QR kodu tarar ya da adresi ve PIN\'i yazarlar.';
+
+  @override
+  String get shareStart => 'Paylaşmayı başlat';
+
+  @override
+  String get shareStop => 'Paylaşmayı durdur';
+
+  @override
+  String get shareStarting => 'Başlatılıyor…';
+
+  @override
+  String get shareLive => 'Paylaşılıyor';
+
+  @override
+  String get shareAddress => 'Adres';
+
+  @override
+  String get sharePin => 'Yeni cihazlar için PIN';
+
+  @override
+  String get shareQrHint =>
+      'Diğer cihazda SpaceLink ile tara: tek adımda bağlanır ve eşleşir.';
+
+  @override
+  String get shareFingerprint => 'Sertifika';
+
+  @override
+  String get shareControlTitle => 'Uzaktan kontrol';
+
+  @override
+  String get shareControlOff =>
+      'Android, diğer cihazların bu telefona dokunmasına yalnızca bir erişilebilirlik hizmetiyle izin verir. Ayarlar > Erişilebilirlik\'te \"SpaceLink uzaktan kontrol\"ü açıp geri dön.';
+
+  @override
+  String get shareControlOpen => 'Erişilebilirlik ayarlarını aç';
+
+  @override
+  String get shareControlReady =>
+      'Açık: izleyenler dokunabilir, kaydırabilir, Geri ve Ana ekrana gidebilir, seçili alana yazabilir.';
+
+  @override
+  String get shareAllowControl => 'Kontrole izin ver';
+
+  @override
+  String get shareAllowControlBody => 'Kapalıyken izleyenler yalnızca izler.';
+
+  @override
+  String get shareAsk => 'Her bağlantıda sor';
+
+  @override
+  String get shareAskBody =>
+      'Eşleşmiş cihazlar her seferinde senin onayını bekler.';
+
+  @override
+  String get shareRequests => 'Seni bekleyenler';
+
+  @override
+  String get shareRequestNew => 'bu telefonla eşleşmek istiyor';
+
+  @override
+  String get shareRequestKnown => 'bağlanmak istiyor';
+
+  @override
+  String get shareApprove => 'Kabul et';
+
+  @override
+  String get shareReject => 'Reddet';
+
+  @override
+  String get shareViewers => 'Bağlı';
+
+  @override
+  String get shareNoViewers => 'Bu telefonu izleyen cihaz yok.';
+
+  @override
+  String get shareDisconnect => 'Bağlantıyı kes';
+
+  @override
+  String get sharePaired => 'Eşleşmiş cihazlar';
+
+  @override
+  String get shareForget => 'Unut';
+
+  @override
+  String get shareProblemDenied => 'Ekran kaydına izin verilmedi.';
+
+  @override
+  String shareProblemPort(int port) {
+    return '$port portu kullanımda; başka bir uygulama paylaşıyor olabilir.';
+  }
+
+  @override
+  String get shareProblemCapture =>
+      'Bu telefon ekranını yakalayamadı ya da kodlayamadı.';
+
+  @override
+  String get shareProblemSystem => 'Paylaşım sistemden durduruldu.';
+
+  @override
+  String get shareBackgroundNote =>
+      'Uygulamadan çıksan da paylaşım sürer; bir bildirim bunu gösterir. SpaceLink\'i son uygulamalardan kaydırıp kapatmak durdurur.';
 }

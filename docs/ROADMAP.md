@@ -63,7 +63,7 @@ Flutter web build decodes with WebCodecs and connects by manual address or QR co
 Acceptance:
 - [x] Works in current Chrome and Edge — checked in Chromium: served by the host, paired by PIN, showed the host's screen live with its pointer (about 15 fps in headless Chromium with software decoding)
 - [x] Unsupported browsers get a clear message — without WebCodecs (or over plain http) the connected screen says how to open the page from the host
-- [ ] Tried in a browser on a phone or tablet
+- [x] Tried in a browser on a phone or tablet: Samsung Internet on the Galaxy S10+, landscape (the user, 2026-11-21); the side dock was fixed to fit its short window
 
 ## 5. UI from Stitch designs — skeleton done, brought forward
 
@@ -73,7 +73,7 @@ Acceptance:
 - [x] Design system (colors, Inter + JetBrains Mono, spacing, shapes) applied to host and client
 - [x] All 13 designed screens exist and are reachable; unbuilt parts are disabled and tagged "Soon", with no sample data
 - [x] Turkish and English, switchable at runtime
-- [ ] Each "Soon" section switched on as its feature lands. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android, iOS), real client capabilities, and a saved language. QR pairing (scan on Android, iOS and secure-context browsers; paste the link anywhere) and input are done too. Encryption (TLS, protocol v3) and web video are done too. Virtual displays were removed from the UI by decision (milestone 6).
+- [x] Each "Soon" section switched on as its feature lands; no "Soon" is left in either app. Done: every host page; on the client the USB guide (USB tethering and `adb reverse`), History (recent computers, one-tap reconnect), Performance (latency, frame rate and bitrate over the last minute, session totals; also from the connected screen), network diagnosis (same network, name, TCP port, WebSocket answer; web: WebSocket only), picture fit/fill, keep screen on (Android, Windows), orientation lock (Android, iOS), real client capabilities, and a saved language. QR pairing (scan on Android, iOS and secure-context browsers; paste the link anywhere) and input are done too. Encryption (TLS, protocol v3) and web video are done too. Virtual displays were removed from the UI by decision (milestone 6).
 - [ ] Host and client screens match the approved designs in full (possible only once the features exist)
 
 Checked by running: the host, the Windows client, and the web client in a browser at phone and desktop widths; the client's Performance view and History against a live host. On the Galaxy S10+: keep screen on (FLAG_KEEP_SCREEN_ON set while connected), orientation lock, full screen while connected, and the side dock in landscape. Not tried: USB tethering.

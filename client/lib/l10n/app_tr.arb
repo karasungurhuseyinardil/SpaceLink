@@ -122,7 +122,6 @@
   "usbTetherBody": "Kablo, telefonla bilgisayar arasında küçük, özel bir ağa dönüşür. Wi-Fi olmadan çalışır.",
   "usbTetherStep1": "Cihazı USB kablosuyla bilgisayara bağlayın.",
   "usbTetherStep2Android": "Telefonda Ayarlar > Ağ ve internet > Hotspot ve tethering bölümünü açıp USB tethering'i açın.",
-  "usbTetherStep2Ios": "iPhone veya iPad'de Ayarlar > Kişisel Erişim Noktası'nı açın, ardından bilgisayara güvenmeyi seçin.",
   "usbTetherStep3": "Keşfet'e dönün: bilgisayar birkaç saniye içinde listede görünür. Her zamanki gibi bağlanın.",
   "usbAdbTitle": "adb port yönlendirme",
   "usbAdbBody": "USB hata ayıklaması açık Android cihazlar için. Telefon, kablo üzerinden bilgisayara 127.0.0.1 adresiyle ulaşır.",

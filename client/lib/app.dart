@@ -71,7 +71,6 @@ class _SpaceLinkAppState extends State<SpaceLinkApp> {
   static String _fallbackName(String platform) => switch (platform) {
     'web' => 'Web browser',
     'android' => 'Android device',
-    'ios' => 'iOS device',
     _ => 'SpaceLink client',
   };
 

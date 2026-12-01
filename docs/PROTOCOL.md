@@ -114,7 +114,7 @@ First message on every connection, sent by the client.
 | `protocolVersion` | integer | Protocol version the client speaks |
 | `clientId` | string | Stable random identifier of this client installation, 1 to 128 characters. Clients use 32 lowercase hex digits (128 random bits) |
 | `clientName` | string | Name to show on the host |
-| `platform` | string | `android`, `ios`, `windows`, `web`, … (informational) |
+| `platform` | string | `android`, `windows`, `web`, … (informational) |
 | `screenWidth` | integer | Client screen width, physical pixels |
 | `screenHeight` | integer | Client screen height, physical pixels |
 | `codecs` | array of strings | Video codecs the client can decode; `h264` |

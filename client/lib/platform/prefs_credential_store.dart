@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/session/credentials.dart';
 
 /// [CredentialStore] kept in the platform's preferences (SharedPreferences
-/// on Android, NSUserDefaults on iOS, a JSON file on Windows, localStorage
+/// on Android, a JSON file on Windows, localStorage
 /// on the web).
 ///
 /// Tokens are stored as plain values. They only let this client connect to

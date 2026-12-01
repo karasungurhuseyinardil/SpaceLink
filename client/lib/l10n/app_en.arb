@@ -233,7 +233,6 @@
   "usbTetherBody": "The cable becomes a small private network between the phone and the computer. Works without Wi-Fi.",
   "usbTetherStep1": "Connect the device to the computer with a USB cable.",
   "usbTetherStep2Android": "On the phone open Settings > Network & internet > Hotspot & tethering and turn on USB tethering.",
-  "usbTetherStep2Ios": "On the iPhone or iPad turn on Settings > Personal Hotspot, then choose to trust the computer.",
   "usbTetherStep3": "Return to Discover: the computer appears in the list within a few seconds. Connect to it as usual.",
   "usbAdbTitle": "adb port forwarding",
   "usbAdbBody": "For Android devices with USB debugging on. The phone reaches the computer through the cable on 127.0.0.1.",

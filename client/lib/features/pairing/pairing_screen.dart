@@ -11,7 +11,7 @@ import '../../ui/sl_widgets.dart';
 /// QR scanner and pairing-link entry. Design: mobile-03-qr-pin-pairing.
 ///
 /// SpaceLink Host shows a QR code holding a [PairingLink]: the computer's
-/// addresses and its current PIN. Scanning it (Android, iOS, browsers on
+/// addresses and its current PIN. Scanning it (Android, browsers on
 /// https or localhost) or pasting the link (any platform) connects and pairs
 /// in one step. Typing the PIN by hand happens after connecting by address.
 class PairingScreen extends StatefulWidget {
@@ -26,9 +26,9 @@ class PairingScreen extends StatefulWidget {
   /// Overrides the platform check (tests).
   final bool? scannerSupported;
 
-  /// Camera scanning exists on Android, iOS and in browsers; not on Windows.
+  /// Camera scanning exists on Android and in browsers; not on Windows.
   static bool get platformHasScanner =>
-      kIsWeb || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android;
 
   @override
   State<PairingScreen> createState() => _PairingScreenState();

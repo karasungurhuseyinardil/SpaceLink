@@ -426,10 +426,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Telefonda Ayarlar > Ağ ve internet > Hotspot ve tethering bölümünü açıp USB tethering\'i açın.';
 
   @override
-  String get usbTetherStep2Ios =>
-      'iPhone veya iPad\'de Ayarlar > Kişisel Erişim Noktası\'nı açın, ardından bilgisayara güvenmeyi seçin.';
-
-  @override
   String get usbTetherStep3 =>
       'Keşfet\'e dönün: bilgisayar birkaç saniye içinde listede görünür. Her zamanki gibi bağlanın.';
 

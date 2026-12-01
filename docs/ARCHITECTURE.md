@@ -13,7 +13,7 @@ Use another device as a second screen for a Windows PC over the local network. T
 | D1 | Host platform | Windows only | Product scope |
 | D2 | Host stack | .NET 10, C# | Direct access to Windows capture and Media Foundation APIs; SDK already available |
 | D3 | Host UI | WPF | Builds with the plain `dotnet` CLI; UI is a thin settings shell |
-| D4 | Client stack | One Flutter app for Android, Windows, iOS/iPadOS, Web | Single codebase for four targets |
+| D4 | Client stack | One Flutter app for Android, Windows, Web | Single codebase for three targets; Apple devices (iPhone, iPad, Mac) are out of scope (decision 2026-12-01) |
 | D5 | Display mode | Mirror an existing display first; extended desktop later via an IddCx virtual display driver | Driver needs WDK and signing; isolated behind `IDisplayProvider` so nothing else changes when it arrives |
 | D6 | Transport | WebSocket, binary frames, for both control and video | Browsers cannot open raw TCP/UDP. Kept behind `ITransport` so a UDP/WebRTC path can be added if latency requires |
 | D7 | Video codec | H.264 (Annex B), hardware encode on host | Hardware decode exists on every client target, including WebCodecs |
@@ -34,12 +34,12 @@ Use another device as a second screen for a Windows PC over the local network. T
 
 | D20 | Input and pointer (milestone 3) | Clients send input as JSON InputEvents in picture coordinates 0–65535; `InputRouter` (Core) checks ranges and tracks what is held, `IInputInjector` (Windows: SendInput with scan codes, touch injection, synthetic pen) puts it in. Each paired device has a Control permission, on by default. The pointer is sent as its own messages and drawn by the client | Coordinates independent of resolution; physical keys follow the host's layout; nothing stays pressed when a client drops; the pointer moves without waiting for a video frame |
 
-| D21 | QR pairing | The host's QR code is a `spacelink://pair` link with its addresses and current PIN (QRCoder on the host). Clients scan it with `mobile_scanner` (Android, iOS, browsers in a secure context) or paste the link (Windows, and as a fallback everywhere) | One step instead of typing an address and a PIN; Windows has no camera scanning in `mobile_scanner` |
+| D21 | QR pairing | The host's QR code is a `spacelink://pair` link with its addresses and current PIN (QRCoder on the host). Clients scan it with `mobile_scanner` (Android, browsers in a secure context) or paste the link (Windows, and as a fallback everywhere) | One step instead of typing an address and a PIN; Windows has no camera scanning in `mobile_scanner` |
 
 | D22 | Encryption (protocol v3) | TLS only (`wss://`) with a self-signed ECDSA P-256 certificate per host, kept in the user's Windows certificate store; native clients pin its SHA-256 per host (from the pairing link, else on first trusted use) and check it before sending the token; browsers accept it once on an https page the host serves | No certificate authority exists for LAN devices; pinning gives the same protection after pairing. `crypto` and `web` packages added to the client |
 
 | D23 | Web client delivery | SpaceLink Host serves the Flutter web build (`--no-web-resources-cdn`, copied into its output) on its TLS port; the web client decodes with WebCodecs into a canvas shown by HtmlElementView | WebCodecs and the camera need a secure context; one origin means one certificate to accept, and no internet access is needed |
-| D24 | App icons | Drawn from the Stitch logo by `client/tool/make_icons.py` (Pillow) at 4096 px and scaled down: Android legacy and adaptive, iOS, web favicon/PWA/maskable, Windows `.ico`, in-app logo | The design's 240 px PNG is too small for 512–1024 px icons; a script keeps them reproducible |
+| D24 | App icons | Drawn from the Stitch logo by `client/tool/make_icons.py` (Pillow) at 4096 px and scaled down: Android legacy and adaptive, web favicon/PWA/maskable, Windows `.ico`, in-app logo | The design's 240 px PNG is too small for 512–1024 px icons; a script keeps them reproducible |
 
 D10 to D15 were taken during implementation and approved on 2026-11-14 together with D16 to D18. Changing any decision requires explicit approval.
 
@@ -161,5 +161,4 @@ Which parts are live today:
 - Input was checked end to end with automated tests (protocol, router, host server with a recording injector, and the real injector moving the pointer to an exact pixel). Driving the host from the Windows client on the same PC cannot be tried by hand (the pointer would feed back into itself); touch and trackpad mode were checked from a phone; the on-screen keyboard and pen still need a device test.
 - The Windows client converts NV12 to RGBA on the CPU (BT.709 limited range); fine at 1080p30, a GPU path would be needed for higher rates.
 - On Android, the decoder does not yet handle the app going to the background and back (the texture surface is recreated); reconnecting restores the picture.
-- iOS builds need a Mac. The `client/ios` folder is generated but unverified.
-- Release distribution of the milestone 6 driver needs an EV code-signing certificate.
+- The host setup (`host/tools/build-installer.ps1`) is not code-signed: Windows SmartScreen shows "unknown publisher" on other PCs until it is signed with a code-signing certificate. The virtual display driver it carries is already signed by its own project.

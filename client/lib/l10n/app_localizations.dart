@@ -830,12 +830,6 @@ abstract class AppLocalizations {
   /// **'On the phone open Settings > Network & internet > Hotspot & tethering and turn on USB tethering.'**
   String get usbTetherStep2Android;
 
-  /// No description provided for @usbTetherStep2Ios.
-  ///
-  /// In en, this message translates to:
-  /// **'On the iPhone or iPad turn on Settings > Personal Hotspot, then choose to trust the computer.'**
-  String get usbTetherStep2Ios;
-
   /// No description provided for @usbTetherStep3.
   ///
   /// In en, this message translates to:

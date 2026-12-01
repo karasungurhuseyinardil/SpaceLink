@@ -16,7 +16,7 @@ export 'secure_channel_native.dart';
 
 HostDiscovery createHostDiscovery() => _NsdHostDiscovery();
 
-/// Native decoders exist for Android and Windows; iOS and macOS come later.
+/// Native decoders exist for Android and Windows.
 VideoDecoder createVideoDecoder() =>
     Platform.isAndroid || Platform.isWindows ? ChannelVideoDecoder() : const UnsupportedVideoDecoder();
 
@@ -58,14 +58,14 @@ Future<String?> saveScreenshot(List<int> png, String name) async {
 Widget videoView(int id) => Texture(textureId: id, filterQuality: FilterQuality.medium);
 
 /// Network name of this device, or null when the OS gives nothing useful
-/// (Android and iOS report "localhost").
+/// (Android reports "localhost").
 String? deviceName() {
   final name = Platform.localHostname;
   return name.isEmpty || name == 'localhost' ? null : name;
 }
 
 /// mDNS / DNS-SD browsing through the operating system's own service
-/// (Android NsdManager, Apple Bonjour, Windows DNS-SD).
+/// (Android NsdManager, Windows DNS-SD).
 class _NsdHostDiscovery implements HostDiscovery {
   final _hosts = StreamController<List<DiscoveredHost>>.broadcast();
   nsd.Discovery? _discovery;

@@ -428,10 +428,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'On the phone open Settings > Network & internet > Hotspot & tethering and turn on USB tethering.';
 
   @override
-  String get usbTetherStep2Ios =>
-      'On the iPhone or iPad turn on Settings > Personal Hotspot, then choose to trust the computer.';
-
-  @override
   String get usbTetherStep3 =>
       'Return to Discover: the computer appears in the list within a few seconds. Connect to it as usual.';
 

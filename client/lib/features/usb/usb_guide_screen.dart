@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/protocol_info.dart';
@@ -22,7 +21,6 @@ class UsbGuideScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final muted = SlText.bodyMd.copyWith(color: SlColors.onSurfaceVariant);
-    final apple = defaultTargetPlatform == TargetPlatform.iOS;
     const port = ProtocolInfo.defaultPort;
 
     return Scaffold(
@@ -49,48 +47,46 @@ class UsbGuideScreen extends StatelessWidget {
                       Text(l.usbTetherBody, style: muted),
                       const SizedBox(height: SlSpace.md),
                       _Step(1, l.usbTetherStep1),
-                      _Step(2, apple ? l.usbTetherStep2Ios : l.usbTetherStep2Android),
+                      _Step(2, l.usbTetherStep2Android),
                       _Step(3, l.usbTetherStep3),
                     ],
                   ),
                 ),
-                if (!apple) ...[
-                  const SizedBox(height: SlSpace.gutter),
-                  SlCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SlSectionHeader(icon: Icons.terminal, title: l.usbAdbTitle),
-                        const SizedBox(height: SlSpace.sm),
-                        Text(l.usbAdbBody, style: muted),
-                        const SizedBox(height: SlSpace.md),
-                        _Step(1, l.usbAdbStep1),
-                        _Step(2, l.usbAdbStep2),
-                        Container(
-                          margin: const EdgeInsets.only(left: 32, bottom: SlSpace.md),
-                          padding: const EdgeInsets.all(SlSpace.md),
-                          decoration: BoxDecoration(
-                            color: SlColors.lowest,
-                            borderRadius: SlRadius.control,
-                            border: Border.all(color: SlColors.outlineVariant),
-                          ),
-                          child: SelectableText(
-                            'adb reverse tcp:$port tcp:$port',
-                            style: SlText.mono(13, color: SlColors.secondary),
-                          ),
+                const SizedBox(height: SlSpace.gutter),
+                SlCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SlSectionHeader(icon: Icons.terminal, title: l.usbAdbTitle),
+                      const SizedBox(height: SlSpace.sm),
+                      Text(l.usbAdbBody, style: muted),
+                      const SizedBox(height: SlSpace.md),
+                      _Step(1, l.usbAdbStep1),
+                      _Step(2, l.usbAdbStep2),
+                      Container(
+                        margin: const EdgeInsets.only(left: 32, bottom: SlSpace.md),
+                        padding: const EdgeInsets.all(SlSpace.md),
+                        decoration: BoxDecoration(
+                          color: SlColors.lowest,
+                          borderRadius: SlRadius.control,
+                          border: Border.all(color: SlColors.outlineVariant),
                         ),
-                        _Step(3, l.usbAdbStep3),
-                        const SizedBox(height: SlSpace.sm),
-                        FilledButton.icon(
-                          key: const Key('usb-loopback'),
-                          onPressed: onConnectLoopback,
-                          icon: const Icon(Icons.link, size: 18),
-                          label: Text(l.usbAdbConnect(port)),
+                        child: SelectableText(
+                          'adb reverse tcp:$port tcp:$port',
+                          style: SlText.mono(13, color: SlColors.secondary),
                         ),
-                      ],
-                    ),
+                      ),
+                      _Step(3, l.usbAdbStep3),
+                      const SizedBox(height: SlSpace.sm),
+                      FilledButton.icon(
+                        key: const Key('usb-loopback'),
+                        onPressed: onConnectLoopback,
+                        icon: const Icon(Icons.link, size: 18),
+                        label: Text(l.usbAdbConnect(port)),
+                      ),
+                    ],
                   ),
-                ],
+                ),
                 const SizedBox(height: SlSpace.gutter),
                 SlCard(
                   color: SlColors.lowest,

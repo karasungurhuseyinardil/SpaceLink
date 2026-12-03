@@ -49,7 +49,8 @@ export default function SiteLayout() {
 
           <div className="flex items-center gap-1">
             <Link
-              to={switchLanguagePath(pathname, other)}
+              to={switchLanguagePath(pathname, other) + hash}
+              preventScrollReset
               className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm text-muted hover:bg-line hover:text-fg"
               hrefLang={other}
               aria-label={other === "tr" ? "Türkçe" : "English"}

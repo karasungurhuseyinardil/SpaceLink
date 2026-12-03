@@ -22,7 +22,10 @@ public class AppVersion
     public long? FileSizeBytes { get; set; }
     /// <summary>SHA-256 of the uploaded file (lowercase hex), shown next to the download.</summary>
     public string? Sha256 { get; set; }
+    /// <summary>Release notes in Turkish (also the fallback when the English text is empty).</summary>
     public string? ReleaseNotes { get; set; }
+    /// <summary>Release notes in English.</summary>
+    public string? ReleaseNotesEn { get; set; }
     public bool IsPublished { get; set; }
     public DateTimeOffset? PublishedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

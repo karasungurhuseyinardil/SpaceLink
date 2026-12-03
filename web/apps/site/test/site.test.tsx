@@ -4,7 +4,7 @@ import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dictionaries, format, langFromPath, localePath, switchLanguagePath } from "../app/i18n";
 import Contact, { validateContact } from "../app/routes/contact";
-import { DownloadSection } from "../app/components/download";
+import { DownloadSection, releaseNotesFor } from "../app/components/download";
 import { clearSiteConfig } from "../app/lib/api";
 
 describe("i18n paths", () => {
@@ -120,5 +120,16 @@ describe("download section", () => {
     render(<Stub initialEntries={["/"]} />);
     expect(await screen.findByText(/Downloads are paused/)).toBeInTheDocument();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
+  });
+});
+
+describe("release notes language", () => {
+  it("shows the page language and falls back to the other one", () => {
+    const both = { releaseNotes: "İlk sürüm.", releaseNotesEn: "First release." };
+    expect(releaseNotesFor(both, "tr")).toBe("İlk sürüm.");
+    expect(releaseNotesFor(both, "en")).toBe("First release.");
+    expect(releaseNotesFor({ releaseNotes: "İlk sürüm.", releaseNotesEn: null }, "en")).toBe("İlk sürüm.");
+    expect(releaseNotesFor({ releaseNotes: " ", releaseNotesEn: "First release." }, "tr")).toBe("First release.");
+    expect(releaseNotesFor({ releaseNotes: null, releaseNotesEn: null }, "en")).toBeNull();
   });
 });

@@ -69,7 +69,8 @@ function PlatformCard({ platform, Icon, loading, enabled, release }: {
   enabled: boolean;
   release: Release | null;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const notes = release ? releaseNotesFor(release, lang) : null;
   const text = t.download.platforms[platform];
   const available = enabled && release !== null;
 
@@ -105,10 +106,10 @@ function PlatformCard({ platform, Icon, loading, enabled, release }: {
                 <span className="text-fg">{t.download.sha}</span> {release.sha256}
               </p>
             )}
-            {release.releaseNotes && (
+            {notes && (
               <details className="mt-3">
                 <summary className="cursor-pointer text-fg">{t.download.notes}</summary>
-                <p className="mt-2 whitespace-pre-line">{release.releaseNotes}</p>
+                <p className="mt-2 whitespace-pre-line">{notes}</p>
               </details>
             )}
           </>
@@ -159,4 +160,10 @@ export function AnnouncementBar() {
       ))}
     </div>
   );
+}
+
+/** Release notes in the page language; falls back to the other language when only one was written. */
+export function releaseNotesFor(release: Pick<Release, "releaseNotes" | "releaseNotesEn">, lang: "en" | "tr"): string | null {
+  const [first, second] = lang === "en" ? [release.releaseNotesEn, release.releaseNotes] : [release.releaseNotes, release.releaseNotesEn];
+  return first?.trim() || second?.trim() || null;
 }

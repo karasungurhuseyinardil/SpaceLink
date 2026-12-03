@@ -2221,6 +2221,7 @@ export interface components {
             fileSizeBytes?: number | null;
             sha256?: string | null;
             releaseNotes?: string | null;
+            releaseNotesEn?: string | null;
             isPublished: boolean;
             /** Format: date-time */
             publishedAt?: string | null;
@@ -2236,6 +2237,7 @@ export interface components {
             minSupportedBuild: number;
             downloadUrl?: string | null;
             releaseNotes?: string | null;
+            releaseNotesEn?: string | null;
             isPublished: boolean;
         };
         "Admin.AuditLogDto": {
@@ -2459,6 +2461,7 @@ export interface components {
             fileSizeBytes?: number | null;
             sha256?: string | null;
             releaseNotes?: string | null;
+            releaseNotesEn?: string | null;
             /** Format: date-time */
             publishedAt?: string | null;
         };

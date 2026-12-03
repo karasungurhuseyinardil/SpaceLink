@@ -7,7 +7,7 @@ import { ApiError, api, unwrap, type AppVersion, type AppVersionRequest } from "
 import { supabase } from "../lib/supabase";
 import { format, formatDate, useI18n } from "../lib/i18n";
 
-const empty: AppVersionRequest = { platform: "windows", version: "", buildNumber: 1, minSupportedBuild: 1, downloadUrl: null, releaseNotes: null, isPublished: false };
+const empty: AppVersionRequest = { platform: "windows", version: "", buildNumber: 1, minSupportedBuild: 1, downloadUrl: null, releaseNotes: null, releaseNotesEn: null, isPublished: false };
 
 /** The release in the dialog: `id` once it exists on the server, `wasPublished` when it is already live on the website. */
 type Editing = { id?: string; body: AppVersionRequest; file?: File | null; wasPublished?: boolean };
@@ -122,7 +122,7 @@ export function VersionsPage() {
               <Upload className="size-4" aria-hidden /> <span className="sr-only sm:not-sr-only">{t.versions.upload}</span>
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={() => setEditing({ id: v.id, body: { platform: v.platform, version: v.version, buildNumber: v.buildNumber, minSupportedBuild: v.minSupportedBuild, downloadUrl: v.downloadUrl ?? null, releaseNotes: v.releaseNotes ?? null, isPublished: v.isPublished }, wasPublished: v.isPublished })}>
+          <Button size="sm" variant="ghost" onClick={() => setEditing({ id: v.id, body: { platform: v.platform, version: v.version, buildNumber: v.buildNumber, minSupportedBuild: v.minSupportedBuild, downloadUrl: v.downloadUrl ?? null, releaseNotes: v.releaseNotes ?? null, releaseNotesEn: v.releaseNotesEn ?? null, isPublished: v.isPublished }, wasPublished: v.isPublished })}>
             {t.common.edit}
           </Button>
           <Button size="sm" variant="ghost" className="text-danger" onClick={() => setDeleting(v)}>
@@ -215,8 +215,13 @@ export function VersionsPage() {
               </Field>
             </div>
             <div className="sm:col-span-2">
-              <Field label={t.versions.notes} htmlFor="v-notes">
-                <Textarea id="v-notes" maxLength={4000} value={b.releaseNotes ?? ""} onChange={(e) => set({ releaseNotes: e.target.value || null })} />
+              <Field label={t.versions.notes} htmlFor="v-notes" hint={t.versions.notesHint}>
+                <Textarea id="v-notes" lang="tr" maxLength={4000} value={b.releaseNotes ?? ""} onChange={(e) => set({ releaseNotes: e.target.value || null })} />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field label={t.versions.notesEn} htmlFor="v-notes-en">
+                <Textarea id="v-notes-en" lang="en" maxLength={4000} value={b.releaseNotesEn ?? ""} onChange={(e) => set({ releaseNotesEn: e.target.value || null })} />
               </Field>
             </div>
             <label className="flex items-center gap-3 text-sm sm:col-span-2">

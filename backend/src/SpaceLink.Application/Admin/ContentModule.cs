@@ -71,10 +71,12 @@ public sealed class SystemSettingsAdminService(
 // ---------------------------------------------------------------------------
 public record AppVersionDto(
     Guid Id, string Platform, string Version, int BuildNumber, int MinSupportedBuild, string? DownloadUrl,
-    long? FileSizeBytes, string? Sha256, string? ReleaseNotes, bool IsPublished, DateTimeOffset? PublishedAt, DateTimeOffset CreatedAt);
+    long? FileSizeBytes, string? Sha256, string? ReleaseNotes, bool IsPublished, DateTimeOffset? PublishedAt, DateTimeOffset CreatedAt,
+    string? ReleaseNotesEn);
 
 public record AppVersionRequest(
-    string Platform, string Version, int BuildNumber, int MinSupportedBuild, string? DownloadUrl, string? ReleaseNotes, bool IsPublished);
+    string Platform, string Version, int BuildNumber, int MinSupportedBuild, string? DownloadUrl, string? ReleaseNotes, bool IsPublished,
+    string? ReleaseNotesEn = null);
 
 public record ArtifactUpload(Stream Content, long Length, string FileName);
 
@@ -91,6 +93,7 @@ public class AppVersionRequestValidator : AbstractValidator<AppVersionRequest>
             .Must(u => u is null || Uri.TryCreate(u, UriKind.Absolute, out var uri) && IsAllowedDownloadUri(uri))
             .WithMessage("Download URL must be an https URL.");
         RuleFor(x => x.ReleaseNotes).MaximumLength(4000);
+        RuleFor(x => x.ReleaseNotesEn).MaximumLength(4000);
     }
 
     /// <summary>https anywhere; plain http only on this machine (local Supabase storage during development).</summary>
@@ -114,7 +117,7 @@ public sealed class AppVersionService(
 
     private static readonly Expression<Func<AppVersion, AppVersionDto>> ToDto = v => new AppVersionDto(
         v.Id, v.Platform, v.Version, v.BuildNumber, v.MinSupportedBuild, v.DownloadUrl, v.FileSizeBytes,
-        v.Sha256, v.ReleaseNotes, v.IsPublished, v.PublishedAt, v.CreatedAt);
+        v.Sha256, v.ReleaseNotes, v.IsPublished, v.PublishedAt, v.CreatedAt, v.ReleaseNotesEn);
 
     public async Task<IReadOnlyList<AppVersionDto>> ListAsync(string? platform, CancellationToken ct)
     {
@@ -239,6 +242,7 @@ public sealed class AppVersionService(
         v.BuildNumber = r.BuildNumber;
         v.MinSupportedBuild = r.MinSupportedBuild;
         v.ReleaseNotes = Text.Clean(r.ReleaseNotes);
+        v.ReleaseNotesEn = Text.Clean(r.ReleaseNotesEn);
         if (r.DownloadUrl is not null && Text.Clean(r.DownloadUrl) != v.DownloadUrl)
         {
             v.DownloadUrl = Text.Clean(r.DownloadUrl);

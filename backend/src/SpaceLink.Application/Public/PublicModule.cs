@@ -17,7 +17,8 @@ public record ReleaseDto(
     long? FileSizeBytes,
     string? Sha256,
     string? ReleaseNotes,
-    DateTimeOffset? PublishedAt);
+    DateTimeOffset? PublishedAt,
+    string? ReleaseNotesEn);
 
 public record AnnouncementDto(Guid Id, string Title, string Body, string Level, string Audience, DateTimeOffset StartsAt, DateTimeOffset? EndsAt);
 
@@ -109,7 +110,7 @@ public sealed class PublicService(
             .Where(v => v.Platform == platform && v.IsPublished && v.DownloadUrl != null)
             .OrderByDescending(v => v.BuildNumber)
             .Select(v => new ReleaseDto(v.Id, v.Platform, v.Version, v.BuildNumber, v.MinSupportedBuild, v.DownloadUrl,
-                v.FileSizeBytes, v.Sha256, v.ReleaseNotes, v.PublishedAt))
+                v.FileSizeBytes, v.Sha256, v.ReleaseNotes, v.PublishedAt, v.ReleaseNotesEn))
             .FirstOrDefaultAsync(ct);
 
     public async Task<string?> StartDownloadAsync(string platform, CancellationToken ct)

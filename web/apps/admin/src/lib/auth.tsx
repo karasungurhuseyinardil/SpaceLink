@@ -10,12 +10,36 @@ interface AuthValue {
   status: AuthStatus;
   me: Me | null;
   error: string | null;
+  /** True while `/me` is retried because the hosted API is starting (it sleeps when idle). */
+  waking: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   can: (permission: string) => boolean;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
+
+/** How long to keep retrying while the API wakes up (Render's free plan can take about a minute). */
+const WAKE_LIMIT_MS = 90_000;
+const WAKE_RETRY_MS = 3_000;
+
+/** No answer, or the host's "starting" answers: worth retrying, unlike 401/403. */
+function isWaking(e: unknown): boolean {
+  return e instanceof ApiError && (e.code === "network" || e.status === 502 || e.status === 503 || e.status === 504);
+}
+
+async function fetchMe(onWaking: (waking: boolean) => void): Promise<Me> {
+  const started = Date.now();
+  for (;;) {
+    try {
+      return await unwrap(api.GET("/api/v1/me"));
+    } catch (e) {
+      if (!isWaking(e) || Date.now() - started > WAKE_LIMIT_MS) throw e;
+      onWaking(true);
+      await new Promise((resolve) => setTimeout(resolve, WAKE_RETRY_MS));
+    }
+  }
+}
 
 /**
  * Supabase handles the session; the API decides access. A user is let in only when `/me`
@@ -26,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [waking, setWaking] = useState(false);
 
   const loadMe = useCallback(async (session: Session | null) => {
     if (!session) {
@@ -34,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const profile = await unwrap(api.GET("/api/v1/me"));
+      const profile = await fetchMe(setWaking);
       setMe(profile);
       setStatus(profile.permissions.length > 0 ? "ready" : "noAccess");
       setError(null);
@@ -44,6 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setMe(null);
       setStatus(code === "network" ? "signedOut" : "noAccess");
       if (code === "account_disabled" || code === "account_not_found") await supabase.auth.signOut();
+    } finally {
+      setWaking(false);
     }
   }, []);
 
@@ -71,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const can = (permission: string) => me?.permissions.includes(permission) ?? false;
 
-  return <AuthContext.Provider value={{ status, me, error, signIn, signOut, can }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ status, me, error, waking, signIn, signOut, can }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthValue {

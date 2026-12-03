@@ -53,9 +53,9 @@ function NotFoundPage() {
 }
 
 export function AppRoutes() {
-  const { status } = useAuth();
+  const { status, waking } = useAuth();
   const { t } = useI18n();
-  if (status === "loading") return <Spinner label={t.common.loading} />;
+  if (status === "loading") return <Spinner label={waking ? t.login.waking : t.common.loading} />;
   if (status !== "ready") return <LoginPage />;
   return (
     <Routes>

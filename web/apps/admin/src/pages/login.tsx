@@ -7,7 +7,7 @@ import { missingConfig } from "../lib/supabase";
 
 export function LoginPage() {
   const { t } = useI18n();
-  const { signIn, status, error, signOut } = useAuth();
+  const { signIn, status, error, waking, signOut } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,15 +76,15 @@ export function LoginPage() {
               </button>
             </div>
           </Field>
-          {message && (
+          {message && !waking && (
             <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
               {message}
             </p>
           )}
-          <Button type="submit" className="w-full" loading={busy}>
+          <Button type="submit" className="w-full" loading={busy || waking}>
             {t.login.submit}
           </Button>
-          {slow && (
+          {(slow || waking) && (
             <p className="text-center text-sm text-muted" role="status">
               {t.login.waking}
             </p>

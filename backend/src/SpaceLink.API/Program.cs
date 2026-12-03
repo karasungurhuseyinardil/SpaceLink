@@ -141,7 +141,8 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
-    app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous().DisableRateLimiting();
+    // GET and HEAD: uptime monitors (UptimeRobot) check with HEAD by default.
+    app.MapMethods("/health", [HttpMethods.Get, HttpMethods.Head], () => Results.Ok(new { status = "ok" })).AllowAnonymous().DisableRateLimiting();
     app.MapHealthChecks("/health/ready").AllowAnonymous().DisableRateLimiting();
 
     // Warm up signing keys so the first authenticated request does not wait.

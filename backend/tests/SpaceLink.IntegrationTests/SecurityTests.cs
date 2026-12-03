@@ -18,6 +18,15 @@ public class SecurityTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Health_answers_get_and_head()
+    {
+        // Uptime monitors such as UptimeRobot check with HEAD by default.
+        var client = api.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/health"))).StatusCode);
+    }
+
+    [Fact]
     public async Task Forged_token_is_rejected()
     {
         var client = api.CreateClient();

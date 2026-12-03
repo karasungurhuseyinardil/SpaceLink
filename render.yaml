@@ -1,0 +1,67 @@
+# Render Blueprint: SpaceLink API (Docker). Secrets are entered in the Render dashboard (sync: false).
+services:
+  - type: web
+    name: spacelink-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Supabase SESSION pooler (port 5432). Render has no IPv6, so the direct db.<ref> host does not work.
+      - key: ConnectionStrings__Database
+        sync: false
+      # SpaceLink's own Supabase project (https://<ref>.supabase.co), not MockGps'.
+      - key: Supabase__Url
+        sync: false
+      - key: Supabase__SecretKey
+        sync: false
+      - key: Swagger__Enabled
+        value: "false"
+      # Browser origins allowed to call the API (the public website).
+      - key: Cors__AllowedOrigins__0
+        value: https://spacelink-site.onrender.com
+      # Admin panel runs only locally (npm run dev:admin:prod), never deployed.
+      - key: Cors__AllowedOrigins__1
+        value: http://localhost:5176
+
+  # Public website: pre-rendered static pages (EN at /, TR at /tr). Only public values, no secrets.
+  - type: web
+    name: spacelink-site
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build -w @spacelink/site
+    staticPublishPath: apps/site/build/client
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - web/apps/site/**
+        - web/packages/**
+        - web/package.json
+        - web/package-lock.json
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_BASE_URL
+        value: https://spacelink-api.onrender.com/api/v1
+      - key: VITE_SITE_URL
+        value: https://spacelink-site.onrender.com
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      # Pre-rendered pages are served as files; anything else falls back to the client-side app.
+      - type: rewrite
+        source: /*
+        destination: /__spa-fallback.html

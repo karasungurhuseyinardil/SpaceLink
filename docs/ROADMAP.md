@@ -97,7 +97,11 @@ Found on the way: the host must be per-monitor DPI aware (a 100% virtual monitor
 Apple devices (iPhone, iPad, Mac) were dropped on 2026-12-01: no iOS build, the `client/ios` folder is gone.
 
 Acceptance:
-- [x] Host setup file for other PCs, including the virtual display driver and the web client — `host/tools/build-installer.ps1` (Inno Setup 6, self-contained .NET, per user, no administrator rights). Checked on this PC: silent install, the host started and served the web client, "Start with Windows" wrote the Run entry, uninstall removed the files and the Apps entry and kept the settings, reinstall worked
+- [x] Host setup file for other PCs, including the virtual display driver and the web client — `host/tools/build-installer.ps1` (Inno Setup 6, per user, no administrator rights). Checked on this PC: silent install, the host started and served the web client, "Start with Windows" wrote the Run entry, uninstall removed the files and the Apps entry and kept the settings, reinstall worked
+- [x] Small setup (about 9 MB, 2026-12-03): the host is framework-dependent and setup installs the .NET Desktop Runtime 10 from Microsoft only when it is missing; `-Offline` still builds the self-contained one (about 56 MB). Checked on this PC: with .NET present nothing is downloaded, files of an older self-contained install are removed, the host starts
+- [x] Android release APK signed with a release key kept outside Git (`client/android/key.properties`); arm64 APK about 26 MB
+- [x] Download website and admin panel (`backend/`, `supabase/`, `web/`, `render.yaml`): checked locally end to end (2026-12-03): the Windows setup and the APK were uploaded and published from the panel, the site listed both with size and SHA-256, downloading through the API gave files with matching SHA-256, and the panel counted both downloads
+- [ ] Website deployed (Supabase cloud project and Render) — needs the owner's accounts
 - [ ] Code-signed setup file and client packages — needs a code-signing certificate; unsigned, SmartScreen warns "unknown publisher"
 
 ## 8. Android phone as host — done, needs a two-phone test

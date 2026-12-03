@@ -1,0 +1,21 @@
+{
+  "name": "spacelink-web",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:site": "npm run dev -w @spacelink/site",
+    "dev:admin": "npm run dev -w @spacelink/admin",
+    "dev:admin:prod": "npm run dev:prod -w @spacelink/admin",
+    "build": "npm run build -w @spacelink/site && npm run build -w @spacelink/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "api:types": "npm run generate -w @spacelink/api-client"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

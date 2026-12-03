@@ -24,3 +24,17 @@ host/publish/
 # Setup made by host/tools/build-installer.ps1
 host/publish-setup/
 host/dist/
+
+# Website and admin (web/), API (backend/), Supabase (supabase/)
+node_modules/
+web/**/build/
+web/**/dist/
+web/**/.react-router/
+web/**/coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+backend/**/logs/
+supabase/.branches/
+supabase/.temp/

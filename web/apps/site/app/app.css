@@ -1,0 +1,20 @@
+@import "@spacelink/ui/tokens.css";
+@source "../../../packages/ui/src";
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.6; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@utility animate-pulse-ring {
+  animation: pulse-ring 2.4s var(--ease-brand) infinite;
+}
+
+/* Subtle grid (a screen's pixels) used as hero background. */
+@utility map-grid {
+  background-image:
+    linear-gradient(var(--sl-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sl-border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+}

@@ -25,6 +25,7 @@ The UI follows the Google Stitch designs in `designs/stitch/`, in Turkish and En
 | `protocol-fixtures/` | Canonical protocol bytes read by host and client tests |
 | `designs/` | Google Stitch UI exports and design system |
 | `docs/` | Architecture, roadmap, protocol |
+| `backend/`, `supabase/`, `web/` | Download website and admin panel (see below) |
 
 ## Requirements
 
@@ -46,10 +47,67 @@ Builds a Release host into `%LOCALAPPDATA%\Programs\SpaceLink Host` with desktop
 ## Setup file for other PCs
 
 ```
-powershell -ExecutionPolicy Bypass -File host	oolsuild-installer.ps1
+powershell -ExecutionPolicy Bypass -File host\tools\build-installer.ps1 [-Offline]
 ```
 
-Builds the web client, a self-contained host (the other PC needs no .NET) and `host\dist\SpaceLinkHost-Setup-<version>.exe` (about 56 MB, Turkish and English). It installs per user without administrator rights into the same folder as `install-host.ps1`, adds Start menu and optional desktop shortcuts, can turn on "Start with Windows", and registers an uninstaller in Settings > Apps; settings and paired devices survive updates and uninstalling. The file is not code-signed, so Windows SmartScreen says "unknown publisher" on other PCs ("More info" > "Run anyway") until it is signed with a code-signing certificate.
+Builds the web client, a Release host and `host\dist\SpaceLinkHost-Setup-<version>.exe` (about 9 MB, Turkish and English). The host is framework-dependent: when the PC lacks the .NET Desktop Runtime 10, setup downloads it from Microsoft and installs it (Windows asks for administrator approval once). `-Offline` builds `SpaceLinkHost-Setup-<version>-offline.exe` instead (about 56 MB, self-contained, nothing to download).
+
+Setup installs per user without administrator rights into the same folder as `install-host.ps1`, adds Start menu and optional desktop shortcuts, can turn on "Start with Windows", and registers an uninstaller in Settings > Apps; settings and paired devices survive updates and uninstalling. The file is not code-signed, so Windows SmartScreen says "unknown publisher" on other PCs ("More info" > "Run anyway") until it is signed with a code-signing certificate.
+
+## Android release APK
+
+```
+cd client
+flutter build apk --release --split-per-abi --target-platform android-arm64
+```
+
+Gives `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (about 26 MB; the universal APK is about 70 MB, over the 50 MB file limit of Supabase's free plan). Release builds are signed with the key named in `client/android/key.properties` (not in Git):
+
+```
+storeFile=C:/Users/<you>/.android/spacelink-release.jks
+storePassword=...
+keyPassword=...
+keyAlias=spacelink
+```
+
+Without that file they fall back to the debug key, which is fine locally but not for publishing. Keep a backup of the keystore and its password: Android installs an update only when it is signed with the same key as the installed app.
+
+## Website and admin panel
+
+A download site for the Windows setup and the Android APK, with an admin panel to publish releases, write announcements and read download counts. Same stack as MockGps, but its own Supabase project and ports, so the two never share a database or containers.
+
+| Path | What |
+|---|---|
+| `backend/` | ASP.NET Core API, .NET 10 (`/api/v1/public/*` for the site, `/api/v1/admin/*` for the panel) |
+| `supabase/` | Database migrations, row-level security, pgTAP tests, local Supabase config (project `spacelink`) |
+| `web/apps/site` | Public website, React Router 7, prerendered, Turkish and English |
+| `web/apps/admin` | Admin panel, Vite + React, run on your own computer only |
+| `render.yaml` | Render blueprint: the API (Docker) and the site (static) |
+
+Local run (Docker Desktop and Node 22 needed):
+
+```
+npx supabase start                                        # in the repo root; Studio at http://127.0.0.1:55323
+powershell -ExecutionPolicy Bypass -File backend\run-local.ps1   # API on http://localhost:5090 (Swagger at /swagger)
+cd web
+npm install
+npm run dev:site                                          # http://localhost:5175
+npm run dev:admin                                         # http://localhost:5176
+```
+
+Copy `web/apps/admin/.env.example` to `.env.local` and fill in the publishable key from `npx supabase status`. Admin accounts: add a user in Supabase Studio (Authentication > Add user), then run `supabase/scripts/grant_superadmin.sql` with their email. Sign-ups are off.
+
+Publishing a release: in the panel, Releases > New release, pick the platform, enter the version, choose the file (the `.exe` setup or the `.apk`), switch on Publish and save. The file goes to the `releases` storage bucket with its size and SHA-256; it is saved as a draft and published only after the upload succeeds. The site's download buttons go through `/api/v1/public/download/{platform}`, which counts the download and redirects to the file.
+
+Against the cloud: `npm run dev:admin:prod` runs the panel on your computer against the deployed API and Supabase (Vite mode `prod`: put the cloud API URL, Supabase URL and publishable key in `web/apps/admin/.env.prod.local`, shaped like `.env.example`). Deploying needs a Supabase cloud project (`npx supabase link`, `npx supabase db push`) and a Render account (the blueprint in `render.yaml`; fill in the `sync: false` values in the Render dashboard).
+
+Tests:
+
+```
+cd backend && dotnet test SpaceLink.sln            # unit and integration (integration needs local Supabase)
+npx supabase test db                                # row-level security (pgTAP)
+cd web && npm test && npm run typecheck
+```
 
 ## Build and test
 

@@ -74,7 +74,7 @@ Without that file they fall back to the debug key, which is fine locally but not
 
 ## Website and admin panel
 
-A download site for the Windows setup and the Android APK, with an admin panel to publish releases, write announcements and read download counts. Same stack as MockGps, but its own Supabase project and ports, so the two never share a database or containers.
+Live at https://spacelink-site.onrender.com (API: https://spacelink-api-2o76.onrender.com; on Render's free plan the API sleeps when idle, so the first request after a while takes up to a minute). A download site for the Windows setup and the Android APK, with an admin panel to publish releases, write announcements and read download counts. Same stack as MockGps, but its own Supabase project and ports, so the two never share a database or containers.
 
 | Path | What |
 |---|---|

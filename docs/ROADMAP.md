@@ -101,7 +101,7 @@ Acceptance:
 - [x] Small setup (about 9 MB, 2026-12-03): the host is framework-dependent and setup installs the .NET Desktop Runtime 10 from Microsoft only when it is missing; `-Offline` still builds the self-contained one (about 56 MB). Checked on this PC: with .NET present nothing is downloaded, files of an older self-contained install are removed, the host starts
 - [x] Android release APK signed with a release key kept outside Git (`client/android/key.properties`); arm64 APK about 26 MB
 - [x] Download website and admin panel (`backend/`, `supabase/`, `web/`, `render.yaml`): checked locally end to end (2026-12-03): the Windows setup and the APK were uploaded and published from the panel, the site listed both with size and SHA-256, downloading through the API gave files with matching SHA-256, and the panel counted both downloads
-- [ ] Website deployed (Supabase cloud project and Render) — needs the owner's accounts
+- [x] Website deployed (2026-12-03): https://spacelink-site.onrender.com, API https://spacelink-api-2o76.onrender.com (Render, Frankfurt), Supabase project "SpaceLink" (eu-central-1, separate from MockGps). Version 0.1.0 of the Windows setup and the Android APK published from the admin panel; downloading both through the live API gave files with matching SHA-256
 - [ ] Code-signed setup file and client packages — needs a code-signing certificate; unsigned, SmartScreen warns "unknown publisher"
 
 ## 8. Android phone as host — done, needs a two-phone test

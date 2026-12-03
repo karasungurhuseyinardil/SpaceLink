@@ -116,12 +116,12 @@ port = 55324
 [storage]
 enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
-file_size_limit = "200MiB"
+file_size_limit = "50MiB"
 
 # Uncomment to configure local storage buckets
 [storage.buckets.releases]
 public = true
-file_size_limit = "200MiB"
+file_size_limit = "50MiB"
 allowed_mime_types = ["application/vnd.android.package-archive", "application/vnd.microsoft.portable-executable", "application/octet-stream"]
 
 # Allow connections via S3 compatible clients

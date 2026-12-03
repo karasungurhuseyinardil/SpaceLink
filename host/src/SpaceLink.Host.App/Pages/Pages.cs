@@ -124,7 +124,19 @@ public partial class ConnectionsPage : UserControl
             _copiedTimer.Stop();
             CopyText.SetResourceReference(TextBlock.TextProperty, "S.Pair.Copy");
             CopyLinkText.SetResourceReference(TextBlock.TextProperty, "S.Pair.CopyLink");
+            CopyBrowserText.SetResourceReference(TextBlock.TextProperty, "S.Pair.Copy");
         };
+    }
+
+    private void OnCopyBrowserClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is HostState { BrowserUrl.Length: > 0 } state)
+        {
+            Clipboard.SetText(state.BrowserUrl);
+            CopyBrowserText.SetResourceReference(TextBlock.TextProperty, "S.Pair.Copied");
+            _copiedTimer.Stop();
+            _copiedTimer.Start();
+        }
     }
 
     private void OnCopyLinkClick(object sender, RoutedEventArgs e)

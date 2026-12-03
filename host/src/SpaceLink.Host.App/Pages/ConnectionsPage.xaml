@@ -191,5 +191,52 @@
             </Border>
         </Grid>
 
+        <!-- Browser: no app on the viewing device. A phone camera opens the address from the QR code. -->
+        <Border Style="{StaticResource Card}" Margin="0,0,0,20"
+                Visibility="{Binding HasWebClient, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Foreground="{StaticResource Secondary}" FontSize="18" Margin="0,0,10,0" />
+                    <TextBlock Style="{StaticResource HeadlineMd}" Text="{DynamicResource S.Pair.Browser}" />
+                </StackPanel>
+                <Border Style="{StaticResource Divider}" Margin="0,0,0,20" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="168" Height="168" CornerRadius="8" Background="White" Padding="4"
+                            BorderBrush="{StaticResource Secondary}" BorderThickness="1" VerticalAlignment="Top"
+                            AutomationProperties.Name="{DynamicResource S.Pair.Browser}">
+                        <Grid>
+                            <Image Source="{Binding BrowserQr}" RenderOptions.BitmapScalingMode="NearestNeighbor" Stretch="Uniform" />
+                            <TextBlock Style="{StaticResource Muted}" Foreground="#555" Text="{DynamicResource S.Status.NoNetwork}" TextWrapping="Wrap"
+                                       TextAlignment="Center" VerticalAlignment="Center" Margin="12"
+                                       Visibility="{Binding HasBrowserQr, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Pair.BrowserBody}" TextWrapping="Wrap" />
+                        <Border Style="{StaticResource Well}" Margin="0,16,0,12">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{DynamicResource S.Pair.BrowserAddress}" />
+                                <TextBlock Style="{StaticResource MonoValue}" FontSize="16" Foreground="{StaticResource Secondary}"
+                                           Text="{Binding BrowserUrl}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Style="{StaticResource Muted}" Text="{DynamicResource S.Pair.BrowserCert}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <Button x:Name="CopyBrowserButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="OnCopyBrowserClick"
+                                IsEnabled="{Binding HasBrowserQr}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="CopyBrowserText" Text="{DynamicResource S.Pair.Copy}" FontWeight="Medium" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
     </StackPanel>
 </UserControl>

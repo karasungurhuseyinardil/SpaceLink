@@ -70,11 +70,26 @@ const en = {
     intro: "Everything stays on your network: the PC streams straight to the devices you paired.",
     steps: [
       { title: "Install SpaceLink Host on Windows", body: "Run the setup; no administrator rights are needed. Allow it through Windows Firewall on private networks when asked." },
-      { title: "Open SpaceLink on the device", body: "Install the Android app, or open https://your-pc:47800 in a browser. The PC shows up in the list by itself." },
+      { title: "Open SpaceLink on the device", body: "Install the Android app, or open the address SpaceLink Host shows in a browser (see below). The PC shows up in the list by itself." },
       { title: "Pair and pick a mode", body: "Type the PIN or scan the QR code from the PC, then choose Duplicate, Extend or Second screen only on the host." },
     ],
     noteTitle: "Good to know",
     note: "Extend and Second screen only use the open-source Virtual Display Driver, installed from the host with one Windows prompt. Duplicate works without it.",
+    browser: {
+      title: "Use it in a browser",
+      intro: "No app on the viewing device: SpaceLink Host serves the client itself. Chrome or Edge on a phone, tablet or another PC.",
+      steps: [
+        { title: "Find the address", body: "In SpaceLink Host, open Connections. \"Connect from a Browser\" shows the address, for example https://192.168.1.20:47800, and a QR code." },
+        { title: "Open it on the device", body: "Scan the QR code with the camera, or type the address into Chrome or Edge. The device must be on the same Wi-Fi as the PC." },
+        { title: "Accept the certificate once", body: "The browser says the connection is not private, because the PC signs its own certificate. Choose Advanced, then Continue. The picture is still encrypted." },
+        { title: "Pair", body: "The PC is already in the list. Tap it and type the PIN shown on the PC, or approve the request on the PC." },
+      ],
+      tips: [
+        "https is required: browsers only decode video (WebCodecs) on secure pages.",
+        "Firefox and Safari may lack the video decoder; use Chrome or Edge.",
+        "Page does not open? Allow SpaceLink Host through Windows Firewall on private networks (port 47800).",
+      ],
+    },
   },
   limits: {
     title: "Where it runs",
@@ -194,11 +209,26 @@ const tr: Dict = {
     intro: "Her şey ağında kalır: bilgisayar görüntüyü doğrudan eşleştirdiğin cihazlara gönderir.",
     steps: [
       { title: "SpaceLink Host'u Windows'a kur", body: "Kurulumu çalıştır; yönetici izni gerekmez. Windows Güvenlik Duvarı sorduğunda özel ağlarda izin ver." },
-      { title: "Cihazda SpaceLink'i aç", body: "Android uygulamasını kur ya da tarayıcıda https://bilgisayarın:47800 adresini aç. Bilgisayar listede kendiliğinden görünür." },
+      { title: "Cihazda SpaceLink'i aç", body: "Android uygulamasını kur ya da SpaceLink Host'un gösterdiği adresi tarayıcıda aç (aşağıda). Bilgisayar listede kendiliğinden görünür." },
       { title: "Eşleş ve modu seç", body: "Bilgisayardaki PIN'i yaz veya QR kodu tara, sonra host'ta Çoğalt, Genişlet ya da Yalnızca ikinci ekran'ı seç." },
     ],
     noteTitle: "Bilmekte fayda var",
     note: "Genişlet ve Yalnızca ikinci ekran, host'tan tek bir Windows onayıyla kurulan açık kaynaklı Virtual Display Driver'ı kullanır. Çoğalt modu onsuz çalışır.",
+    browser: {
+      title: "Tarayıcıdan kullan",
+      intro: "İzleyen cihaza uygulama kurmana gerek yok: istemciyi SpaceLink Host'un kendisi sunar. Telefonda, tablette ya da başka bir bilgisayarda Chrome veya Edge yeterli.",
+      steps: [
+        { title: "Adresi bul", body: "SpaceLink Host'ta Bağlantılar'ı aç. \"Tarayıcıdan Bağlan\" kartında adres (örneğin https://192.168.1.20:47800) ve bir QR kod var." },
+        { title: "Cihazda aç", body: "QR kodu kamerayla okut ya da adresi Chrome veya Edge'e yaz. Cihaz, bilgisayarla aynı Wi-Fi'da olmalı." },
+        { title: "Sertifikayı bir kez kabul et", body: "Bilgisayar kendi sertifikasını imzaladığı için tarayıcı \"bağlantı gizli değil\" der. Gelişmiş'e, ardından Devam et'e bas. Görüntü yine şifreli gider." },
+        { title: "Eşleş", body: "Bilgisayar listede hazır. Ona dokun ve bilgisayarda görünen PIN'i yaz ya da isteği bilgisayardan onayla." },
+      ],
+      tips: [
+        "https şart: tarayıcılar videoyu (WebCodecs) yalnızca güvenli sayfalarda çözer.",
+        "Firefox ve Safari'de video çözücü eksik olabilir; Chrome veya Edge kullan.",
+        "Sayfa açılmıyor mu? Windows Güvenlik Duvarı'nda SpaceLink Host'a özel ağlarda izin ver (port 47800).",
+      ],
+    },
   },
   limits: {
     title: "Nerelerde çalışır",

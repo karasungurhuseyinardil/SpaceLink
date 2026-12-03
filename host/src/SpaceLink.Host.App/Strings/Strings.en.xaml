@@ -119,6 +119,10 @@
     <s:String x:Key="S.Pair.Port">Listening Port</s:String>
     <s:String x:Key="S.Pair.Discovery">Network Discovery</s:String>
     <s:String x:Key="S.Pair.Copy">Copy Address</s:String>
+    <s:String x:Key="S.Pair.Browser">Connect from a Browser</s:String>
+    <s:String x:Key="S.Pair.BrowserBody">No app needed: scan the code with the phone or tablet camera, or type the address into Chrome or Edge. The device must be on the same network. This computer appears in the list; pair with the PIN or approve it here.</s:String>
+    <s:String x:Key="S.Pair.BrowserAddress">Browser Address</s:String>
+    <s:String x:Key="S.Pair.BrowserCert">The browser warns once that the connection is not private, because this computer signs its own certificate. Choose Advanced, then Continue.</s:String>
     <s:String x:Key="S.Pair.Copied">Copied</s:String>
     <s:String x:Key="S.Pair.Pending">Connection Requests Awaiting Approval</s:String>
     <s:String x:Key="S.Pair.PendingBody">Right now any client on the network can connect without being asked. Approval and PIN pairing arrive in a later version.</s:String>

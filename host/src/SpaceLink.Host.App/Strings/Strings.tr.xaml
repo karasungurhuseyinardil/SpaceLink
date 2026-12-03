@@ -119,6 +119,10 @@
     <s:String x:Key="S.Pair.Port">Dinlenen Port</s:String>
     <s:String x:Key="S.Pair.Discovery">Ağ Keşfi</s:String>
     <s:String x:Key="S.Pair.Copy">Adresi Kopyala</s:String>
+    <s:String x:Key="S.Pair.Browser">Tarayıcıdan Bağlan</s:String>
+    <s:String x:Key="S.Pair.BrowserBody">Uygulama gerekmez: kodu telefon veya tabletin kamerasıyla okutun ya da adresi Chrome veya Edge'e yazın. Cihaz aynı ağda olmalı. Bu bilgisayar listede görünür; PIN ile eşleştirin ya da buradan onaylayın.</s:String>
+    <s:String x:Key="S.Pair.BrowserAddress">Tarayıcı Adresi</s:String>
+    <s:String x:Key="S.Pair.BrowserCert">Bu bilgisayar kendi sertifikasını imzaladığı için tarayıcı bir kez "bağlantı gizli değil" uyarısı verir. Gelişmiş'e, ardından Devam et'e basın.</s:String>
     <s:String x:Key="S.Pair.Copied">Kopyalandı</s:String>
     <s:String x:Key="S.Pair.Pending">Onay Bekleyen Bağlantı Talepleri</s:String>
     <s:String x:Key="S.Pair.PendingBody">Şu anda ağdaki her istemci onay istenmeden bağlanabilir. Onay ve PIN ile eşleştirme sonraki bir sürümde gelecek.</s:String>

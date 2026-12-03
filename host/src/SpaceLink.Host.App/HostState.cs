@@ -470,6 +470,19 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
 
     public bool HasPairingQr => PairingQr is not null;
 
+    /// <summary>True when the browser client (the "web" folder next to the app) ships with this build.</summary>
+    public bool HasWebClient => WebClientShipped;
+
+    private static readonly bool WebClientShipped = System.IO.File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, "web", "index.html"));
+
+    /// <summary>Address a phone, tablet or PC opens in Chrome or Edge to use SpaceLink without the app. Empty while not running.</summary>
+    public string BrowserUrl { get; private set; } = string.Empty;
+
+    /// <summary>The browser address as a QR code: a phone camera opens it directly. Null while not running.</summary>
+    public System.Windows.Media.Imaging.BitmapSource? BrowserQr { get; private set; }
+
+    public bool HasBrowserQr => BrowserQr is not null;
+
     public string AllAddresses
     {
         get
@@ -1006,6 +1019,14 @@ public sealed class HostState : INotifyPropertyChanged, IAsyncDisposable
         var text = addresses.Count == 0
             ? string.Empty
             : new PairingLink(addresses, server.Port, _trust.HostId, HostName, server.Pairing.CurrentPin, CertificateFingerprint).ToString();
+        var browserUrl = addresses.Count == 0 || !HasWebClient ? string.Empty : $"https://{addresses[0]}:{server.Port}/";
+        if (browserUrl != BrowserUrl)
+        {
+            BrowserUrl = browserUrl;
+            BrowserQr = browserUrl.Length == 0 ? null : RenderQr(browserUrl);
+            Raise(nameof(BrowserUrl), nameof(BrowserQr), nameof(HasBrowserQr));
+        }
+
         if (text == PairingLinkText)
         {
             return;

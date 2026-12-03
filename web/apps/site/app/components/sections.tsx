@@ -158,6 +158,37 @@ export function Steps() {
   );
 }
 
+/** Using SpaceLink in Chrome or Edge without the app: where the address is, the certificate prompt, pairing. */
+export function BrowserSteps() {
+  const { t } = useI18n();
+  const b = t.how.browser;
+  return (
+    <>
+      <ol className="grid gap-4 sm:grid-cols-2">
+        {b.steps.map((s, i) => (
+          <li key={s.title}>
+            <Card className="flex h-full gap-4 p-6">
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 font-semibold text-primary">{i + 1}</span>
+              <div>
+                <h3 className="font-semibold">{s.title}</h3>
+                <p className="mt-2 text-sm text-muted">{s.body}</p>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ol>
+      <ul className="mt-6 space-y-2 text-sm text-muted">
+        {b.tips.map((tip) => (
+          <li key={tip} className="flex gap-2">
+            <Globe className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            {tip}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function PlatformLimits() {
   const { t } = useI18n();
   const cards = [

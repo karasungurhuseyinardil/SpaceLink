@@ -1,7 +1,7 @@
 # Render Blueprint: SpaceLink API (Docker). Secrets are entered in the Render dashboard (sync: false).
 services:
   - type: web
-    name: spacelink-api
+    name: spacelink-api-app
     runtime: docker
     plan: free
     region: frankfurt
@@ -53,7 +53,7 @@ services:
       - key: NODE_VERSION
         value: "24"
       - key: VITE_API_BASE_URL
-        value: https://spacelink-api-vx6k.onrender.com/api/v1
+        value: https://spacelink-api-app.onrender.com/api/v1
       - key: VITE_SITE_URL
         value: https://spacelink-site-xrpq.onrender.com
     headers:

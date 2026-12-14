@@ -30,7 +30,7 @@ services:
         value: "false"
       # Browser origins allowed to call the API (the public website).
       - key: Cors__AllowedOrigins__0
-        value: https://spacelink-site.onrender.com
+        value: https://spacelink-site-xrpq.onrender.com
       # Admin panel runs only locally (npm run dev:admin:prod), never deployed.
       - key: Cors__AllowedOrigins__1
         value: http://localhost:5176
@@ -53,9 +53,9 @@ services:
       - key: NODE_VERSION
         value: "24"
       - key: VITE_API_BASE_URL
-        value: https://spacelink-api-2o76.onrender.com/api/v1
+        value: https://spacelink-api-vx6k.onrender.com/api/v1
       - key: VITE_SITE_URL
-        value: https://spacelink-site.onrender.com
+        value: https://spacelink-site-xrpq.onrender.com
     headers:
       - path: /assets/*
         name: Cache-Control
